@@ -1,0 +1,27 @@
+# schema-archaeology-agent
+
+An agent that gets dropped into a Postgres or SQLite database it has never seen and has to figure out what's in there: how the tables relate, what the columns mean, and where the data is broken (orphaned foreign keys, duplicates, values that make no sense).
+
+The rule is that every claim has to be backed by a query the agent ran. No guessing from column names.
+
+## Plan
+
+The agent only gets four read-only tools:
+
+- `list_tables`
+- `describe_table`
+- `sample_rows`
+- `run_select` (SELECT only, single statement, row limit, timeout)
+
+I'm testing against Sakila and Chinook, plus one messy real-world dataset later. Each one gets a hand-written ground truth file and some problems I seed on purpose, so I can score:
+
+- relationship precision / recall
+- how many seeded issues it finds
+- claims it made that aren't true
+- queries per confirmed fact
+
+Build order is databases and tools first, then ground truth, then scoring, and the agent loop last. Otherwise there's nothing to measure the agent against.
+
+## Status
+
+Just getting started. Nothing runs yet.

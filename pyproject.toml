@@ -1,0 +1,18 @@
+[project]
+name = "schema-archaeology"
+version = "0.1.0"
+description = "Agent that explores an unfamiliar database and documents it"
+requires-python = ">=3.11"
+dependencies = [
+    "psycopg[binary]>=3.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["schema_archaeology"]
