@@ -22,6 +22,18 @@ I'm testing against Sakila and Chinook, plus one messy real-world dataset later.
 
 Build order is databases and tools first, then ground truth, then scoring, and the agent loop last. Otherwise there's nothing to measure the agent against.
 
+## Setup
+
+```
+cp .env.example .env
+docker compose up -d --wait
+python scripts/load_samples.py
+```
+
+On Windows use `py` instead of `python` if it isn't on your PATH.
+
+This starts Postgres and loads Chinook and Sakila as two databases. It also saves a SQLite copy of Chinook in `data/`.
+
 ## Status
 
-Just getting started. Nothing runs yet.
+Databases load. No tools or agent yet.
