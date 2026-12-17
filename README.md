@@ -36,15 +36,18 @@ This starts Postgres and loads Chinook and Sakila as two databases. It also save
 
 The tools log in as `reader`, a role that can only read. It gets created the first time the container starts, so if you have an older volume run `docker compose down -v` first.
 
-To run the tests:
+## Usage
 
 ```
 pip install -e ".[dev]"
-pytest
+schema-archaeology data/chinook.sqlite tables
+schema-archaeology data/chinook.sqlite describe Album
+schema-archaeology postgresql://reader:reader@localhost:5432/sakila sample film
+schema-archaeology data/chinook.sqlite select "SELECT count(*) FROM Track"
 ```
 
-The Postgres tests are skipped if the container isn't up.
+Run the tests with `pytest`. The Postgres tests are skipped if the container isn't up.
 
 ## Status
 
-All four tools work on both databases. No agent yet.
+All four tools work on both databases and can be called from the command line. No agent yet.
