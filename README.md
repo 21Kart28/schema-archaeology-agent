@@ -28,11 +28,14 @@ Build order is databases and tools first, then ground truth, then scoring, and t
 cp .env.example .env
 docker compose up -d --wait
 python scripts/load_samples.py
+python scripts/seed_issues.py
 ```
 
 On Windows use `py` instead of `python` if it isn't on your PATH.
 
 This starts Postgres and loads Chinook and Sakila as two databases. It also saves a SQLite copy of Chinook in `data/`.
+
+`seed_issues.py` makes a second copy of each, `chinook_seeded` and `sakila_seeded`, with known problems planted and the declared foreign keys removed. Otherwise the agent could read the relationships straight from the schema.
 
 The tools log in as `reader`, a role that can only read. It gets created the first time the container starts, so if you have an older volume run `docker compose down -v` first.
 
@@ -50,4 +53,4 @@ Run the tests with `pytest`. The Postgres tests are skipped if the container isn
 
 ## Status
 
-All four tools work on both databases and can be called from the command line. The ground truth for Chinook is in `ground_truth/`. No agent yet.
+All four tools work on both databases and can be called from the command line. The ground truth for both, and the seeded problems, are in `ground_truth/`. No agent yet.

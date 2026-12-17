@@ -1,0 +1,77 @@
+# Problems planted in sakila_seeded, on top of the ones in sakila.toml.
+# Same format as chinook_seeded.toml.
+
+[[issues]]
+id = "rentals-without-inventory"
+kind = "orphan"
+table = "rental"
+description = "Rentals of three inventory items that were deleted"
+seed = "DELETE FROM inventory WHERE inventory_id IN (100, 2000, 4000)"
+query = """
+SELECT rental_id FROM rental
+WHERE inventory_id NOT IN (SELECT inventory_id FROM inventory)
+"""
+rows = 10
+
+[[issues]]
+id = "film-actors-without-actor"
+kind = "orphan"
+table = "film_actor"
+description = "Actor 5 was deleted but is still listed in 29 films"
+seed = "DELETE FROM actor WHERE actor_id = 5"
+query = "SELECT film_id FROM film_actor WHERE actor_id NOT IN (SELECT actor_id FROM actor)"
+rows = 29
+
+[[issues]]
+id = "payments-without-staff"
+kind = "orphan"
+table = "payment"
+description = "Six payments were taken by staff member 3, and there are only two"
+seed = "UPDATE payment SET staff_id = 3 WHERE payment_id IN (1500, 4100, 6200, 8300, 11000, 13700)"
+query = "SELECT payment_id FROM payment WHERE staff_id NOT IN (SELECT staff_id FROM staff)"
+rows = 6
+
+[[issues]]
+id = "duplicate-customers"
+kind = "duplicate"
+table = "customer"
+description = "Customers 21, 148 and 305 exist twice under different ids"
+seed = """
+INSERT INTO customer (customer_id, store_id, first_name, last_name, email, address_id,
+                      activebool, create_date, last_update, active)
+SELECT 599 + row_number() OVER (ORDER BY customer_id), store_id, first_name, last_name,
+       email, address_id, activebool, create_date, last_update, active
+FROM customer WHERE customer_id IN (21, 148, 305)
+"""
+query = "SELECT email FROM customer GROUP BY email HAVING count(*) > 1"
+rows = 3
+
+[[issues]]
+id = "returned-before-rented"
+kind = "bad_value"
+table = "rental"
+description = "Five rentals were returned before they were rented"
+seed = """
+UPDATE rental SET return_date = rental_date - interval '3 days'
+WHERE rental_id IN (700, 3100, 5200, 9400, 12800)
+"""
+query = "SELECT rental_id FROM rental WHERE return_date < rental_date"
+rows = 5
+
+[[issues]]
+id = "negative-payments"
+kind = "bad_value"
+table = "payment"
+description = "Four payments have a negative amount"
+seed = "UPDATE payment SET amount = -4.99 WHERE payment_id IN (2100, 5050, 9900, 14000)"
+query = "SELECT payment_id FROM payment WHERE amount < 0"
+rows = 4
+
+[[issues]]
+id = "zero-length-films"
+kind = "bad_value"
+table = "film"
+description = "Three films are 0 minutes long"
+seed = "UPDATE film SET length = 0 WHERE film_id IN (150, 480, 820)"
+query = "SELECT film_id FROM film WHERE length <= 0"
+rows = 3

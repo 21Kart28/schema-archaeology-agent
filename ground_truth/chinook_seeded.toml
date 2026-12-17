@@ -1,0 +1,80 @@
+# Problems planted in chinook_seeded by scripts/seed_issues.py, on top of the
+# ones in chinook.toml. seed is the SQL that plants the problem, query finds it.
+
+[[issues]]
+id = "albums-without-artist"
+kind = "orphan"
+table = "album"
+description = "Albums by Audioslave and Black Sabbath, whose artist rows were deleted"
+seed = "DELETE FROM artist WHERE artist_id IN (8, 12)"
+query = "SELECT album_id FROM album WHERE artist_id NOT IN (SELECT artist_id FROM artist)"
+rows = 5
+
+[[issues]]
+id = "invoice-lines-without-track"
+kind = "orphan"
+table = "invoice_line"
+description = "Every 200th invoice line points at a track that doesn't exist"
+seed = """
+UPDATE invoice_line SET track_id = 3503 + invoice_line_id / 200
+WHERE invoice_line_id % 200 = 0
+"""
+query = "SELECT invoice_line_id FROM invoice_line WHERE track_id NOT IN (SELECT track_id FROM track)"
+rows = 11
+
+[[issues]]
+id = "duplicate-customers"
+kind = "duplicate"
+table = "customer"
+description = "Customers 5, 17 and 42 exist twice under different ids"
+seed = """
+INSERT INTO customer
+SELECT 59 + row_number() OVER (ORDER BY customer_id), first_name, last_name, company,
+       address, city, state, country, postal_code, phone, fax, email, support_rep_id
+FROM customer WHERE customer_id IN (5, 17, 42)
+"""
+query = "SELECT email FROM customer GROUP BY email HAVING count(*) > 1"
+rows = 3
+
+[[issues]]
+id = "broken-emails"
+kind = "bad_value"
+table = "customer"
+description = "Two customer emails are missing the @"
+seed = "UPDATE customer SET email = replace(email, '@', '') WHERE customer_id IN (23, 31)"
+query = "SELECT customer_id FROM customer WHERE email NOT LIKE '%@%'"
+rows = 2
+
+[[issues]]
+id = "negative-track-lengths"
+kind = "bad_value"
+table = "track"
+description = "Four tracks have a negative length"
+seed = "UPDATE track SET milliseconds = -milliseconds WHERE track_id IN (310, 1204, 2077, 2950)"
+query = "SELECT track_id FROM track WHERE milliseconds <= 0"
+rows = 4
+
+[[issues]]
+id = "future-invoices"
+kind = "bad_value"
+table = "invoice"
+description = "Three invoices are dated ten years too late"
+seed = """
+UPDATE invoice SET invoice_date = invoice_date + interval '10 years'
+WHERE invoice_id IN (88, 190, 301)
+"""
+query = "SELECT invoice_id FROM invoice WHERE invoice_date >= '2030-01-01'"
+rows = 3
+
+[[issues]]
+id = "wrong-invoice-totals"
+kind = "mismatch"
+table = "invoice"
+description = "Four invoice totals don't match the sum of their lines"
+seed = "UPDATE invoice SET total = total + 10 WHERE invoice_id IN (45, 133, 256, 377)"
+query = """
+SELECT invoice_id FROM invoice i
+WHERE total != (SELECT sum(unit_price * quantity) FROM invoice_line l
+                WHERE l.invoice_id = i.invoice_id)
+"""
+rows = 4
