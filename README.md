@@ -47,4 +47,4 @@ The Postgres tests are skipped if the container isn't up.
 
 ## Status
 
-`list_tables` and `describe_table` work on both databases. No agent yet.
+All four tools work on both databases. No agent yet.

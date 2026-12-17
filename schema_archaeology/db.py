@@ -4,14 +4,44 @@ Both classes return the same shapes, so callers don't need to know which
 database they're talking to.
 """
 
+import re
 import sqlite3
+import time
 from pathlib import Path
 
 import psycopg
 
+MAX_ROWS = 100
+TIMEOUT = 5  # seconds
+
 
 class QueryError(Exception):
     pass
+
+
+def check_select(query):
+    """Reject anything that obviously isn't a query, with a readable error.
+
+    This isn't what keeps the database safe. A WITH can hide a DELETE and a
+    SELECT can call a function that writes, so the connections are read-only.
+    """
+    start = re.sub(r"\A(\s|--[^\n]*(\n|\Z)|/\*.*?\*/)+", "", query, flags=re.DOTALL)
+    if not re.match(r"(select|with)\b", start, re.IGNORECASE):
+        raise QueryError("only SELECT queries are allowed")
+
+
+def quote(table):
+    return '"' + table.replace('"', '""') + '"'
+
+
+def fetch(cursor, limit):
+    limit = max(1, min(limit, MAX_ROWS))
+    rows = cursor.fetchmany(limit + 1)
+    return {
+        "columns": [col[0] for col in cursor.description],
+        "rows": rows[:limit],
+        "truncated": len(rows) > limit,
+    }
 
 
 def connect(target):
@@ -56,6 +86,36 @@ class SQLiteDB:
             "primary_key": self._primary_key(table),
             "foreign_keys": self._foreign_keys(table),
         }
+
+    def sample_rows(self, table, limit=5):
+        self._check_table(table)
+        return self.run_select(f"SELECT * FROM {quote(table)}", limit)
+
+    def run_select(self, query, limit=MAX_ROWS):
+        check_select(query)
+        deadline = time.monotonic() + TIMEOUT
+        self.conn.set_authorizer(self._authorize)
+        self.conn.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
+        try:
+            return fetch(self.conn.execute(query), limit)
+        except (sqlite3.Error, sqlite3.Warning) as e:
+            if time.monotonic() > deadline:
+                raise QueryError(f"query took longer than {TIMEOUT}s") from e
+            raise QueryError(str(e)) from e
+        finally:
+            self.conn.set_authorizer(None)
+            self.conn.set_progress_handler(None, 0)
+
+    @staticmethod
+    def _authorize(action, *args):
+        # mode=ro still lets ATTACH create new files
+        allowed = (
+            sqlite3.SQLITE_SELECT,
+            sqlite3.SQLITE_READ,
+            sqlite3.SQLITE_FUNCTION,
+            sqlite3.SQLITE_RECURSIVE,
+        )
+        return sqlite3.SQLITE_OK if action in allowed else sqlite3.SQLITE_DENY
 
     def _check_table(self, table):
         if table not in [t["name"] for t in self.list_tables()]:
@@ -154,6 +214,35 @@ class PostgresDB:
             "primary_key": next((cols for kind, _, cols, _ in keys if kind == "p"), []),
             "foreign_keys": sorted(fks, key=lambda fk: fk["columns"]),
         }
+
+    def sample_rows(self, table, limit=5):
+        oid = self._table_oid(table)
+        name = self.conn.execute(
+            """
+            SELECT format('%%I.%%I', nspname, relname)
+            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE c.oid = %s
+            """,
+            (oid,),
+        ).fetchone()[0]
+        return self.run_select(f"SELECT * FROM {name}", limit)
+
+    def run_select(self, query, limit=MAX_ROWS):
+        check_select(query)
+        try:
+            with self.conn.transaction(force_rollback=True):
+                self.conn.execute(
+                    "SELECT set_config('statement_timeout', %s, true)", (f"{TIMEOUT}s",)
+                )
+                # a named cursor only accepts a single query and doesn't pull
+                # the whole result into memory
+                with self.conn.cursor(name="run_select") as cur:
+                    cur.execute(query)
+                    return fetch(cur, limit)
+        except psycopg.errors.QueryCanceled as e:
+            raise QueryError(f"query took longer than {TIMEOUT}s") from e
+        except psycopg.Error as e:
+            raise QueryError(str(e)) from e
 
     def _table_oid(self, table):
         row = self.conn.execute(

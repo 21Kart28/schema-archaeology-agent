@@ -1,0 +1,127 @@
+import sqlite3
+
+import psycopg
+import pytest
+
+from schema_archaeology import db as db_module
+from schema_archaeology.db import MAX_ROWS, QueryError
+
+COUNT_TO = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {}) "
+
+
+def test_select(db):
+    result = db.run_select("SELECT id, name FROM artist ORDER BY id LIMIT 2")
+    assert result == {
+        "columns": ["id", "name"],
+        "rows": [(1, "Nina Simone"), (2, "Can")],
+        "truncated": False,
+    }
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "select 1 AS n",
+        "SELECT 1 AS n;",
+        "-- count\n/* one */ SELECT 1 AS n",
+        "WITH x AS (SELECT 1 AS n) SELECT n FROM x",
+    ],
+)
+def test_allowed(db, query):
+    assert db.run_select(query)["rows"] == [(1,)]
+
+
+def test_semicolon_and_percent_inside_a_string(db):
+    assert db.run_select("SELECT 'a;b %s' AS x")["rows"] == [("a;b %s",)]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "",
+        "INSERT INTO artist VALUES (9, 'x')",
+        "UPDATE artist SET name = 'x'",
+        "DELETE FROM artist",
+        "DROP TABLE artist",
+        "CREATE TABLE x (id INTEGER)",
+        "/* SELECT */ DROP TABLE artist",
+        "SELECT 1; DROP TABLE artist",
+        "SELECT 1; SELECT 2",
+        "SELECT 1; COMMIT; DROP TABLE artist",
+        "WITH x AS (SELECT 1) DELETE FROM artist",
+        "WITH x AS (DELETE FROM artist RETURNING id) SELECT * FROM x",
+        "SELECT * FROM missing",
+    ],
+)
+def test_rejected(db, query):
+    with pytest.raises(QueryError):
+        db.run_select(query)
+    # still usable, and nothing changed
+    assert db.run_select("SELECT count(*) FROM artist")["rows"] == [(3,)]
+
+
+def test_row_limit(db):
+    query = COUNT_TO.format(500) + "SELECT i FROM n"
+    result = db.run_select(query, limit=10)
+    assert len(result["rows"]) == 10
+    assert result["truncated"]
+    assert len(db.run_select(query, limit=10_000)["rows"]) == MAX_ROWS
+
+
+def test_timeout(db, monkeypatch):
+    monkeypatch.setattr(db_module, "TIMEOUT", 1)
+    with pytest.raises(QueryError, match="longer than"):
+        db.run_select(COUNT_TO.format(10**12) + "SELECT count(*) FROM n")
+    assert db.run_select("SELECT 1")["rows"] == [(1,)]
+
+
+def test_sample_rows(db):
+    result = db.sample_rows("artist", limit=2)
+    assert result["columns"] == ["id", "name"]
+    assert len(result["rows"]) == 2
+    assert result["truncated"]
+
+
+def test_sample_rows_odd_table_name(db):
+    assert db.sample_rows('Odd "Name')["rows"] == []
+
+
+def test_sample_rows_only_takes_table_names(db):
+    with pytest.raises(QueryError, match="no such table"):
+        db.sample_rows("artist; DROP TABLE artist")
+
+
+def test_sample_rows_other_schema(pg):
+    assert pg.sample_rows("sales.orders")["columns"] == ["artist_id"]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT * INTO copy FROM artist",
+        "SELECT * FROM artist FOR UPDATE",
+        "SELECT set_config('transaction_read_only', 'off', false)",
+        "SELECT pg_read_file('/etc/passwd')",
+        "SELECT lo_create(0)",
+    ],
+)
+def test_postgres_side_effects(pg, query):
+    with pytest.raises(QueryError):
+        pg.run_select(query)
+
+
+def test_postgres_reader_cannot_write(postgres_url):
+    # the role has to hold up without the read-only transaction
+    with psycopg.connect(postgres_url, autocommit=True) as conn:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute("DELETE FROM artist")
+
+
+def test_sqlite_authorizer(sqlite_path, tmp_path):
+    db = db_module.connect(sqlite_path)
+    db.conn.set_authorizer(db._authorize)
+    target = tmp_path / "new.sqlite"
+    with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+        db.conn.execute(f"ATTACH '{target}' AS other")
+    assert not target.exists()
+    db.close()
