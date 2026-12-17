@@ -34,6 +34,17 @@ On Windows use `py` instead of `python` if it isn't on your PATH.
 
 This starts Postgres and loads Chinook and Sakila as two databases. It also saves a SQLite copy of Chinook in `data/`.
 
+The tools log in as `reader`, a role that can only read. It gets created the first time the container starts, so if you have an older volume run `docker compose down -v` first.
+
+To run the tests:
+
+```
+pip install -e ".[dev]"
+pytest
+```
+
+The Postgres tests are skipped if the container isn't up.
+
 ## Status
 
-Databases load. No tools or agent yet.
+`list_tables` and `describe_table` work on both databases. No agent yet.
