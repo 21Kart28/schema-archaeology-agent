@@ -1,0 +1,98 @@
+# What the agent should find in Chinook.
+#
+# Names follow the postgres version. SQLite uses AlbumId instead of album_id,
+# so compare them ignoring case and underscores.
+#
+# tests/test_ground_truth.py checks all of this against the data.
+
+[[relationships]]
+from = "album.artist_id"
+to = "artist.artist_id"
+
+[[relationships]]
+from = "customer.support_rep_id"
+to = "employee.employee_id"
+
+# each employee's manager, null for the general manager
+[[relationships]]
+from = "employee.reports_to"
+to = "employee.employee_id"
+
+[[relationships]]
+from = "invoice.customer_id"
+to = "customer.customer_id"
+
+[[relationships]]
+from = "invoice_line.invoice_id"
+to = "invoice.invoice_id"
+
+[[relationships]]
+from = "invoice_line.track_id"
+to = "track.track_id"
+
+# playlist_track is the join table between playlists and tracks
+[[relationships]]
+from = "playlist_track.playlist_id"
+to = "playlist.playlist_id"
+
+[[relationships]]
+from = "playlist_track.track_id"
+to = "track.track_id"
+
+[[relationships]]
+from = "track.album_id"
+to = "album.album_id"
+
+[[relationships]]
+from = "track.genre_id"
+to = "genre.genre_id"
+
+[[relationships]]
+from = "track.media_type_id"
+to = "media_type.media_type_id"
+
+
+# Problems that are already in the data, before seeding any.
+# rows is how many rows the query returns.
+
+[[issues]]
+id = "duplicate-playlists"
+kind = "duplicate"
+table = "playlist"
+description = "Music, Movies, TV Shows and Audiobooks each exist twice with the same tracks"
+query = "SELECT name FROM playlist GROUP BY name HAVING count(*) > 1"
+rows = 4
+
+[[issues]]
+id = "empty-playlists"
+kind = "bad_value"
+table = "playlist"
+description = "Both Movies and both Audiobooks playlists have no tracks"
+query = """
+SELECT playlist_id FROM playlist
+WHERE playlist_id NOT IN (SELECT playlist_id FROM playlist_track)
+"""
+rows = 4
+
+# The next two are only in the SQLite file, so they use its column names.
+
+[[issues]]
+id = "customer-city-whitespace"
+kind = "bad_value"
+table = "customer"
+only_in = "sqlite"
+description = "One customer's city has stray whitespace around it"
+query = "SELECT CustomerId FROM Customer WHERE City != trim(City)"
+rows = 1
+
+[[issues]]
+id = "invoice-city-whitespace"
+kind = "bad_value"
+table = "invoice"
+only_in = "sqlite"
+description = "The same city with whitespace, copied onto that customer's invoices"
+query = "SELECT InvoiceId FROM Invoice WHERE BillingCity != trim(BillingCity)"
+rows = 7
+
+# Left out on purpose: six pairs of tracks share a name and album (Imagine,
+# Branch Closing...). Their lengths differ, so they could be separate versions.

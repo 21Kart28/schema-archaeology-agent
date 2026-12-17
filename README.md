@@ -50,4 +50,4 @@ Run the tests with `pytest`. The Postgres tests are skipped if the container isn
 
 ## Status
 
-All four tools work on both databases and can be called from the command line. No agent yet.
+All four tools work on both databases and can be called from the command line. The ground truth for Chinook is in `ground_truth/`. No agent yet.
