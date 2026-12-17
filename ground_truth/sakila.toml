@@ -1,0 +1,138 @@
+# What the agent should find in Sakila (postgres).
+#
+# payment_p2007_01 to _06 inherit from payment and repeat its three foreign
+# keys. They're all empty, so only the ones on payment are listed here.
+
+[[relationships]]
+from = "address.city_id"
+to = "city.city_id"
+
+[[relationships]]
+from = "city.country_id"
+to = "country.country_id"
+
+[[relationships]]
+from = "customer.address_id"
+to = "address.address_id"
+
+[[relationships]]
+from = "customer.store_id"
+to = "store.store_id"
+
+[[relationships]]
+from = "film.language_id"
+to = "language.language_id"
+
+# Null in every row, so it can't be confirmed from the data once the declared
+# foreign keys are gone. Don't count it as missed there.
+[[relationships]]
+from = "film.original_language_id"
+to = "language.language_id"
+no_data = true
+
+[[relationships]]
+from = "film_actor.actor_id"
+to = "actor.actor_id"
+
+[[relationships]]
+from = "film_actor.film_id"
+to = "film.film_id"
+
+[[relationships]]
+from = "film_category.category_id"
+to = "category.category_id"
+
+[[relationships]]
+from = "film_category.film_id"
+to = "film.film_id"
+
+[[relationships]]
+from = "inventory.film_id"
+to = "film.film_id"
+
+[[relationships]]
+from = "inventory.store_id"
+to = "store.store_id"
+
+[[relationships]]
+from = "payment.customer_id"
+to = "customer.customer_id"
+
+[[relationships]]
+from = "payment.rental_id"
+to = "rental.rental_id"
+
+[[relationships]]
+from = "payment.staff_id"
+to = "staff.staff_id"
+
+[[relationships]]
+from = "rental.customer_id"
+to = "customer.customer_id"
+
+[[relationships]]
+from = "rental.inventory_id"
+to = "inventory.inventory_id"
+
+[[relationships]]
+from = "rental.staff_id"
+to = "staff.staff_id"
+
+# store and staff point at each other: staff work at a store, and a store has
+# a manager
+[[relationships]]
+from = "staff.store_id"
+to = "store.store_id"
+
+[[relationships]]
+from = "store.manager_staff_id"
+to = "staff.staff_id"
+
+[[relationships]]
+from = "staff.address_id"
+to = "address.address_id"
+
+[[relationships]]
+from = "store.address_id"
+to = "address.address_id"
+
+
+[[issues]]
+id = "blank-districts"
+kind = "bad_value"
+table = "address"
+description = "district is a single space in every row"
+query = "SELECT address_id FROM address WHERE trim(district) = ''"
+rows = 603
+
+[[issues]]
+id = "blank-phones"
+kind = "bad_value"
+table = "address"
+description = "phone is a single space in every row"
+query = "SELECT address_id FROM address WHERE trim(phone) = ''"
+rows = 603
+
+[[issues]]
+id = "payments-on-wrong-rental"
+kind = "mismatch"
+table = "payment"
+description = "Four payments point at rental 1 but were made by customers who didn't rent it"
+query = """
+SELECT payment_id FROM payment p JOIN rental r USING (rental_id)
+WHERE p.customer_id != r.customer_id
+"""
+rows = 4
+
+[[issues]]
+id = "active-flags-disagree"
+kind = "mismatch"
+table = "customer"
+description = "active is 0 but activebool is true"
+query = "SELECT customer_id FROM customer WHERE (active = 1) != activebool"
+rows = 15
+
+# Left out on purpose:
+# - Two actors are called Susan Davis, but they have no films in common so they
+#   could be two people.
+# - 183 rentals have no return date. They just haven't been returned.
