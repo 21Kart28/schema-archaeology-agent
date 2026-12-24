@@ -33,8 +33,11 @@ SELECT 59 + row_number() OVER (ORDER BY customer_id), first_name, last_name, com
        address, city, state, country, postal_code, phone, fax, email, support_rep_id
 FROM customer WHERE customer_id IN (5, 17, 42)
 """
-query = "SELECT email FROM customer GROUP BY email HAVING count(*) > 1"
-rows = 3
+query = """
+SELECT customer_id FROM customer
+WHERE email IN (SELECT email FROM customer GROUP BY email HAVING count(*) > 1)
+"""
+rows = 6
 
 [[issues]]
 id = "broken-emails"

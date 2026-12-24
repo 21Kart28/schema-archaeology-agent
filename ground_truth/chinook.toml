@@ -53,15 +53,19 @@ to = "media_type.media_type_id"
 
 
 # Problems that are already in the data, before seeding any.
-# rows is how many rows the query returns.
+# Each query returns the primary key of the rows that are wrong, which is what
+# the scorer compares against. rows is how many it returns.
 
 [[issues]]
 id = "duplicate-playlists"
 kind = "duplicate"
 table = "playlist"
 description = "Music, Movies, TV Shows and Audiobooks each exist twice with the same tracks"
-query = "SELECT name FROM playlist GROUP BY name HAVING count(*) > 1"
-rows = 4
+query = """
+SELECT playlist_id FROM playlist
+WHERE name IN (SELECT name FROM playlist GROUP BY name HAVING count(*) > 1)
+"""
+rows = 8
 
 [[issues]]
 id = "empty-playlists"

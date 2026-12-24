@@ -19,7 +19,10 @@ kind = "orphan"
 table = "film_actor"
 description = "Actor 5 was deleted but is still listed in 29 films"
 seed = "DELETE FROM actor WHERE actor_id = 5"
-query = "SELECT film_id FROM film_actor WHERE actor_id NOT IN (SELECT actor_id FROM actor)"
+query = """
+SELECT actor_id, film_id FROM film_actor
+WHERE actor_id NOT IN (SELECT actor_id FROM actor)
+"""
 rows = 29
 
 [[issues]]
@@ -43,8 +46,11 @@ SELECT 599 + row_number() OVER (ORDER BY customer_id), store_id, first_name, las
        email, address_id, activebool, create_date, last_update, active
 FROM customer WHERE customer_id IN (21, 148, 305)
 """
-query = "SELECT email FROM customer GROUP BY email HAVING count(*) > 1"
-rows = 3
+query = """
+SELECT customer_id FROM customer
+WHERE email IN (SELECT email FROM customer GROUP BY email HAVING count(*) > 1)
+"""
+rows = 6
 
 [[issues]]
 id = "returned-before-rented"
