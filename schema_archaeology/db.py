@@ -34,8 +34,8 @@ def quote(table):
     return '"' + table.replace('"', '""') + '"'
 
 
-def fetch(cursor, limit):
-    limit = max(1, min(limit, MAX_ROWS))
+def fetch(cursor, limit, cap):
+    limit = max(1, min(limit, cap))
     rows = cursor.fetchmany(limit + 1)
     return {
         "columns": [col[0] for col in cursor.description],
@@ -91,13 +91,13 @@ class SQLiteDB:
         self._check_table(table)
         return self.run_select(f"SELECT * FROM {quote(table)}", limit)
 
-    def run_select(self, query, limit=MAX_ROWS):
+    def run_select(self, query, limit=MAX_ROWS, cap=MAX_ROWS):
         check_select(query)
         deadline = time.monotonic() + TIMEOUT
         self.conn.set_authorizer(self._authorize)
         self.conn.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
         try:
-            return fetch(self.conn.execute(query), limit)
+            return fetch(self.conn.execute(query), limit, cap)
         except (sqlite3.Error, sqlite3.Warning) as e:
             if time.monotonic() > deadline:
                 raise QueryError(f"query took longer than {TIMEOUT}s") from e
@@ -227,7 +227,7 @@ class PostgresDB:
         ).fetchone()[0]
         return self.run_select(f"SELECT * FROM {name}", limit)
 
-    def run_select(self, query, limit=MAX_ROWS):
+    def run_select(self, query, limit=MAX_ROWS, cap=MAX_ROWS):
         check_select(query)
         try:
             with self.conn.transaction(force_rollback=True):
@@ -238,7 +238,7 @@ class PostgresDB:
                 # the whole result into memory
                 with self.conn.cursor(name="run_select") as cur:
                     cur.execute(query)
-                    return fetch(cur, limit)
+                    return fetch(cur, limit, cap)
         except psycopg.errors.QueryCanceled as e:
             raise QueryError(f"query took longer than {TIMEOUT}s") from e
         except psycopg.Error as e:

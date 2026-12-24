@@ -49,8 +49,16 @@ schema-archaeology postgresql://reader:reader@localhost:5432/sakila sample film
 schema-archaeology data/chinook.sqlite select "SELECT count(*) FROM Track"
 ```
 
+To score a report from the agent:
+
+```
+python -m schema_archaeology.score report.json postgresql://reader:reader@localhost:5432/chinook_seeded chinook_seeded
+```
+
+The report format is at the top of `schema_archaeology/score.py`. An issue counts as found when its query returns at least half of the same rows as the ground truth query, so the wording of the description doesn't matter. Relationships need to cite a query that touches both tables.
+
 Run the tests with `pytest`. The Postgres tests are skipped if the container isn't up.
 
 ## Status
 
-All four tools work on both databases and can be called from the command line. The ground truth for both, and the seeded problems, are in `ground_truth/`. No agent yet.
+All four tools work on both databases and can be called from the command line. The ground truth for both, and the seeded problems, are in `ground_truth/`, and reports can be scored against them. No agent yet.
