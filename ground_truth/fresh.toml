@@ -832,6 +832,52 @@ WHERE a.BkgSt = 'C' AND b.BkgSt = 'C' AND Shr = 'N')
 rows = 10
 
 [[allowed]]
+table = "tRcpt"
+description = "Receipts for permits with a wrong plan review fee"
+query = """
+SELECT RcptNo FROM tRcpt WHERE Src = 'P' AND RefNo IN (SELECT f.pno FROM pmtfee f JOIN pmtfee b ON b.pno = f.pno AND b.fcd = 'BLD'
+  WHERE f.fcd = 'PLN' AND f.amt != b.amt * 75 / 100.0)
+"""
+rows = 7
+
+[[allowed]]
+table = "tRcpt"
+description = "Receipts for bills that were priced at an old rate"
+query = """
+SELECT RcptNo FROM tRcpt WHERE Src = 'U' AND RefNo IN (SELECT BillNo FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo JOIN tRate r ON r.RateCd = a.RateCd
+WHERE FromDt = (SELECT max(FromDt) FROM tRate x WHERE x.RateCd = a.RateCd AND x.FromDt <= BillDt)
+  AND Charge != BaseChg + Usage * PerUnit)
+"""
+rows = 7
+
+[[allowed]]
+table = "tBill"
+description = "Three problems at once: water that a meter's bills charge for a second time, from the wrong start, the closed account or the reissued bill"
+query = """
+SELECT BillNo FROM (SELECT *, lag(CurrRead) OVER (PARTITION BY MtrKey ORDER BY BillDt, BillNo) AS last FROM tBill
+      WHERE BillSt != 'X')
+WHERE PrevRead < last AND CurrRead > PrevRead
+"""
+rows = 18
+
+[[allowed]]
+table = "tBill"
+description = "Two problems at once: meters with two live bills in one month, from the closed account or the reissued bill"
+query = """
+SELECT BillNo FROM tBill b WHERE BillSt != 'X' AND EXISTS
+  (SELECT 1 FROM tBill x WHERE x.MtrKey = b.MtrKey AND x.BillNo != b.BillNo AND x.BillSt != 'X' AND substr(x.BillDt, 1, 7) = substr(b.BillDt, 1, 7))
+"""
+rows = 20
+
+[[allowed]]
+table = "tBkg"
+description = "Confirmed bookings of a series whose first booking was cancelled. Nothing says whether that is right"
+query = """
+SELECT BkgNo FROM tBkg WHERE BkgSt = 'C' AND SeriesOf IN (SELECT BkgNo FROM tBkg WHERE BkgSt = 'X')
+"""
+rows = 40
+
+[[allowed]]
 table = "tBill"
 description = "Bills that were paid more than their charge"
 query = """
