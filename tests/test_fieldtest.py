@@ -95,7 +95,12 @@ def test_an_agent_run_is_scored_and_saved(small_field, monkeypatch):
     assert (folder / "run1" / "trace.jsonl").exists()
     score = json.loads((folder / "run1" / "score.json").read_text("utf-8"))
     assert score["found"] == ["ORDHDR.CUSTNO -> CUSTMAST.CUSTNO"]
-    assert "| heldout | agent@some-model | 2 | 1 of 20 | 0 | 0 | 0 |" in fieldtest.table()
+    rows = fieldtest.summary()
+    assert "| heldout | agent@some-model | 2 | 1 of 20 | 0 | 0 | 0 |" in fieldtest.table(rows)
+    # what the demo site reads
+    assert rows[1] == {"dataset": "heldout", "system": "agent", "model": "some-model", "run": 2,
+                       "documented": 20, "found": 1, "wrongly_rejected": 0, "to_check": 0,
+                       "issues_to_check": 0}
 
 
 def test_a_run_cut_off_by_the_budget_is_not_a_result(small_field, monkeypatch, capsys):
