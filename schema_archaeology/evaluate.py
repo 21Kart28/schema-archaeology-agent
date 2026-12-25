@@ -41,6 +41,7 @@ DATASETS = {
     "sakila_obf": f"{PG}/sakila_obf",
     "heldout": str(ROOT / "data" / "heldout.sqlite"),
     "merged": str(ROOT / "data" / "merged.sqlite"),
+    "fresh": str(ROOT / "data" / "fresh.sqlite"),
 }
 NO_LLM = ["name_heuristic", "profiler"]
 PER_RUN_USD = 5.0  # the most one run may cost

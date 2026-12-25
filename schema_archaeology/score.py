@@ -48,7 +48,7 @@ import json
 import tomllib
 from pathlib import Path
 
-from .db import PostgresDB, QueryError, connect
+from .db import PostgresDB, QueryError, connect, quote
 from .verify import check_condition, key, resolve, sql_name
 
 GROUND_TRUTH = Path(__file__).resolve().parent.parent / "ground_truth"
@@ -125,6 +125,22 @@ def same_condition(db, claim, item):
     return either > 0 and both / either >= MIN_OVERLAP
 
 
+def covers(db, claim):
+    """Is the claim about most rows of its column? Without a condition it always is."""
+    if not claim.get("when"):
+        return True
+    try:
+        table, column = resolve(db, claim["from"])
+        check_condition(db, table, claim["when"])
+        column = quote(column)
+        picked, filled = db.run_select(
+            f"SELECT count(CASE WHEN {claim['when']} THEN {column} END), count({column}) "
+            f"FROM {sql_name(db, table)}")["rows"][0]
+    except QueryError:
+        return False
+    return filled > 0 and picked / filled >= MIN_OVERLAP
+
+
 def score_relationships(report, truth, db):
     queries = {q["id"]: norm(q["sql"]) for q in report["queries"]}
     expected = {(norm(r["from"]), norm(r["to"])): r for r in truth["relationships"]}
@@ -156,9 +172,10 @@ def score_relationships(report, truth, db):
         seen.add((key, when))
         if not supported(claim):
             unsupported.append(label(claim))
-        elif key in expected:
+        elif key in expected and covers(db, claim):
             found.append(key)
-        elif when and matches_conditional(claim, key):
+        # true, but about a few rows only: not the relationship that was asked for
+        elif key in expected or (when and matches_conditional(claim, key)):
             conditional.append(label(claim))
         else:
             wrong.append(label(claim))

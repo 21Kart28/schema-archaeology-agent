@@ -38,6 +38,7 @@ jobs:
           python scripts/obfuscate.py
           python scripts/make_heldout.py
           python scripts/make_merged.py
+          python scripts/make_fresh.py
           python scripts/load_field.py
 
       - name: The committed answer keys match a fresh build
@@ -45,11 +46,16 @@ jobs:
 
       - run: pytest -q
 
-      - name: The no-LLM results in the README can be reproduced
+      # No model runs here. What the LLM systems did is taken from their committed runs, and
+      # the pages about them (MISSES.md, FIELD.md, INJECTION.md) are written again from those.
+      - name: The no-LLM results and every results page can be reproduced
         run: |
+          python scripts/verifier_limits.py & limits=$!   # the slowest, about a minute
           python -m schema_archaeology.evaluate --force --systems name_heuristic,profiler
           python -m schema_archaeology.fieldtest --force
           python -m schema_archaeology.injection --summary-only
+          python -m schema_archaeology.misses
+          wait $limits
           git diff --exit-code README.md results/
 
   demo:

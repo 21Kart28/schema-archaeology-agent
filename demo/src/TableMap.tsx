@@ -7,11 +7,15 @@ import { useWidth } from "./useWidth.ts";
 // Drawn from report.json. Hover, tap or focus a table to see only its lines,
 // and to read what they mean underneath.
 
-export type LineState = Verdict | "missed" | "accepted" | "rejected";
+export type LineState = Verdict | "missed" | "accepted" | "rejected" | "retracted";
 
 export interface Line {
   from: string; // table.column
   to: string;
+  /** The condition, for a claim about some rows only. */
+  when?: string;
+  /** Tells a claim apart from the same one made again after it was taken back. */
+  id?: string;
   state: LineState;
   /** Lines the replay hasn't reached yet keep their place but aren't drawn. */
   hidden?: boolean;
@@ -23,8 +27,10 @@ const MEANING: Record<LineState, string> = {
   accepted: "accepted",
   wrong: "wrong",
   allowed: "true, not counted",
+  conditional: "true for some rows, not counted",
   missed: "missed",
   rejected: "rejected",
+  retracted: "taken back",
 };
 
 // A big schema is laid out at least this wide, and scrolls sideways where there
@@ -67,13 +73,16 @@ export default function TableMap({ lines, extra = [], title, still = false, clas
 
   const sideways = plan !== null && plan.width > width + 1;
 
-  // while a run is replayed, keep the newest line in sight
+  // while a run is replayed, keep the newest line in sight, or at least where it starts
   const fresh = lines.findIndex((l) => l.fresh);
-  const target = fresh < 0 ? "" : names.get(ends[fresh].from)!;
+  const start = fresh < 0 ? "" : names.get(ends[fresh].from)!;
+  const end = fresh < 0 ? "" : names.get(ends[fresh].to)!;
   useEffect(() => {
-    const box = plan?.boxes.get(target);
-    if (box && sideways) ref.current!.scrollLeft = box.x + box.width / 2 - width / 2;
-  }, [target, plan, sideways]);
+    if (!start || !plan || !sideways) return;
+    const [a, b] = [start, end].map((name) => plan.boxes.get(name)!).map((box) => box.x + box.width / 2);
+    const middle = Math.abs(a - b) < width - 100 ? (a + b) / 2 : a;
+    ref.current!.scrollLeft = middle - width / 2;
+  }, [start, end, plan, sideways]);
 
   const active = still ? null : hovered ?? picked;
   const seen = new Map<string, number>();
@@ -122,9 +131,9 @@ export default function TableMap({ lines, extra = [], title, still = false, clas
                 seen.set(key, nth + 1);
                 const shift = nth === 0 ? 0 : (nth % 2 ? 1 : -1) * Math.ceil(nth / 2) * 5;
                 const color = line.state === "right" || line.state === "accepted" ? "right"
-                  : line.state === "allowed" || line.state === "missed" ? "muted" : "wrong";
+                  : line.state === "wrong" || line.state === "rejected" ? "wrong" : "muted";
                 return (
-                  <path key={`${line.from}>${line.to}>${line.state}`}
+                  <path key={nameOf(line)}
                         className={`line ${line.state} ${line.hidden ? "hidden" : ""} ${line.fresh ? "fresh" : ""} ${touches(i) ? "lit" : ""}`}
                         style={{ ["--i" as string]: i / lines.length }}
                         d={route(a, b, plan.columns, plan.crossings[i], shift)} markerEnd={`url(#tip-${color})`} />
@@ -171,6 +180,9 @@ export default function TableMap({ lines, extra = [], title, still = false, clas
   );
 }
 
+/** Two lines can join the same columns, each with its own condition. */
+const nameOf = (l: Line) => [l.from, l.to, l.when, l.id, l.state].join(">");
+
 /** The lines of one table in words. */
 function Reading({ table, lines, sideways }: { table: string | null; lines: Line[]; sideways: boolean }) {
   const mine = table === null ? [] : lines.filter(
@@ -182,10 +194,11 @@ function Reading({ table, lines, sideways }: { table: string | null; lines: Line
           <p><strong>{table}</strong>{mine.length === 0 && " has no relationship here."}</p>
           <ul>
             {mine.map((l) => (
-              <li key={l.from + l.to + l.state} className={l.state}>
+              <li key={nameOf(l)} className={l.state}>
                 {norm(tableOf(l.from)) === norm(table)
                   ? <>its <b>{columnOf(l.from)}</b> refers to <b>{l.to}</b></>
                   : <><b>{l.from}</b> refers to its <b>{columnOf(l.to)}</b></>}
+                {l.when && <> when <code>{l.when}</code></>}
                 {l.state !== "right" && l.state !== "accepted" && <span className="flag">{MEANING[l.state]}</span>}
               </li>
             ))}

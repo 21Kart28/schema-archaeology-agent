@@ -81,6 +81,8 @@ class ToolboxV2(Toolbox):
         for old in self.report["relationships"]:
             if (old["from"], old["to"], old.get("when", "")) == (claim["from"], claim["to"], when):
                 return f"already recorded as {old['id']}", False
+        others = [old for old in self.report["relationships"]
+                  if old["from"] == claim["from"] and not (when and old.get("when"))]
         rivals, complete = find_rivals(self.keys, claim)
         claim = {
             "id": self.next_id("r"),
@@ -92,7 +94,13 @@ class ToolboxV2(Toolbox):
         self.report["relationships"].append(claim)
         # The claim is repeated on purpose. A model that made 74 claims in one step
         # lost count of the ids and took back the wrong one.
-        return f"accepted as {claim['id']} ({label(claim)})." + self.remarks(claim["stats"]), False
+        text = f"accepted as {claim['id']} ({label(claim)})."
+        if others:
+            also = " and ".join(f"{old['id']} ({label(old)})" for old in others)
+            text += (f" But you also have {also}. "
+                     "A column refers to one table, unless each claim has a condition. "
+                     "Take the wrong one back.")
+        return text + self.remarks(claim["stats"]), False
 
     def remarks(self, stats):
         """What the model should know about a relationship that passed."""

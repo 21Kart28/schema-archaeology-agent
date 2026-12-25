@@ -67,10 +67,11 @@ class Keys:
 
 
 def find_rivals(keys, claim):
-    """The other keys the claim's values fit, closest first, and whether all were compared.
+    """The other keys the claim's values fit, smallest first, and whether all were compared.
 
-    Closest is the fewest rows that point at nothing, then the smallest key,
-    because a key with thousands of values fits nearly any small number.
+    The smallest key says the most, one with thousands of values fits nearly any
+    small number. Rows that point at nothing don't push a key down the list: the
+    table a column really refers to is often the one with a few deleted rows.
     """
     complete = keys.read()
     table, column = claim["from"].rsplit(".", 1)
@@ -88,5 +89,5 @@ def find_rivals(keys, claim):
             continue
         orphans = sum(count for value, count in rows if value not in values)
         if orphans <= MAX_ORPHAN_SHARE * total:
-            fits.append((orphans, len(values), name))
+            fits.append((len(values), orphans, name))
     return [name for _, _, name in sorted(fits)], complete

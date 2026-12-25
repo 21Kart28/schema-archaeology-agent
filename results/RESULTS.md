@@ -95,3 +95,10 @@ databases and systems are is in the [README](../README.md).
 | agent | claude-sonnet-5-6 | 3 | 0.97 (0.96-0.98) | 0.96 | 0.98 | 100% | 94% | 4.0 | 2.0 | 29 | 0.87 | 4.0 of 18 |
 | agent_unverified | claude-haiku-5-5 | 5 | 0.77 (0.71-0.80) | 0.86 | 0.69 | 83% | 36% | 11.2 | 0.0 | 20 | 0.04 | 5.4 of 18 |
 | hybrid | claude-haiku-5-5 | 5 | 0.77 (0.72-0.81) | 0.93 | 0.65 | 76% | 40% | 4.6 | 0.2 | 20 | 0.04 | 1.6 of 18 |
+
+**fresh**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run | Fell for traps |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.45 | 1.00 | 0.29 | 42% | 0% | 0.0 | 0.0 | - | - | 0.0 of 10 |
+| profiler | - | 1 | 0.42 | 0.55 | 0.34 | 44% | 10% | 19.0 | 0.0 | - | - | 1.0 of 10 |

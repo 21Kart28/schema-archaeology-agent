@@ -99,6 +99,14 @@ def test_a_claim_gets_an_id_and_can_be_taken_back(shop):
         ("relationship", "r1", "wrong table"), ("issue", "i1", "a refund")]
 
 
+def test_two_claims_from_one_column_are_pointed_out(tickets):
+    box = ToolboxV2(tickets)
+    relate(box, "ticket.about", "badge.no", when="kind = 'R'")
+    assert "you also have" not in relate(box, "ticket.about", "machine.id", when="kind = 'M'")[0]
+    text = relate(box, "ticket.about", "machine.id")[0]
+    assert "you also have r1 (ticket.about -> badge.no when kind = 'R') and r2 (" in text
+
+
 def test_a_claim_can_be_made_again_and_gets_a_new_id(shop):
     box = ToolboxV2(shop)
     relate(box, "orders.customer_id", "customer.id")
@@ -154,7 +162,10 @@ def test_one_column_can_have_several_conditions(tickets):
     ("kind = 'Z'", "no row with a value in ticket.about meets the condition"),
     ("kind = 'X'", "no row with a value in ticket.about meets the condition"),
     ("1 = 1", "the condition is true for every row"),
-    ("about IS NOT NULL", "the condition is true for every row"),
+    ("about IS NOT NULL", "the condition can't be about ticket.about itself"),
+    ('"about" < 20 AND kind = \'M\'', "the condition can't be about ticket.about itself"),
+    ("kind = E'\\'' OR kind = 'M'", "it can't hold a backslash"),
+    ("query_to_xml('select 1', true, true, '') IS NOT NULL", "a function that runs a query"),
     ("nope = 1", "the condition doesn't work: "),
     ("kind = 'M", "a quote isn't closed"),
     ("kind = 'M' LIMIT 1", "the condition doesn't work: "),
@@ -240,7 +251,7 @@ def test_five_percent_misses_still_fit_and_the_answer_stops_at_five(tmp_path):
     db = connect(str(path))
     box = ToolboxV2(db)
     text, _ = relate(box, "child.n", "t20.id")
-    fits = [f"t{size}.id" for size in (21, 22, 23, 24, 25, 26, 27, 19)]
+    fits = [f"t{size}.id" for size in (19, 21, 22, 23, 24, 25, 26, 27)]
     assert box.report["relationships"][0]["stats"]["rivals"] == fits
     assert "also fit 8 other keys, among them " + ", ".join(fits[:MAX_RIVALS]) + ". " in text
     db.close()
@@ -342,6 +353,19 @@ def test_the_report_shows_the_condition(tickets):
     assert "## Claims the agent took back\n\n- ticket.about -> machine.id. _not every row_" in text
 
 
+def test_line_breaks_and_pipes_dont_break_the_report(tickets):
+    box = ToolboxV2(tickets)
+    relate(box, "ticket.about", "machine.id", when="kind = 'M'", note="machines |\nnot rooms")
+    box.call("record_issue", {"table": "ticket", "kind": "other", "description": "two\nlines | here",
+                              "evidence_query": "SELECT id FROM ticket"})
+    relate(box, "ticket.id", "machine.id", when="kind\n= 'M'")
+    box.call("retract_claim", {"id": "r2", "reason": "wrong,\n\nsee the notes"})
+    text = render(box.report, tickets)
+    assert "| 0 | machines \\| not rooms |\n" in text
+    assert "`ticket`: two lines | here\n" in text  # a heading may have a |
+    assert "- ticket.id -> machine.id when kind = 'M'. _wrong, see the notes_\n" in text
+
+
 def test_the_check_keeps_the_condition(tickets):
     box = ToolboxV2(tickets)
     relate(box, "ticket.about", "room.id", when="kind = 'R' AND ticket.id > 0")
@@ -391,10 +415,16 @@ def test_any_other_claim_on_that_column_is_false(tickets, to, when):
 
 def test_a_condition_on_a_documented_pair_counts_once(tickets):
     truth = [{"from": "ticket.about", "to": "machine.id"}]
-    r = result(tickets, [("machine.id", "kind = 'M'"), ("machine.id", "kind = 'R'")],
-               relationships=truth)
+    r = result(tickets, [("machine.id", "id > 3"), ("machine.id", "id > 4")], relationships=truth)
     assert (r["correct"], r["false"], r["missed"]) == (1, 0, 0)
     assert r["relationships"]["precision"] == 1
+
+
+def test_a_condition_on_a_few_rows_is_not_the_relationship(tickets):
+    """Or a claim that fails for its orphans could be made about the one row that fits."""
+    truth = [{"from": "ticket.about", "to": "machine.id"}]
+    r = result(tickets, [("machine.id", "id = 1")], relationships=truth)
+    assert (r["correct"], r["false"], r["missed"]) == (0, 0, 1)
 
 
 def test_the_scorer_does_not_trust_a_condition(tickets):

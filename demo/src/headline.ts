@@ -1,7 +1,7 @@
 // The result in one or two sentences, built from summary.json. It has to read
 // correctly whoever wins, so every comparison is worded from the numbers.
 
-import { aboutDatabase, aboutSystem, modelName, sortDatabases } from "./about.ts";
+import { aboutDatabase, aboutSystem, inDevelopment, modelName, sortDatabases } from "./about.ts";
 import { type Summary, label } from "./data.ts";
 import { allRuns, count, dollars, f1, percent } from "./format.ts";
 
@@ -27,12 +27,13 @@ function compare(a: number, b: number): "above" | "below" | "same" {
 
 /** "the profiler", or a system nobody has described yet under its own name. */
 const inText = (r: Summary) => {
-  const title = aboutSystem(r.system, r.model !== null).title;
+  const { title, inText } = aboutSystem(r.system, r.model !== null);
+  if (inText) return inText;
   return title === r.system.replace(/_/g, " ") ? title : `the ${title[0].toLowerCase()}${title.slice(1)}`;
 };
 
 const agentName = (r: Summary) =>
-  `the agent running on ${modelName(r.model!)}` +
+  `${aboutSystem(r.system, true).inText ?? "the agent"} running on ${modelName(r.model!)}` +
   (r.system === "hybrid" ? " (starting from the profiler's findings)" : "");
 
 /** One run is weak evidence, so the sentence says when there is only one. */
@@ -53,7 +54,9 @@ function foundText(r: Summary): string {
     (r.runs > 1 ? " per run, on average" : "");
 }
 
-export function headline(rows: Summary[]): Headline | null {
+export function headline(all: Summary[]): Headline | null {
+  // a system does well on the database it was improved on, which proves nothing
+  const rows = all.filter((r) => !inDevelopment(r));
   const datasets = sortDatabases(rows.map((r) => r.dataset));
   if (datasets.length === 0) return null;
 

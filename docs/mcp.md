@@ -23,6 +23,8 @@ Then start `claude` and ask it to work out how the tables in parts-db relate. Fo
 }
 ```
 
+Add `--v2` after `mcp` for the tools of `agent_v2`: a claim can have a condition and can be taken back.
+
 For Postgres, pass a URL instead of the file, with a role that can only read.
 
 **The rows these tools return go to whatever model your client uses.** Nothing here masks or filters them. Don't point it at data you aren't allowed to send there.

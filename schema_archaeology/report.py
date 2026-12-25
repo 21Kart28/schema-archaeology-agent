@@ -17,14 +17,23 @@ def entity(name):
     return re.sub(r"\W", "_", name)
 
 
+def flat(text):
+    """On one line. A line break would end a heading, a list item or a table's row."""
+    return " ".join(str(text).split())
+
+
+def cell(text):
+    """For a table, where a | would end the cell too."""
+    return flat(text).replace("|", "\\|")
+
+
 def condition(rel):
-    """The rows a relationship holds for, on one line. Empty if it's all of them."""
-    return " when " + " ".join(rel["when"].split()) if rel.get("when") else ""
+    """The rows a relationship holds for. Empty if it's all of them."""
+    return f" when {flat(rel['when'])}" if rel.get("when") else ""
 
 
 def points_to(rel):
-    # a | would end the table's cell
-    when = condition(rel).removeprefix(" when ").replace("|", "\\|")
+    when = condition(rel).removeprefix(" when ")
     return f"`{rel['to']}`" + (f" when `{when}`" if when else "")
 
 
@@ -64,7 +73,8 @@ def render(report, db, title="Database report"):
         out += [diagram(report), "", "| Column | Refers to | Orphans | Note |", "|---|---|---|---|"]
         for rel in report["relationships"]:
             orphans = rel.get("stats", {}).get("orphans", "")
-            out.append(f"| `{rel['from']}` | {points_to(rel)} | {orphans} | {rel.get('note', '')} |")
+            out.append(f"| `{cell(rel['from'])}` | {cell(points_to(rel))} | {orphans} | "
+                       f"{cell(rel.get('note', ''))} |")
     else:
         out.append("No relationships were confirmed.")
 
@@ -73,7 +83,7 @@ def render(report, db, title="Database report"):
         out.append("No issues were confirmed.")
     for i, issue in enumerate(report["issues"], 1):
         out += [
-            f"### {i}. `{issue['table']}`: {issue['description']}",
+            f"### {i}. `{issue['table']}`: {flat(issue['description'])}",
             "",
             f"{issue.get('kind', 'issue')}, {issue.get('rows', '?')} rows. Re-run this to see them:",
             "",
@@ -92,9 +102,9 @@ def render(report, db, title="Database report"):
                 "| Column | Type | Key | Refers to |", "|---|---|---|---|"]
         for col in info["columns"]:
             out.append(
-                f"| `{col['name']}` | {col['type']} | "
+                f"| `{cell(col['name'])}` | {cell(col['type'])} | "
                 f"{'PK' if col['name'] in info['primary_key'] else ''} | "
-                f"{', '.join(points_at[info['name'] + '.' + col['name']])} |"
+                f"{cell(', '.join(points_at[info['name'] + '.' + col['name']]))} |"
             )
         out.append("")
 
@@ -107,6 +117,6 @@ def render(report, db, title="Database report"):
             what = (f"{claim['from']} -> {claim['to']}{condition(claim)}"
                     if claim["type"] == "relationship"
                     else f"{claim['table']}: {claim['description']}")
-            out.append(f"- {what}. _{claim['reason']}_")
+            out.append(f"- {flat(what)}. _{flat(claim['reason'])}_")
         out.append("")
     return "\n".join(out) + "\n"

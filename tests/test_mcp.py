@@ -11,26 +11,28 @@ from mcp import Client
 
 from schema_archaeology.mcp_server import make_server
 from schema_archaeology.tools import TOOLS
+from schema_archaeology.tools_v2 import TOOLS_V2
 
 
-def talk(db, *calls):
+def talk(db, *calls, v2=False):
     """Connect a client, make the calls in order, return (text, failed) for each."""
 
     async def session():
-        async with Client(make_server(db)) as client:
+        async with Client(make_server(db, v2)) as client:
             results = [await client.call_tool(name, args) for name, args in calls]
             return [(r.content[0].text, r.is_error) for r in results]
 
     return asyncio.run(session())
 
 
-def test_lists_the_agents_tools_with_the_same_schemas(shop):
+@pytest.mark.parametrize("v2, expected", [(False, TOOLS), (True, TOOLS_V2)])
+def test_lists_the_agents_tools_with_the_same_schemas(shop, v2, expected):
     async def session():
-        async with Client(make_server(shop)) as client:
+        async with Client(make_server(shop, v2)) as client:
             return (await client.list_tools()).tools
 
     tools = {t.name: t for t in asyncio.run(session())}
-    agent = {t["name"]: t for t in TOOLS}
+    agent = {t["name"]: t for t in expected}
     assert set(tools) == set(agent) - {"finish"} | {"get_report"}
     for name in set(tools) - {"get_report"}:
         assert tools[name].input_schema == agent[name]["input_schema"]
@@ -92,3 +94,12 @@ def test_mistakes_come_back_as_text(shop):
     assert unknown == ("error: no such tool: drop_table", True)
     assert finish == ("error: no such tool: finish", True)
     assert missing[1] and missing[0].startswith("error: bad arguments for sample_rows")
+
+
+def test_version_2_can_take_a_claim_back(shop):
+    claim = ("record_relationship", {"from_column": "orders.customer_id", "to_column": "customer.id"})
+    back = ("retract_claim", {"id": "r1", "reason": "a mistake"})
+    accepted, retracted, report = talk(shop, claim, back, ("get_report", {}), v2=True)
+    assert accepted[0].startswith("accepted as r1 (") and not retracted[1]
+    assert "## Claims the agent took back" in report[0]
+    assert talk(shop, claim, back)[1] == ("error: no such tool: retract_claim", True)

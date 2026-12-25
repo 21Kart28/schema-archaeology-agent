@@ -89,8 +89,9 @@ def parse_args(argv):
         "check", help="run the checks. Exits 1 on new bad rows, 2 if a check can't run")
     check.add_argument("folder")
 
-    commands.add_parser(
+    mcp = commands.add_parser(
         "mcp", help="serve the tools to an MCP client such as Claude Code (stdio)")
+    mcp.add_argument("--v2", action="store_true", help="the tools of agent_v2, see tools_v2.py")
 
     return parser.parse_args(argv)
 
@@ -162,7 +163,7 @@ def run_check(db, args):
     sys.exit(run_checks(db, args.folder))
 
 
-def run_mcp(db):
+def run_mcp(db, args):
     try:
         from .mcp_server import run
     except ModuleNotFoundError as e:
@@ -170,7 +171,7 @@ def run_mcp(db):
         if (e.name or "").split(".")[0] != "mcp":
             raise
         sys.exit('error: the MCP server needs an extra: pip install -e ".[mcp]"')
-    run(db)
+    run(db, args.v2)
 
 
 def main(argv=None):
@@ -194,7 +195,7 @@ def main(argv=None):
         elif args.command == "check":
             run_check(db, args)
         elif args.command == "mcp":
-            run_mcp(db)
+            run_mcp(db, args)
         else:
             print_result(db.run_select(args.query, args.limit))
         db.close()

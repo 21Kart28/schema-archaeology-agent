@@ -6,7 +6,7 @@ import { headline } from "./headline.ts";
 
 const row = (over: Partial<Summary>): Summary => ({
   dataset: "heldout", system: "profiler", model: null, runs: 1, run_ids: [1], f1: 0.71, f1_min: 0.71, f1_max: 0.71,
-  precision: 0.77, recall: 0.66, relationship_recall: 0.8, issue_recall: 0.47, false_claims: 7,
+  f1_runs: [0.71], false_runs: [7], precision: 0.77, recall: 0.66, relationship_recall: 0.8, issue_recall: 0.47, false_claims: 7,
   rejected: 0, steps: 0, usd: 0, ...over,
 });
 const agent = (over: Partial<Summary> = {}) => row({
@@ -65,6 +65,24 @@ test("prefers the merged database once the agent ran on it", () => {
   const merged = row({ dataset: "merged", f1: 0.4 });
   assert.equal(headline([row({}), agent(), merged])!.dataset, "heldout");
   assert.equal(headline([row({}), agent(), merged, agent({ dataset: "merged", f1: 0.8 })])!.dataset, "merged");
+});
+
+test("version 2 gets no praise for the database it was improved on", () => {
+  const merged = [row({ dataset: "merged", f1: 0.56 }), agent({ dataset: "merged", f1: 0.8 })];
+  const trial = agent({ system: "agent_v2", dataset: "merged", f1: 0.99, runs: 1 });
+  const h = headline([...merged, trial])!;
+  assert.equal(h.star.system, "agent");
+  assert.deepEqual(h.rows.map((r) => r.system), ["agent", "profiler"]);
+  // not even when nothing else ran there
+  assert.equal(headline([row({}), agent(), trial])!.dataset, "heldout");
+});
+
+test("fresh with both versions and other systems", () => {
+  const on = (over: Partial<Summary>) => agent({ dataset: "fresh", model: "claude-sonnet-5-6", ...over });
+  const rows = [row({ dataset: "fresh" }), on({ f1: 0.9 }), on({ system: "agent_v2", f1: 0.93 }), on({ system: "single_shot", f1: 0.8 })];
+  assert.match(say(rows), /^On the back office of a made-up town, which no model has seen, version 2 of the agent running on Sonnet 5\.6 found 100%/);
+  assert.deepEqual(headline(rows)!.rows.map((r) => r.system), ["agent_v2", "agent", "single_shot", "profiler"]);
+  assert.match(say(rows.map((r) => (r.system === "agent" ? { ...r, f1: 0.95 } : r))), /seen, the agent running on Sonnet 5\.6 found/);
 });
 
 test("unknown databases and systems still read as a sentence", () => {
