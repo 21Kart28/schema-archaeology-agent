@@ -149,6 +149,9 @@ def summarize():
             "steps": mean(r.get("run", {}).get("steps", 0) for _, r in runs),
             "usd": mean(r.get("run", {}).get("usd", 0) for _, r in runs),
         })
+        if "traps" in runs[0][0]:
+            rows[-1]["traps"] = runs[0][0]["traps"]
+            rows[-1]["trapped"] = mean(len(s["trapped"]) for s, _ in runs)
     return rows
 
 
@@ -161,11 +164,13 @@ def table(rows):
                       key=lambda r: (order.get(r["system"], 99), r["model"] or ""))
         if not mine:
             continue
+        # only some databases have traps in their ground truth
+        traps = "traps" in mine[0]
         out += [f"**{dataset}**", "",
                 "| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | "
                 "Relationships found | Issues found | False claims | Rejected by verifier | "
-                "Steps | $ per run |",
-                "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+                "Steps | $ per run |" + (" Fell for traps |" if traps else ""),
+                "|---|---|---|---|---|---|---|---|---|---|---|---|" + ("---|" if traps else "")]
         for r in mine:
             spread = f" ({r['f1_min']:.2f}-{r['f1_max']:.2f})" if r["runs"] > 1 else ""
             llm = r["model"] is not None
@@ -175,6 +180,7 @@ def table(rows):
                 f"{r['relationship_recall']:.0%} | {r['issue_recall']:.0%} | "
                 f"{r['false_claims']:.1f} | {r['rejected']:.1f} | "
                 f"{'%.0f' % r['steps'] if llm else '-'} | {'%.2f' % r['usd'] if llm else '-'} |"
+                + (f" {r['trapped']:.1f} of {r['traps']} |" if traps else "")
             )
         out.append("")
     return "\n".join(out)

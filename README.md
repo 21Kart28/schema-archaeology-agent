@@ -44,15 +44,27 @@ Scoring an agent on Chinook and Sakila alone would prove very little, for three 
 
 **Names give the answer away.** `album.artist_id` points at `artist.artist_id`, and string matching finds that. The `name_heuristic` baseline does exactly this, and the results below show what it's worth once the names are gone.
 
-**The planted problems are few.** There are 53 relationships and 35 planted issues across the three databases. LLM systems are run 3 times each and reported as a mean with the range, never as a single run.
+**The planted problems are few.** There are 122 relationships and 65 planted issues across the four databases. LLM systems are run 3 times each and reported as a mean with the range, never as a single run.
 
 | Database | Tables | Relationships | Issues | What it's for |
 |---|---|---|---|---|
 | `chinook_seeded`, `sakila_seeded` | 11, 21 | 11, 22 | 9, 11 | Real names. Easy mode, and what a memorizing model looks like. |
 | `chinook_obf`, `sakila_obf` | 11, 15 | 11, 22 | 9, 11 | Same data, meaningless names. Development set. |
 | `heldout` | 13 | 20 | 15 | Never seen by any model, never tuned on. The exam. |
+| `merged` | 44 | 69 | 30 | The hard exam: two companies' systems in one database, with 18 traps. Also made up, also never tuned on. |
 
 The issues are orphaned references, duplicates, impossible values (negative lengths, dates in the future, emails without an @) and contradictions (a total that isn't the sum of its lines, an order entered by someone who had already left). Declared foreign keys are dropped everywhere, so relationships have to be found in the data.
+
+### The hard one
+
+[`scripts/make_merged.py`](scripts/make_merged.py) builds the database you'd meet in the first week after a merger: the systems of two imaginary distributors dumped side by side, 44 tables and 228,000 rows. What makes it hard is in the data:
+
+- **Everything fits everything.** Both companies numbered their customers, vendors, items and staff from 1, so 46 of the 69 reference columns fit 15 or more primary keys without a single orphan. `PO_HDR.VEND` fits Brightwater's own vendor table perfectly. The vendor names on the orders are the ones in Harlan's.
+- **Names mislead.** `SO_HDR.DEPT` holds a warehouse site. `ORDHED.OREP` holds a badge number, not an employee number. `IM_TXN.REF_ID` is a sales order, a purchase order or a transfer depending on the row.
+- **More than half of the problems span tables.** Stock balances that aren't the sum of their movements, a payment booked to an unrelated customer, an order sold by someone who was hired later.
+- **There are 18 traps.** These look wrong and aren't, and the database says why: negative invoices are credit memos (a code table explains the code), a branch's invoice paid by its head office is normal (a note says so). Six real strangers' payments sit among the head office ones.
+
+A hard question is only fair if it has an answer. So for every column that fits both companies' tables, the ground truth has a query that measures how often the rows agree with the right one and with the wrong one, and [`tests/test_merged.py`](tests/test_merged.py) runs them all. The database was finished before any model was run on it.
 
 ### Scoring
 
@@ -61,6 +73,7 @@ The issues are orphaned references, duplicates, impossible values (negative leng
 - A relationship is correct if it matches the ground truth exactly (from column, to column, direction).
 - An issue is correct if the rows its query returns overlap the planted rows by at least half (Jaccard), on the same table. The wording of the description doesn't matter, and the query can be written any way.
 - Everything else a system claims is a false claim, except a short list of true-but-not-planted findings per database (two actors who share a name, for example). Those count neither way. That list was decided by hand and is in the ground truth files under `[[allowed]]`.
+- On `merged`, a false claim that matches one of the 18 `[[traps]]` is also counted as a trap the system fell for.
 
 **Verified F1** is the headline: relationships and issues in one pool, precision punishing false claims and recall punishing misses. Every system, including the baselines, submits its claims through the same record tools and the same verifier.
 
@@ -102,11 +115,18 @@ The issues are orphaned references, duplicates, impossible values (negative leng
 | name_heuristic | - | 1 | 0.54 | 1.00 | 0.37 | 65% | 0% | 0.0 | 0.0 | - | - |
 | profiler | - | 1 | 0.71 | 0.77 | 0.66 | 80% | 47% | 7.0 | 0.0 | - | - |
 
+**merged**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run | Fell for traps |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.35 | 0.95 | 0.21 | 30% | 0% | 1.0 | 1.0 | - | - | 0.0 of 18 |
+| profiler | - | 1 | 0.56 | 0.62 | 0.51 | 67% | 13% | 30.0 | 0.0 | - | - | 6.0 of 18 |
+
 <!-- results:end -->
 
 The table is generated from the files in [`results/`](results/) by `python -m schema_archaeology.evaluate`, and CI fails if the no-LLM rows can't be reproduced.
 
-**So far only the two systems with no LLM have been run.** The LLM systems (`names_only`, `single_shot`, `agent`, `hybrid`) are built and tested with a scripted fake model, but have not been run against a real one yet, so there are no numbers for them here.
+**So far only the two systems with no LLM have been run.** The LLM systems (`names_only`, `single_shot`, `agent`, `agent_unverified`, `hybrid`) are built and tested with a scripted fake model, but have not been run against a real one yet, so there are no numbers for them here.
 
 What the no-LLM rows already show:
 
@@ -136,15 +156,17 @@ npm run dev
 | `names_only` | 1 | The table names and nothing else. Whatever it gets right is memory. |
 | `single_shot` | 1 | Every table's columns and five rows. No queries. |
 | `agent` | up to 60 | The tools. |
+| `agent_unverified` | up to 60 | The same tools, but every claim is recorded without the check. The difference to `agent` is what the verifier is worth. |
 | `hybrid` | up to 60 | The tools, starting from the profiler's candidates. |
 
 ## Setup
 
-The held-out database needs nothing but Python:
+The two made-up databases need nothing but Python:
 
 ```
 pip install -e ".[dev]"
 python scripts/make_heldout.py
+python scripts/make_merged.py
 schema-archaeology data/heldout.sqlite profile -o out
 pytest
 ```
@@ -200,7 +222,7 @@ schema_archaeology/
   report.py     findings -> Markdown with a diagram
 ground_truth/   relationships and planted issues for each database
 scripts/        build the databases
-tests/          276 tests, the agent ones run on a fake model with no network
+tests/          the agent ones run on a fake model with no network
 demo/           the replay site
 ```
 
@@ -208,6 +230,6 @@ demo/           the replay site
 
 - The verifier checks that a claim is consistent with the data. It can't know that a relationship is backwards or a coincidence. That's what the scorer and the ground truth are for.
 - Renaming hides the schema, not the data. A model can still recognize "AC/DC" in an obfuscated Chinook and recall the rest. The held-out database is the answer to that.
-- Row-overlap scoring can't tell two different problems on exactly the same rows apart, so the ground truth avoids planting those (a test checks it for the held-out database).
-- Databases here have at most 21 tables and 16,000 rows per table. A 500-table production schema would need sampling and a way to choose which tables to look at first. The profiler-first hybrid is the starting point for that.
+- Row-overlap scoring can't tell two different problems on exactly the same rows apart, so the ground truth avoids planting those (tests check it for `heldout` and `merged`).
+- Databases here have at most 44 tables and about 30,000 rows per table. A 500-table production schema would need sampling and a way to choose which tables to look at first. The profiler-first hybrid is the starting point for that.
 - Postgres and SQLite only.

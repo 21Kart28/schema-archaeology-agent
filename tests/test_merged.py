@@ -102,6 +102,21 @@ def test_every_explanation_is_in_the_database_and_readable(merged):
         assert all(len(text) <= MAX_CELL for (text,) in rows(merged, query))
 
 
+def test_most_columns_fit_many_keys(merged):
+    """The README's number: 46 of the 69 fit 15 or more primary keys perfectly."""
+    keys = []
+    for table in merged.list_tables():
+        info = merged.describe_table(table["name"])
+        if len(info["primary_key"]) == 1:
+            keys.append(f"{table['name']}.{info['primary_key'][0]}")
+    crowded = 0
+    for rel in TRUTH["relationships"]:
+        checks = [check_relationship(merged, rel["from"], key) for key in keys
+                  if key != rel["from"]]
+        crowded += sum(c.ok and c.stats["orphans"] == 0 for c in checks) >= 15
+    assert crowded == 46
+
+
 def test_code_columns_are_not_references(merged):
     """OSTS, STATUS and so on match a code table only together with the kind of
     code, so leaving them out of the answer key is fair. The verifier agrees."""

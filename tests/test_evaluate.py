@@ -110,6 +110,17 @@ def test_mean_and_range_over_runs(sandbox):
     assert "| agent | m | 3 | 0.70 (0.50-0.90) |" in evaluate.table([row])
 
 
+def test_only_databases_with_traps_get_a_column_for_them():
+    row = {"dataset": "heldout", "system": "agent", "model": "m", "runs": 1, "f1": 1, "f1_min": 1,
+           "f1_max": 1, "precision": 1, "recall": 1, "relationship_recall": 1, "issue_recall": 1,
+           "false_claims": 0, "rejected": 0, "steps": 5, "usd": 0.5}
+    assert "traps" not in evaluate.table([row])
+    text = evaluate.table([{**row, "dataset": "merged", "traps": 18, "trapped": 2.5}])
+    header, line, cells = text.splitlines()[2:5]
+    assert header.endswith("| Fell for traps |") and cells.endswith("| 2.5 of 18 |")
+    assert header.count("|") == line.count("|") == cells.count("|")
+
+
 def test_a_failed_run_does_not_stop_the_others(sandbox, monkeypatch, capsys):
     from schema_archaeology.llm import FakeLLM
 

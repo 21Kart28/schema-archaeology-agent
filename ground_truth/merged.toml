@@ -413,7 +413,7 @@ from = "GL_BUDGET.CC"
 to = "COST_CTR.CC"
 
 
-# The 30 planted problems, numbered as in make_merged.py's plant functions.
+# The 30 planted problems, numbered as in scripts/merged_issues.py.
 
 [[issues]]
 id = "duplicate-customers"
