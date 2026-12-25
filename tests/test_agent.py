@@ -1,4 +1,5 @@
 import json
+from contextlib import contextmanager
 
 import pytest
 
@@ -133,11 +134,12 @@ def test_claude_request_and_reply(monkeypatch):
             self.__dict__.update(fields)
 
     class Messages:
-        def create(self, **kwargs):
+        @contextmanager
+        def stream(self, **kwargs):
             sent.update(kwargs)
-            return Block(
+            answer = Block(
                 content=[
-                    Block(type="thinking", thinking=""),
+                    Block(type="thinking", thinking="Start with the tables."),
                     Block(type="text", text="Looking."),
                     Block(type="tool_use", id="toolu_1", name="list_tables", input={}),
                 ],
@@ -145,6 +147,7 @@ def test_claude_request_and_reply(monkeypatch):
                 usage=Block(input_tokens=12, output_tokens=34, cache_read_input_tokens=None,
                             cache_creation_input_tokens=56),
             )
+            yield Block(get_final_message=lambda: answer)
 
     class Client:
         messages = Messages()
@@ -160,9 +163,11 @@ def test_claude_request_and_reply(monkeypatch):
     assert sent["tools"] == TOOLS
     assert sent["output_config"] == {"effort": "low"}
     assert sent["cache_control"] == {"type": "ephemeral"}
-    assert "temperature" not in sent and "thinking" not in sent
+    assert sent["thinking"] == {"type": "adaptive", "display": "summarized"}
+    assert "temperature" not in sent  # these models reject it
 
     assert reply.tool_calls == [{"id": "toolu_1", "name": "list_tables", "input": {}}]
+    assert reply.thinking == "Start with the tables."
     assert reply.text == "Looking." and reply.stop_reason == "tool_use"
     assert len(reply.content) == 3  # the thinking block goes back too
     assert reply.usage == {"input": 12, "output": 34, "cache_read": 0, "cache_write": 56}
