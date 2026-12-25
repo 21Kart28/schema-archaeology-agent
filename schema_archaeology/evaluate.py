@@ -107,6 +107,8 @@ def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=Fals
                 for n in range(1, (runs if uses_llm else 1) + 1):
                     folder = RESULTS / dataset / label / f"run{n}"
                     if (folder / "score.json").exists() and not force:
+                        if uses_llm:
+                            print(f"{dataset} {label} run{n} is already there, --runs counts it too")
                         continue
                     if uses_llm and spent >= max_usd:
                         print(f"skipping {dataset} {label} run{n}: spending cap reached")

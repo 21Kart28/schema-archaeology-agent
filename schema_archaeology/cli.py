@@ -137,16 +137,28 @@ def run_explore(db, args):
     from .profiler import hints, profile
     from .tools_v2 import TOOLS_V2, ToolboxV2
 
-    llm = ClaudeLLM(args.model or DEFAULT_MODEL, args.effort)
+    try:
+        llm = ClaudeLLM(args.model or DEFAULT_MODEL, args.effort)
+    except ModuleNotFoundError as e:
+        # a missing package of ours should still look like the bug it is
+        if (e.name or "").split(".")[0] != "anthropic":
+            raise
+        sys.exit('error: the agent needs an extra: pip install -e ".[agent]"')
+    except ValueError as e:  # a model without a price
+        sys.exit(f"error: {e}")
     trace = Trace(Path(args.out) / "trace.jsonl")
     start = hints(profile(db)) if args.hybrid else None
     v2 = dict(tools=TOOLS_V2, system=SYSTEM_V2, toolbox=ToolboxV2(db)) if args.v2 else {}
     run = run_agent(db, llm, Limits(steps=args.steps, usd=args.max_usd), trace, hints=start, **v2)
+    # after an error the last event is the end of the run, the one before it says why
+    error = trace.events[-2]["error"] if run.stopped == "error" else None
+    if error and run.steps == 0:
+        # most likely the key, so there's nothing to report and one thing to say
+        sys.exit(f"error: the first call to the model failed. Is ANTHROPIC_API_KEY set?\n{error}")
     print_findings(run.report)
     print(f"\nstopped on: {run.stopped}. {run.steps} steps, about ${run.usd:.2f}")
-    if run.stopped == "error":
-        # the last event is the end of the run, the one before it says why
-        print(trace.events[-2]["error"])
+    if error:
+        print(error)
     save(args.out, run.report, db)
 
 

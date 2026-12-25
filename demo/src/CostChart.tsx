@@ -22,6 +22,7 @@ const family = (model: string | null) => (model ? model.match(/opus|sonnet|haiku
 const SHAPES: Record<string, string> = {
   agent: "M-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0",
   agent_v2: "M0,7 L6.8,-5.5 L-6.8,-5.5 z",
+  agent_notes: "M-7,-3 h14 v6 h-14 z",
   hybrid: "M0,-7.5 L7.5,0 L0,7.5 L-7.5,0 z",
   agent_unverified: "M-6,-6 L6,6 M6,-6 L-6,6",
   single_shot: "M-5.5,-5.5 h11 v11 h-11 z",

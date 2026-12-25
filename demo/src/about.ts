@@ -104,6 +104,13 @@ const SYSTEMS: Record<string, System> = {
     inText: "version 2 of the agent",
     developedOn: "merged",
   },
+  agent_notes: {
+    title: "Agent, notes first",
+    text: "The same agent, told to read the database's own tables of notes and codes before anything else.",
+    kind: "agent",
+    inText: "the agent that reads the notes first",
+    developedOn: "fresh",
+  },
   hybrid: {
     title: "Profiler + agent",
     text: "The same agent, starting from what the profiler found.",
