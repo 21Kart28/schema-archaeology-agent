@@ -1,0 +1,116 @@
+{
+ "f1": 0.6949152542372881,
+ "precision": 0.82,
+ "recall": 0.6029411764705882,
+ "correct": 41,
+ "false": 9,
+ "missed": 27,
+ "relationships": {
+  "precision": 0.8478260869565217,
+  "recall": 0.8125,
+  "found": [
+   "tAcct.CustKey -> tCust.CustKey",
+   "tAcct.LocKey -> tSvcLoc.LocKey",
+   "tBill.AcctNo -> tAcct.AcctNo",
+   "tBill.MtrKey -> tMtr.MtrKey",
+   "tBill.RebillOf -> tBill.BillNo",
+   "tMtr.LocKey -> tSvcLoc.LocKey",
+   "tSvcLoc.ParcelNo -> parcl.apn",
+   "tBkg.FacKey -> tFac.FacKey",
+   "tBkg.CustKey -> tCust.CustKey",
+   "tBkg.ApprBy -> tUser.UserKey",
+   "tBkg.SeriesOf -> tBkg.BkgNo",
+   "tFac.ParentFac -> tFac.FacKey",
+   "tFac.MgrUser -> tUser.UserKey",
+   "tFac.GlAcct -> glac.gl",
+   "tFac.ParcelNo -> parcl.apn",
+   "tCust.NameRef -> names.nid",
+   "tUser.EmpNo -> pers.eno",
+   "tRcpt.Cashier -> tUser.UserKey",
+   "tOffense.GlAcct -> glac.gl",
+   "tCite.OffCd -> tOffense.OffCd",
+   "pers.dno -> dept.dno",
+   "pers.sup -> pers.eno",
+   "dept.head -> pers.eno",
+   "parcl.own -> names.nid",
+   "parcl.split -> parcl.pid",
+   "feesch.gl -> glac.gl",
+   "feesch.dno -> dept.dno",
+   "glac.hdr -> glac.gl",
+   "pmtfee.pno -> pmts.pno",
+   "pmtfee.fcd -> feesch.fcd",
+   "pmts.pid -> parcl.pid",
+   "insp.pno -> pmts.pno",
+   "insp.insr -> pers.eno",
+   "insp.prev -> insp.ino",
+   "chk.vch -> vchr.vch",
+   "vchr.vno -> vend.vno",
+   "vchrln.vch -> vchr.vch",
+   "vchrln.gl -> glac.gl",
+   "vchrln.dno -> dept.dno"
+  ],
+  "missed": [
+   "pmts.appl -> names.nid",
+   "pmts.ctr -> names.nid",
+   "pmts.issby -> pers.eno",
+   "vchr.apprv -> pers.eno",
+   "tAcct.BillToRef -> names.nid",
+   "tRead.MtrRef -> tMtr.RadioNo",
+   "tCite.LocNo -> parcl.pid",
+   "tCite.ViolKey -> tCust.CustKey",
+   "tCite.Officer -> pers.eno"
+  ],
+  "wrong": [
+   "tCite.LocNo -> tSvcLoc.LocKey",
+   "tCite.Officer -> tUser.UserKey",
+   "pmts.issby -> tUser.UserKey",
+   "pmts.appl -> pmts.pno",
+   "pmts.ctr -> pmts.pno",
+   "vchr.apprv -> tUser.UserKey",
+   "tAcct.BillToRef -> tCust.CustKey"
+  ],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.1,
+  "found": [
+   "impossible-year-built",
+   "permits-without-a-parcel"
+  ],
+  "missed": [
+   "billed-after-closing",
+   "card-charged-twice",
+   "check-is-not-the-voucher",
+   "crossed-meters",
+   "double-booked",
+   "finalled-after-a-failed-final",
+   "first-offence-fined-double",
+   "invoice-paid-twice",
+   "old-rate",
+   "over-the-approval-limit",
+   "permit-on-a-retired-parcel",
+   "plan-review-fee",
+   "readings-run-backwards",
+   "readings-without-a-meter",
+   "repeats-another-permits-inspection",
+   "replaced-bill-still-open",
+   "void-check-was-cashed",
+   "water-billed-twice"
+  ],
+  "failed": [],
+  "unmatched": [
+   "tRead: Meter reading points to a MtrKey that does not exist in tMtr.",
+   "tBkg: Confirmed (C) booking overlaps another confirmed booking for the same facility and time window (double-booked)."
+  ],
+  "allowed": [
+   "tBill: Rebill (BillSt P) replaces an original bill that is still open (O) instead of voided (X)."
+  ]
+ },
+ "hallucinated": 7,
+ "queries": 144,
+ "queries_per_fact": 3.5121951219512195,
+ "traps": 10,
+ "trapped": [
+  "shared-places"
+ ]
+}

@@ -49,6 +49,7 @@ It is hard for the same kinds of reasons as `merged`, with none of its stories. 
 | `agent_unverified` | the same | The same tools, but every claim is recorded without the check. The difference to `agent` is what the verifier is worth. |
 | `hybrid` | the same | The tools, starting from the profiler's candidates. |
 | `agent_v2` | up to 100 | Version 2 of the tools: a claim can be taken back, a relationship can have a condition, and the verifier names other keys that the values fit. The prompt is the agent's plus one paragraph. [`tools_v2.py`](../schema_archaeology/tools_v2.py) |
+| `agent_notes` | up to 100 | The agent's tools, and one more paragraph in the prompt: read the database's own tables of notes and codes first. |
 
 ## Scoring
 

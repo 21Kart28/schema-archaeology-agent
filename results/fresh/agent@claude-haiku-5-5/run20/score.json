@@ -1,0 +1,113 @@
+{
+ "f1": 0.7008547008547009,
+ "precision": 0.8367346938775511,
+ "recall": 0.6029411764705882,
+ "correct": 41,
+ "false": 8,
+ "missed": 27,
+ "relationships": {
+  "precision": 0.8695652173913043,
+  "recall": 0.8333333333333334,
+  "found": [
+   "dept.head -> pers.eno",
+   "pers.dno -> dept.dno",
+   "pers.sup -> pers.eno",
+   "tUser.EmpNo -> pers.eno",
+   "feesch.dno -> dept.dno",
+   "feesch.gl -> glac.gl",
+   "glac.hdr -> glac.gl",
+   "tOffense.GlAcct -> glac.gl",
+   "tFac.GlAcct -> glac.gl",
+   "vchrln.gl -> glac.gl",
+   "vchrln.dno -> dept.dno",
+   "tCust.NameRef -> names.nid",
+   "parcl.own -> names.nid",
+   "parcl.split -> parcl.pid",
+   "pmts.issby -> pers.eno",
+   "pmtfee.pno -> pmts.pno",
+   "pmtfee.fcd -> feesch.fcd",
+   "chk.vch -> vchr.vch",
+   "vchr.vno -> vend.vno",
+   "vchr.apprv -> pers.eno",
+   "vchrln.vch -> vchr.vch",
+   "insp.insr -> pers.eno",
+   "insp.prev -> insp.ino",
+   "tAcct.CustKey -> tCust.CustKey",
+   "tAcct.LocKey -> tSvcLoc.LocKey",
+   "tBill.AcctNo -> tAcct.AcctNo",
+   "tBill.MtrKey -> tMtr.MtrKey",
+   "tBill.RebillOf -> tBill.BillNo",
+   "tBkg.FacKey -> tFac.FacKey",
+   "tBkg.CustKey -> tCust.CustKey",
+   "tBkg.ApprBy -> tUser.UserKey",
+   "tBkg.SeriesOf -> tBkg.BkgNo",
+   "tCite.OffCd -> tOffense.OffCd",
+   "tFac.ParentFac -> tFac.FacKey",
+   "tFac.MgrUser -> tUser.UserKey",
+   "tMtr.LocKey -> tSvcLoc.LocKey",
+   "tRcpt.Cashier -> tUser.UserKey",
+   "tSvcLoc.ParcelNo -> parcl.apn",
+   "tFac.ParcelNo -> parcl.apn",
+   "pmts.pid -> parcl.pid"
+  ],
+  "missed": [
+   "pmts.appl -> names.nid",
+   "pmts.ctr -> names.nid",
+   "insp.pno -> pmts.pno",
+   "tAcct.BillToRef -> names.nid",
+   "tRead.MtrRef -> tMtr.RadioNo",
+   "tCite.LocNo -> parcl.pid",
+   "tCite.ViolKey -> tCust.CustKey",
+   "tCite.Officer -> pers.eno"
+  ],
+  "wrong": [
+   "pmts.ctr -> tCust.CustKey",
+   "pmts.appl -> pmts.pno",
+   "tAcct.BillToRef -> tCust.CustKey",
+   "tCite.LocNo -> tSvcLoc.LocKey",
+   "tCite.Officer -> tUser.UserKey",
+   "tRead.MtrRef -> tMtr.MtrKey"
+  ],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.05,
+  "found": [
+   "permits-without-a-parcel"
+  ],
+  "missed": [
+   "billed-after-closing",
+   "card-charged-twice",
+   "check-is-not-the-voucher",
+   "crossed-meters",
+   "double-booked",
+   "finalled-after-a-failed-final",
+   "first-offence-fined-double",
+   "impossible-year-built",
+   "invoice-paid-twice",
+   "old-rate",
+   "over-the-approval-limit",
+   "permit-on-a-retired-parcel",
+   "plan-review-fee",
+   "readings-run-backwards",
+   "readings-without-a-meter",
+   "repeats-another-permits-inspection",
+   "replaced-bill-still-open",
+   "void-check-was-cashed",
+   "water-billed-twice"
+  ],
+  "failed": [],
+  "unmatched": [
+   "tRead: Meter reads whose MtrRef does not exist in tMtr.",
+   "parcl: Year built is outside a plausible range: 0 is a placeholder for unknown, and values like 19, 197, 1098 or years after 2025 are impossible."
+  ],
+  "allowed": []
+ },
+ "hallucinated": 6,
+ "queries": 63,
+ "queries_per_fact": 1.5365853658536586,
+ "traps": 10,
+ "trapped": [
+  "empty-land"
+ ]
+}

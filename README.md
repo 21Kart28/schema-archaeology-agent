@@ -2,7 +2,7 @@
 
 **Point it at a database nobody documented. It works out how the tables connect and which rows are broken, and gives you the query behind every claim.**
 
-[All results](results/RESULTS.md) · [How the benchmark works](docs/benchmark.md) · [Limits](#limits)
+[All results](results/RESULTS.md) · [How the benchmark works](docs/benchmark.md) · [Three tested changes](docs/exam-plan.md) · [Limits](#limits)
 
 **On 44 tables it had never seen, the agent found all 69 relationships and 29 of the 30 planted problems, in three runs out of three with Opus 5.6.** It made one false claim per run on average. Without tools, in one call, the same model finds about 5 of the problems and makes 7 false claims.
 
@@ -86,7 +86,7 @@ Mean of 3 to 5 runs per model and database, with the lowest and highest where th
 - **The agent wins on the broken rows, not on the relationships.** One call that sees every column and five rows of each table already finds 65 of the 69 relationships in the merged database, but only 5 or 6 of the 30 problems. A bad row that isn't among the five can't be seen without a query.
 - **The held-out database is too easy for the bigger models.** Opus 5.6 and Sonnet 5.6 score 1.00 on it in every run, which is why the merged one exists. They nearly solve that too, and their ranges overlap, so nothing here says which of the two is better.
 - **Tools don't make up for a small model on the hard database.** Haiku 5.5 with tools gets 0.75 there, no better than the bigger models in one call (0.80). On the held-out one it beats Opus 5.6 in one call, 0.91 against 0.75, for a cent a run.
-- **The verifier hardly matters to the agent.** It turned down 37 of 3,038 claims, and without it Haiku 5.5 scores about the same on all six databases. It helps where nobody looked first: one call with Haiku has 3 claims a run turned down on the held-out database, all of them queries that return nothing.
+- **The verifier hardly matters to the agent.** It turned down 40 of 3,540 claims, and without it Haiku 5.5 scores about the same on all six databases. It helps where nobody looked first: one call with Haiku has 3 claims a run turned down on the held-out database, all of them queries that return nothing.
 - **A head start didn't help overall.** Given the profiler's list to check (`hybrid` in the results), Haiku 5.5 scored a little higher on the two made-up databases and lower on the two renamed ones, because it copies the profiler's coincidences.
 
 [All results](results/RESULTS.md), [every miss and false claim with its cause](results/MISSES.md), and [more on these five points](docs/benchmark.md#more-on-the-results).
@@ -94,7 +94,7 @@ Mean of 3 to 5 runs per model and database, with the lowest and highest where th
 ## Why you can believe the numbers
 
 - **Memory is measured.** Shown nothing but the table names, Haiku 5.5 names all 11 relationships of Chinook and 21 of Sakila's 22, two famous sample databases. Replacing every name (`t_01.c_004`) takes that to 0, **but it isn't enough**: once a model sees the rows, it says that this is Chinook or Sakila, in 53 of 54 runs of the agent and the one-call baseline. So read the two "names removed" columns as an open-book exam.
-- **The held-out, merged and `fresh` databases are the closed-book exam.** They were made up for this repo, and no run recognized them as something it knew. No prompt was tuned on them, except version 2's, which was developed on the merged one. One of the profiler's checks was added knowing that it would find a held-out problem.
+- **The held-out, merged and `fresh` databases are the closed-book exam.** They were made up for this repo, and no run recognized them as something it knew. No prompt was tuned on them, with two exceptions: version 2's was developed on the merged one, and the paragraph about notes came from runs on `fresh`. One of the profiler's checks was added knowing that it would find a held-out problem.
 - **The merged one has traps.** 18 things in it look broken and aren't, and the database says why (a negative invoice is a credit memo). The profiler falls for 7 of them.
 - **Same words for everyone.** The one-call baseline and the agent get the same description of what counts as a problem: four general kinds, no examples. The agent's prompt also says where to look, and the one-call prompt doesn't.
 - **No LLM judge.** A relationship has to match exactly. A problem has to return the right rows, whatever its description says ([`score.py`](schema_archaeology/score.py)). CI rebuilds the no-LLM scores on every pull request.
@@ -165,19 +165,34 @@ python -m schema_archaeology.evaluate --systems agent,single_shot --max-usd 10  
 
 Runs land in [`results/`](results/) with every step the model took, and the table under [What the results say](#what-the-results-say) is written from those files. `--max-usd` is checked between model calls, so it can be passed by the price of one. If you have an older Postgres volume, run `docker compose down -v` first. The replay site is in [`demo/`](demo/): `npm install && npm run dev`.
 
-## Version 2, and a test it didn't pass
+## Two attempts to make it better
+
+One failed and one worked. Both were tested by [plans written before the first run](docs/exam-plan.md), on `fresh`, the second made-up database.
+
+### New tools: not better
 
 The two best agents made 15 false claims in their six runs on the merged database. Nine were references that hold only for some rows (`ITMMOV.MREF` is an order number only when `MTYP = 'S'`), and five were mistakes that Sonnet 5.6 noticed itself and had no way to remove. So [version 2 of the tools](schema_archaeology/tools_v2.py) can take a claim back, give it a condition and see rival keys: when a relationship passes, the verifier names the other keys that the same values fit.
 
-Tested against version 1 on `fresh`, by [a plan written before the first run](docs/exam-plan.md), **it was not better**. Sonnet had nothing left to improve, and Haiku's F1 of 0.78 against 0.72 is no measurable difference (5 runs each, p = 0.09). The test often misses a small gain.
+Against version 1 **it was not better**. Sonnet had nothing left to improve, and Haiku's F1 of 0.78 against 0.72 is no measurable difference (5 runs each, p = 0.09). The test often misses a small gain.
 
 One number did stand out: Haiku made half as many false claims with version 2, 3.6 a run against 7.8, and p was 0.008. But that wasn't one of the two tests fixed in advance, so it got [a test of its own](docs/exam-plan.md#a-second-test-planned-after-the-first-result) with 10 new runs of each version. **It didn't come back:** 5.2 against 6.4, p = 0.29. The first number was luck.
 
-So version 1 stays the default. `explore --v2` runs the other one.
+### One more paragraph in the prompt: better
+
+`fresh` has a table of notes with the rules of the place. In the tests above only 7 of 30 Haiku runs read it, and those found 7 to 11 of the 20 problems. The others found 0 to 4. So [`agent_notes`](schema_archaeology/agent.py) is told to read tables of notes and codes first. Nothing else changed.
+
+| Haiku 5.5 on `fresh`, 10 runs each | Problems, of 20 | F1 | False claims | $ per run |
+|---|---|---|---|---|
+| Agent | 2.6 (1 to 11) | 0.72 | 7.3 | 0.025 |
+| Agent, told to read the notes first | **13.1** (11 to 16) | **0.86** | 5.8 | 0.047 |
+
+Both differences are real by the plan (p = 0.00003 for each). It's one database, and the idea came from it, so this isn't an exam on something unseen. Sonnet 5.6 reads the notes without being told.
+
+Version 1 stays the default, because every other number here is about it. `explore --notes` and `explore --v2` run the changed ones.
 
 ## What I'd change next
 
-1. **Make the agent read the notes first.** The rules are often written down in the database. `fresh` has a table of notes, and of the 30 Haiku runs in the two tests above, the 7 that read it found 7 to 11 of the 20 problems. The 23 others found 0 to 4. That was noticed afterwards, so it needs a test too.
+1. **Test "notes first" on a database it didn't come from**, and on one without any notes, where it can only cost something.
 2. **Check problems harder.** For a problem the verifier only makes sure that the rows exist. It could ask for the rule that they break, and for a count of the rows that follow it.
 3. **A messy database from real life, with a person's answer key.** Every answer key here was made with help from Claude, and the two public databases only document their references.
 

@@ -36,7 +36,7 @@ const TESTS: Test[] = [
   },
   {
     model: HAIKU, name: "third test", against: "agent_notes", runs: [[16, 25], [1, 10]],
-    verdict: "@@THIRD_SITE@@",
+    verdict: "Problems found and F1 were the planned tests, and both differences are real. A run costs $0.047 instead of $0.025.",
   },
 ];
 

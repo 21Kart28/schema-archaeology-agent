@@ -168,6 +168,31 @@ The 7 of 30 Haiku runs that read the notes table of `fresh` found more problems.
 
 **What it can't show.** The paragraph was written after seeing what reading does on this very database, so this isn't an exam on something unseen. It can only say whether the instruction causes the gain here. Every agent run on `merged` read the notes there without being told, so there was nothing to test on it. A database without notes gains nothing, and whether the paragraph costs something there isn't measured.
 
+# The result of the third test: told to read the notes, Haiku finds more
+
+Written on Dec 25, 2026, after the 20 runs were in. By the plan's rule both differences are real. The 20 runs cost $0.72.
+
+**Told to read the notes first, Haiku finds more problems on a database that has notes, and it scores higher:** 13.1 of 20 problems a run instead of 2.6, and F1 0.86 instead of 0.72, for $0.047 a run instead of $0.025.
+
+| Haiku 5.5, 10 runs each | `agent` | `agent_notes` | p, over all 184,756 splits |
+|---|---|---|---|
+| **Test 1:** problems found, of 20 | 2.6 (1 to 11) | 13.1 (11 to 16) | 0.00003 |
+| **Test 2:** Verified F1 | 0.721 (0.667-0.848) | 0.860 (0.828-0.891) | 0.00003 |
+| Runs that read the table of notes | 1 | 10 | |
+| Relationships, of 48 | 39.9 | 42.6 | |
+| False claims per run | 7.3 | 5.8 | |
+| Fell for traps, of 10 | 1.0 | 0.6 | |
+| Steps | 18 | 39 | |
+| $ per run | 0.025 | 0.047 | |
+
+Run by run, problems found: 1, 11, 2, 1, 1, 3, 2, 2, 1, 2 against 14, 12, 14, 11, 16, 13, 13, 12, 11, 15.
+
+**Where it didn't go by the plan.** The four jobs didn't start together. The two `agent` jobs first did nothing, because the runner skips runs that are already there, and started again 2 minutes later. One `agent_notes` job stopped twice before its first model call, because a download that `fresh` doesn't need failed, and ran 8 minutes after the others. None of these four starts made a run or cost anything. A second scorer agrees on all 20 runs. The false claims were not checked by hand.
+
+**Not planned, only noticed.** The gain isn't limited to the 8 problems whose rule is in the notes. Those went from 6 finds in 80 chances to 67, and the 12 others from 20 in 120 to 64. The runs that read the notes also take twice as many steps.
+
+**How far this goes.** It is one database, the paragraph was written with it in mind, and its notes spell out the rules behind at least 8 of the 20 planted problems (the list is by hand). A database without notes gives the paragraph nothing to work with. Sonnet 5.6 reads them without being told, in all six of its runs. So the paragraph makes the small model do what the bigger one does by itself. The next test has to be on a database that had no part in this.
+
 # What changed after the first two tests
 
 The text at the top of verify.py, which claimed more than the file does, and the paragraph of `agent_notes` in agent.py. What `agent` and `agent_v2` send and how claims are checked is the same, but the sha256 of the six files is a different one now. The first two tests were made with the one at the top of this page, which commit b363f02 gives.
