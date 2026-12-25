@@ -112,7 +112,7 @@ It isn't "worse" either. "No measurable difference" doesn't mean "no difference"
 | Haiku 5.5, version 1 | 5 | 0.717 (0.690-0.748) | 40.2 | 2.2 | 7.8 | 0.022 |
 | Haiku 5.5, version 2 | 5 | 0.782 (0.714-0.864) | 39.8 | 6.4 | 3.6 | 0.034 |
 
-**Checks.** A second scorer that shares no code with score.py agrees on all 16 runs. All 57 false claims, 19 different ones, were checked against the data without knowing which version made them. All are false, so the key stays as it is.
+**Checks.** A second scorer that shares no code with score.py agrees on all 16 runs. It isn't in this repo. `python scripts/exam.py` works out the numbers of all three tests again from the committed runs. All 57 false claims, 19 different ones, were checked against the data without knowing which version made them. All are false, so the key stays as it is.
 
 **Where it didn't go by the plan.** Haiku's two versions ran in one job with one cap instead of two jobs, and the cap wasn't reached. The last Sonnet runs were started before Haiku was done, with only the costs known. Sonnet's scores were read before the check of Haiku's claims. And the judge isn't neutral: one session wrote the plan, five of version 2's fixes, the second scorer and this result.
 
