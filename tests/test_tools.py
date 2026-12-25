@@ -63,7 +63,7 @@ def test_accepted_relationship_is_stored_with_real_names_and_evidence(shop):
                                                      "who ordered")
     # the evidence is the verifier's own query, not anything the model ran
     assert box.report["queries"][0]["id"] == rel["evidence"][0]
-    assert "NOT EXISTS" in box.report["queries"][0]["sql"]
+    assert "LEFT JOIN" in box.report["queries"][0]["sql"]
     assert box.call("record_relationship", {
         "from_column": "orders.customer_id", "to_column": "customer.id"})[0] == "already recorded"
     assert len(box.report["relationships"]) == 1
