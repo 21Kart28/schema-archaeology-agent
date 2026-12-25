@@ -79,8 +79,10 @@ def run(datasets, systems, model, runs, max_usd, force=False):
                 report = run_system(system, db, llm, trace, Limits(usd=max_usd - spent))
                 db.close()
                 spent += report.get("run", {}).get("usd", 0)
-                if report.get("run", {}).get("stopped") == "error":
-                    print(f"{dataset} {label} run{n} hit an API error, not saved")
+                stopped = report.get("run", {}).get("stopped")
+                if stopped in ("error", "usd"):
+                    # an interrupted run would look like a system that found little
+                    print(f"{dataset} {label} run{n} stopped on {stopped}, not saved")
                     continue
                 result = compare(report, truth)
                 save(folder / "report.json", report)

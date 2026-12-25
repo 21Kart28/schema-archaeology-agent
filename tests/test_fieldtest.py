@@ -1,11 +1,14 @@
 """The field test: loading the real databases and sorting claims about them."""
 
+import json
 import sqlite3
 
 import pytest
 
+from schema_archaeology import fieldtest
 from schema_archaeology.db import connect
 from schema_archaeology.fieldtest import FIELD, compare
+from schema_archaeology.llm import FakeLLM
 from schema_archaeology.score import load_truth
 from schema_archaeology.verify import check_relationship
 
@@ -61,6 +64,48 @@ def test_csv_loader_guesses_types_and_nulls(tmp_path):
         (1, "007", 2.0, None), (2, "010", 2.5, "a, b")]
     assert [row[1] for row in conn.execute("PRAGMA table_info(t)") if row[5]] == ["id"]
     conn.close()
+
+
+def fake_model(script):
+    """Stands in for ClaudeLLM: plays the same script in every run."""
+
+    class Fake(FakeLLM):
+        def __init__(self, model):
+            super().__init__(script)
+
+    return Fake
+
+
+@pytest.fixture
+def small_field(tmp_path, monkeypatch, heldout_path):
+    """The field test pointed at the held-out database, which needs no download."""
+    monkeypatch.setattr(fieldtest, "FIELD", {"heldout": heldout_path})
+    monkeypatch.setattr(fieldtest, "RESULTS", tmp_path)
+    return tmp_path
+
+
+def test_an_agent_run_is_scored_and_saved(small_field, monkeypatch):
+    monkeypatch.setattr(fieldtest, "ClaudeLLM", fake_model([
+        [("record_relationship", {"from_column": "ORDHDR.CUSTNO", "to_column": "CUSTMAST.CUSTNO"})],
+        [("finish", {"summary": "orders"})],
+    ]))
+    fieldtest.run(["heldout"], ["agent"], "some-model", 2, 1.0)
+    folder = small_field / "field" / "heldout" / "agent@some-model"
+    assert sorted(p.name for p in folder.iterdir()) == ["run1", "run2"]
+    assert (folder / "run1" / "trace.jsonl").exists()
+    score = json.loads((folder / "run1" / "score.json").read_text("utf-8"))
+    assert score["found"] == ["ORDHDR.CUSTNO -> CUSTMAST.CUSTNO"]
+    assert "| heldout | agent@some-model | 2 | 1 of 20 | 0 | 0 | 0 |" in fieldtest.table()
+
+
+def test_a_run_cut_off_by_the_budget_is_not_a_result(small_field, monkeypatch, capsys):
+    monkeypatch.setattr(fieldtest, "ClaudeLLM", fake_model([[("list_tables", {})]] * 3))
+    monkeypatch.setattr("schema_archaeology.agent.cost", lambda model, usage: 1.0)
+    fieldtest.run(["heldout"], ["agent"], "some-model", 2, 1.0)
+    out = capsys.readouterr().out
+    assert "run1 stopped on usd, not saved" in out
+    assert "skipping heldout agent@some-model run2" in out
+    assert not list(small_field.glob("field/*/*/*/score.json"))
 
 
 @pytest.mark.parametrize("name", FIELD)
