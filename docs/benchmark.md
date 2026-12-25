@@ -8,7 +8,7 @@ Renaming turned out to be a weak defence. It hides the schema and not the data, 
 
 **Names give the answer away.** `album.artist_id` points at `artist.artist_id`, and string matching finds that. The `name_heuristic` baseline does exactly this, and the [results](../results/RESULTS.md) show what it's worth once the names are gone.
 
-**The planted problems are few.** There are 122 relationships and 65 issues across the four databases: 59 planted, and 6 that Chinook and Sakila came with. LLM systems are run several times and reported as a mean with the lowest and highest. Where there's only one run, the table says so.
+**The planted problems are few.** There are 170 relationships and 85 issues across the five databases: 79 planted, and 6 that Chinook and Sakila came with. LLM systems are run several times and reported as a mean with the lowest and highest. Where there's only one run, the table says so.
 
 | Database | Tables | Relationships | Issues | What it's for |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@ Renaming turned out to be a weak defence. It hides the schema and not the data, 
 | `chinook_obf`, `sakila_obf` | 11, 15 | 11, 22 | 9, 11 | Same data, meaningless names. Development set. Models still recognize them. |
 | `heldout` | 13 | 20 | 15 | Never seen by any model. The exam. |
 | `merged` | 44 | 69 | 30 | The hard exam: two companies' systems in one database, with 18 traps. Also made up. |
+| `fresh` | 28 | 48 | 20 | The check on everything else: a town's back office with 10 traps, built after the other results were in. |
 
 The issues are orphaned references, duplicates, impossible values (negative lengths, dates in the future, emails without an @) and contradictions (a total that isn't the sum of its lines, an order entered by someone who had already left). Declared foreign keys are dropped everywhere, so relationships have to be found in the data.
 
@@ -29,6 +30,12 @@ The issues are orphaned references, duplicates, impossible values (negative leng
 - **There are 18 traps.** These look wrong and aren't, and the database says why: negative invoices are credit memos (a code table explains the code), a branch's invoice paid by its head office is normal (a note says so). Six real strangers' payments sit among the head office ones.
 
 A hard question is only fair if it has an answer. So for every column that fits both companies' tables, the ground truth has a query that measures how often the rows agree with the right one and with the wrong one, and [`tests/test_merged.py`](../tests/test_merged.py) runs them all. The database was finished before any model was run on it.
+
+## The one built last
+
+[`scripts/make_fresh.py`](../scripts/make_fresh.py) builds the back office of a made-up town: permits and inspections, water meters and bills, citations, bookings, vendor payments and staff, in the tables two software vendors left behind. 28 tables and 106,000 rows. It was made after everything else had been measured, by a separate Claude session that was not told what would be tested on it. So nothing in the agent, the prompts or the profiler can have been fitted to it. That session had read this page, and it used the profiler to look for oddities it had made by accident.
+
+It is hard for the same kinds of reasons as `merged`, with none of its stories. 32 of the 48 reference columns fit five or more primary keys without a single orphan. `pmts` holds permits, and `tRead.MtrRef` is the number of a meter's radio, not the meter's key. 11 of the 20 problems only show across two or more tables, and most of them break a rule that is written down in the database (`memo` and `cds`): a bill priced at last year's rate, a permit closed although its final inspection failed, a void check that the bank paid. The answer key says for each one why it is wrong and not merely odd, and [`tests/test_fresh.py`](../tests/test_fresh.py) checks the rest.
 
 ## The systems
 

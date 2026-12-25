@@ -112,6 +112,21 @@ def merged(merged_path):
     db.close()
 
 
+@pytest.fixture(scope="session")
+def fresh_path(tmp_path_factory):
+    """The town's back office, built fresh."""
+    import make_fresh
+
+    return str(make_fresh.main(tmp_path_factory.mktemp("fresh") / "fresh.sqlite"))
+
+
+@pytest.fixture
+def fresh(fresh_path):
+    db = connect(fresh_path)
+    yield db
+    db.close()
+
+
 @pytest.fixture
 def shop(tmp_path):
     """A tiny shop with one of everything the verifier has to say no to."""

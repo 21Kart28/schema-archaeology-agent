@@ -1,0 +1,983 @@
+# What a system should find in data/fresh.sqlite, built by scripts/make_fresh.py.
+# Same format as merged.toml, with rival, proof and [[traps]]. Every [[issues]]
+# entry also has a why: what makes these rows wrong and not merely odd.
+#
+# Left out on purpose, because it isn't a reference to any one table:
+#
+# - tRcpt.RefNo is a bill number (tBill.BillNo) when Src = 'U'
+# - tRcpt.RefNo is a permit number (pmts.pno) when Src = 'P'
+# - tRcpt.RefNo is a citation number (tCite.CiteNo) when Src = 'C'
+# - tRcpt.RefNo is a booking number (tBkg.BkgNo) when Src = 'R'
+#
+# tAcct.RateCd matches tRate only together with a date, and code columns (pst,
+# BillSt, ...) match cds only together with the name of the column.
+
+# every query below is written for SQLite
+only_in = "sqlite"
+
+
+# The land, permit and finance system
+
+# each one is a director who works in that department
+[[relationships]]
+from = "dept.head"
+to = "pers.eno"
+rival = "tUser.UserKey"
+proof = """
+SELECT (SELECT avg(p.ttl = 'Director' AND p.dno = x.dno) FROM dept x JOIN pers p ON p.eno = x.head),
+       (SELECT avg(p.ttl = 'Director' AND p.dno = x.dno) FROM dept x JOIN tUser u ON u.UserKey = x.head JOIN pers p ON p.eno = u.EmpNo)
+"""
+
+[[relationships]]
+from = "pers.dno"
+to = "dept.dno"
+
+# everybody's boss is a manager or a director
+[[relationships]]
+from = "pers.sup"
+to = "pers.eno"
+rival = "tUser.UserKey"
+proof = """
+SELECT (SELECT avg(b.ttl IN ('Manager', 'Director')) FROM pers e JOIN pers b ON b.eno = e.sup),
+       (SELECT avg(b.ttl IN ('Manager', 'Director')) FROM pers e JOIN tUser u ON u.UserKey = e.sup JOIN pers b ON b.eno = u.EmpNo)
+"""
+
+# alf holds the first four letters of the owner's last name
+[[relationships]]
+from = "parcl.own"
+to = "names.nid"
+rival = "tCust.CustKey"
+proof = """
+SELECT (SELECT avg(alf = substr(nm, 1, 4)) FROM parcl JOIN names ON nid = own),
+       (SELECT avg(alf = upper(substr(CustNm, instr(CustNm, ' ') + 1, 4))) FROM parcl JOIN tCust ON CustKey = own)
+"""
+
+# the parent has the same first two groups in its parcel number
+[[relationships]]
+from = "parcl.split"
+to = "parcl.pid"
+rival = "tSvcLoc.LocKey"
+proof = """
+SELECT (SELECT avg(substr(a.apn, 1, 6) = substr(b.apn, 1, 6)) FROM parcl a JOIN parcl b ON b.pid = a.split),
+       (SELECT avg(substr(a.apn, 1, 6) = substr(ParcelNo, 1, 6)) FROM parcl a JOIN tSvcLoc ON LocKey = a.split)
+"""
+
+# the parcel's owner or the contractor applied
+[[relationships]]
+from = "pmts.pid"
+to = "parcl.pid"
+rival = "tSvcLoc.LocKey"
+proof = """
+SELECT (SELECT avg(appl IN (own, coalesce(ctr, 0))) FROM pmts p JOIN parcl a ON a.pid = p.pid WHERE appl IS NOT ctr),
+       (SELECT avg(appl IN (own, coalesce(ctr, 0))) FROM pmts p JOIN tSvcLoc ON LocKey = p.pid JOIN parcl ON apn = ParcelNo WHERE appl IS NOT ctr)
+"""
+
+# it is a contractor or has the name of the parcel's owner
+[[relationships]]
+from = "pmts.appl"
+to = "names.nid"
+rival = "tCust.CustKey"
+proof = """
+SELECT (SELECT avg(knd = 'C' OR alf = substr(nm, 1, 4)) FROM pmts p JOIN parcl a ON a.pid = p.pid JOIN names ON nid = appl),
+       (SELECT avg(alf = upper(substr(CustNm, instr(CustNm, ' ') + 1, 4))) FROM pmts p JOIN parcl a ON a.pid = p.pid JOIN tCust ON CustKey = appl)
+"""
+
+# every one of them is a contractor
+[[relationships]]
+from = "pmts.ctr"
+to = "names.nid"
+rival = "tCust.CustKey"
+proof = """
+SELECT (SELECT avg(knd = 'C') FROM pmts JOIN names ON nid = ctr),
+       (SELECT avg(coalesce(knd, '') = 'C') FROM pmts JOIN tCust ON CustKey = ctr LEFT JOIN names ON nid = NameRef)
+"""
+
+# every one of them is a permit technician
+[[relationships]]
+from = "pmts.issby"
+to = "pers.eno"
+rival = "tUser.UserKey"
+proof = """
+SELECT (SELECT avg(p.ttl = 'Permit Tech') FROM pmts x JOIN pers p ON p.eno = x.issby),
+       (SELECT avg(p.ttl = 'Permit Tech') FROM pmts x JOIN tUser u ON u.UserKey = x.issby JOIN pers p ON p.eno = u.EmpNo)
+"""
+
+[[relationships]]
+from = "pmtfee.pno"
+to = "pmts.pno"
+
+[[relationships]]
+from = "pmtfee.fcd"
+to = "feesch.fcd"
+
+[[relationships]]
+from = "feesch.gl"
+to = "glac.gl"
+
+[[relationships]]
+from = "feesch.dno"
+to = "dept.dno"
+
+[[relationships]]
+from = "insp.pno"
+to = "pmts.pno"
+
+# every one of them is an inspector
+[[relationships]]
+from = "insp.insr"
+to = "pers.eno"
+rival = "tUser.UserKey"
+proof = """
+SELECT (SELECT avg(p.ttl = 'Inspector') FROM insp x JOIN pers p ON p.eno = x.insr),
+       (SELECT avg(p.ttl = 'Inspector') FROM insp x JOIN tUser u ON u.UserKey = x.insr JOIN pers p ON p.eno = u.EmpNo)
+"""
+
+# it is a failed inspection of the same kind on the same permit
+[[relationships]]
+from = "insp.prev"
+to = "insp.ino"
+rival = "tRcpt.RcptNo"
+proof = """
+SELECT (SELECT avg(a.pno = b.pno AND a.ityp = b.ityp AND b.res = 'F') FROM insp a JOIN insp b ON b.ino = a.prev),
+       (SELECT avg(Src = 'P' AND RefNo = pno) FROM insp JOIN tRcpt ON RcptNo = prev)
+"""
+
+[[relationships]]
+from = "glac.hdr"
+to = "glac.gl"
+
+[[relationships]]
+from = "vchr.vno"
+to = "vend.vno"
+
+# every one of them has an approval limit
+[[relationships]]
+from = "vchr.apprv"
+to = "pers.eno"
+rival = "tUser.UserKey"
+proof = """
+SELECT (SELECT avg(p.aplim IS NOT NULL) FROM vchr x JOIN pers p ON p.eno = x.apprv),
+       (SELECT avg(p.aplim IS NOT NULL) FROM vchr x JOIN tUser u ON u.UserKey = x.apprv JOIN pers p ON p.eno = u.EmpNo)
+"""
+
+[[relationships]]
+from = "vchrln.vch"
+to = "vchr.vch"
+
+[[relationships]]
+from = "vchrln.gl"
+to = "glac.gl"
+
+[[relationships]]
+from = "vchrln.dno"
+to = "dept.dno"
+
+[[relationships]]
+from = "chk.vch"
+to = "vchr.vch"
+
+
+# The counter system
+
+# the login is made from the person's name
+[[relationships]]
+from = "tUser.EmpNo"
+to = "pers.eno"
+rival = "tUser.UserKey"
+proof = """
+SELECT (SELECT avg(LoginNm = lower(substr(nm, instr(nm, ' ') + 1, 1) || substr(nm, 1, instr(nm, ',') - 1))) FROM tUser JOIN pers ON eno = EmpNo),
+       (SELECT avg(a.LoginNm = b.LoginNm) FROM tUser a JOIN tUser b ON b.UserKey = a.EmpNo)
+"""
+
+# it is the same name, written LAST, FIRST
+[[relationships]]
+from = "tCust.NameRef"
+to = "names.nid"
+rival = "tCust.CustKey"
+proof = """
+SELECT (SELECT avg(upper(substr(CustNm, instr(CustNm, ' ') + 1) || ', ' || substr(CustNm, 1, instr(CustNm, ' ') - 1)) = nm) FROM tCust JOIN names ON nid = NameRef),
+       (SELECT avg(a.CustNm = b.CustNm) FROM tCust a JOIN tCust b ON b.CustKey = a.NameRef)
+"""
+
+[[relationships]]
+from = "tSvcLoc.ParcelNo"
+to = "parcl.apn"
+
+[[relationships]]
+from = "tAcct.CustKey"
+to = "tCust.CustKey"
+
+[[relationships]]
+from = "tAcct.LocKey"
+to = "tSvcLoc.LocKey"
+
+# it is always the owner of the parcel
+[[relationships]]
+from = "tAcct.BillToRef"
+to = "names.nid"
+rival = "tCust.CustKey"
+proof = """
+SELECT (SELECT avg(alf = substr(nm, 1, 4)) FROM tAcct a JOIN tSvcLoc l ON l.LocKey = a.LocKey JOIN parcl ON apn = ParcelNo JOIN names ON nid = BillToRef),
+       (SELECT avg(alf = upper(substr(CustNm, instr(CustNm, ' ') + 1, 4))) FROM tAcct a JOIN tSvcLoc l ON l.LocKey = a.LocKey JOIN parcl ON apn = ParcelNo JOIN tCust c ON c.CustKey = BillToRef)
+"""
+
+[[relationships]]
+from = "tMtr.LocKey"
+to = "tSvcLoc.LocKey"
+
+# the reading is the one on that meter's bill
+[[relationships]]
+from = "tRead.MtrRef"
+to = "tMtr.RadioNo"
+rival = "tMtr.MtrKey"
+proof = """
+SELECT (SELECT avg(ReadVal = CurrRead) FROM tRead JOIN tMtr m ON RadioNo = MtrRef JOIN tBill b ON b.MtrKey = m.MtrKey AND substr(BillDt, 1, 7) = substr(ReadDt, 1, 7)),
+       (SELECT avg(ReadVal = CurrRead) FROM tRead JOIN tBill b ON b.MtrKey = MtrRef AND substr(BillDt, 1, 7) = substr(ReadDt, 1, 7))
+"""
+
+[[relationships]]
+from = "tBill.AcctNo"
+to = "tAcct.AcctNo"
+
+# the meter is at the account's address
+[[relationships]]
+from = "tBill.MtrKey"
+to = "tMtr.MtrKey"
+rival = "tMtr.RadioNo"
+proof = """
+SELECT (SELECT avg(m.LocKey = a.LocKey) FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo JOIN tMtr m ON m.MtrKey = b.MtrKey),
+       (SELECT avg(m.LocKey = a.LocKey) FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo JOIN tMtr m ON m.RadioNo = b.MtrKey)
+"""
+
+# it is another bill for the same account and month
+[[relationships]]
+from = "tBill.RebillOf"
+to = "tBill.BillNo"
+rival = "tRead.ReadKey"
+proof = """
+SELECT (SELECT avg(a.AcctNo = b.AcctNo AND substr(a.BillDt, 1, 7) = substr(b.BillDt, 1, 7)) FROM tBill a JOIN tBill b ON b.BillNo = a.RebillOf),
+       (SELECT avg(RadioNo = MtrRef) FROM tBill b JOIN tMtr m ON m.MtrKey = b.MtrKey JOIN tRead ON ReadKey = RebillOf)
+"""
+
+[[relationships]]
+from = "tOffense.GlAcct"
+to = "glac.gl"
+
+[[relationships]]
+from = "tCite.OffCd"
+to = "tOffense.OffCd"
+
+# the address on the citation is the parcel's
+[[relationships]]
+from = "tCite.LocNo"
+to = "parcl.pid"
+rival = "tSvcLoc.LocKey"
+proof = """
+SELECT (SELECT avg(Addr = upper(situs)) FROM tCite JOIN parcl ON pid = LocNo),
+       (SELECT avg(upper(SvcAddr) LIKE Addr || '%') FROM tCite JOIN tSvcLoc ON LocKey = LocNo)
+"""
+
+# the citation has the customer's name on it
+[[relationships]]
+from = "tCite.ViolKey"
+to = "tCust.CustKey"
+rival = "names.nid"
+proof = """
+SELECT (SELECT avg(ViolNm = upper(CustNm)) FROM tCite JOIN tCust ON CustKey = ViolKey),
+       (SELECT avg(ViolNm = substr(nm, instr(nm, ' ') + 1) || ' ' || substr(nm, 1, instr(nm, ',') - 1)) FROM tCite JOIN names ON nid = ViolKey)
+"""
+
+# every one of them is a code officer. This column has employee numbers, not logins
+[[relationships]]
+from = "tCite.Officer"
+to = "pers.eno"
+rival = "tUser.UserKey"
+proof = """
+SELECT (SELECT avg(p.ttl = 'Code Officer') FROM tCite x JOIN pers p ON p.eno = x.Officer),
+       (SELECT avg(p.ttl = 'Code Officer') FROM tCite x JOIN tUser u ON u.UserKey = x.Officer JOIN pers p ON p.eno = u.EmpNo)
+"""
+
+# the names of the parts start with the name of the whole
+[[relationships]]
+from = "tFac.ParentFac"
+to = "tFac.FacKey"
+rival = "vend.vno"
+proof = """
+SELECT (SELECT avg(a.FacNm LIKE b.FacNm || ' %') FROM tFac a JOIN tFac b ON b.FacKey = a.ParentFac),
+       (SELECT avg(a.FacNm LIKE vnm || ' %') FROM tFac a JOIN vend ON vno = a.ParentFac)
+"""
+
+[[relationships]]
+from = "tFac.ParcelNo"
+to = "parcl.apn"
+
+[[relationships]]
+from = "tFac.GlAcct"
+to = "glac.gl"
+
+# every login belongs to a parks supervisor
+[[relationships]]
+from = "tFac.MgrUser"
+to = "tUser.UserKey"
+rival = "pers.eno"
+proof = """
+SELECT (SELECT avg(p.ttl = 'Parks Supervisor') FROM tFac x JOIN tUser u ON u.UserKey = x.MgrUser JOIN pers p ON p.eno = u.EmpNo),
+       (SELECT avg(p.ttl = 'Parks Supervisor') FROM tFac x JOIN pers p ON p.eno = x.MgrUser)
+"""
+
+[[relationships]]
+from = "tBkg.FacKey"
+to = "tFac.FacKey"
+
+[[relationships]]
+from = "tBkg.CustKey"
+to = "tCust.CustKey"
+
+# every login belongs to a parks clerk
+[[relationships]]
+from = "tBkg.ApprBy"
+to = "tUser.UserKey"
+rival = "pers.eno"
+proof = """
+SELECT (SELECT avg(p.ttl = 'Parks Clerk') FROM tBkg x JOIN tUser u ON u.UserKey = x.ApprBy JOIN pers p ON p.eno = u.EmpNo),
+       (SELECT avg(p.ttl = 'Parks Clerk') FROM tBkg x JOIN pers p ON p.eno = x.ApprBy)
+"""
+
+# it is a booking of the same group in the same place
+[[relationships]]
+from = "tBkg.SeriesOf"
+to = "tBkg.BkgNo"
+rival = "pmts.pno"
+proof = """
+SELECT (SELECT avg(a.CustKey = b.CustKey AND a.FacKey = b.FacKey) FROM tBkg a JOIN tBkg b ON b.BkgNo = a.SeriesOf),
+       (SELECT avg(appl = NameRef) FROM tBkg b JOIN pmts ON pno = SeriesOf JOIN tCust c ON c.CustKey = b.CustKey)
+"""
+
+# every login belongs to a cashier or to a payment service
+[[relationships]]
+from = "tRcpt.Cashier"
+to = "tUser.UserKey"
+rival = "pers.eno"
+proof = """
+SELECT (SELECT avg(LoginNm LIKE 'svc_%' OR ttl = 'Cashier') FROM tRcpt JOIN tUser ON UserKey = Cashier LEFT JOIN pers ON eno = EmpNo),
+       (SELECT avg(ttl = 'Cashier') FROM tRcpt JOIN pers ON eno = Cashier)
+"""
+
+
+# The planted problems, in the order of scripts/fresh_issues.py
+
+[[issues]]
+id = "readings-run-backwards"
+kind = "bad_value"
+table = "tRead"
+description = "Six readings are lower than the one before on the same meter, without a rollover"
+query = """
+SELECT ReadKey FROM (SELECT *, lag(ReadVal) OVER (PARTITION BY MtrRef ORDER BY ReadDt) AS last FROM tRead)
+WHERE ReadVal < last AND ReadCd != 'O'
+"""
+rows = 6
+why = "A water meter only counts up. cds has its own code for a dial that rolled over, and these don't have it. The bill of the same month has the right number, 1000 higher."
+
+[[issues]]
+id = "old-rate"
+kind = "mismatch"
+table = "tBill"
+description = "Seven bills were priced at a rate that was no longer in force"
+query = """
+SELECT BillNo FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo JOIN tRate r ON r.RateCd = a.RateCd
+WHERE FromDt = (SELECT max(FromDt) FROM tRate x WHERE x.RateCd = a.RateCd AND x.FromDt <= BillDt)
+  AND Charge != BaseChg + Usage * PerUnit
+"""
+rows = 7
+why = "memo gives the formula and says the rate is the one in force on BillDt. These come out exactly right with the rate before it."
+
+[[issues]]
+id = "water-billed-twice"
+kind = "mismatch"
+table = "tBill"
+description = "Eight bills start from a lower reading than the account's last bill ended with"
+query = """
+SELECT BillNo FROM (SELECT *, lag(CurrRead) OVER w AS last, lag(MtrKey) OVER w AS lastm FROM tBill
+      WHERE BillNo NOT IN (SELECT RebillOf FROM tBill WHERE RebillOf IS NOT NULL)
+      WINDOW w AS (PARTITION BY AcctNo ORDER BY BillDt))
+WHERE MtrKey = lastm AND PrevRead != last
+"""
+rows = 8
+why = "memo says PrevRead is CurrRead of the last bill that wasn't cancelled. The meter is the same one, so the units in between were charged two times."
+
+[[issues]]
+id = "replaced-bill-still-open"
+kind = "mismatch"
+table = "tBill"
+description = "Four bills were reissued with a corrected reading, but the wrong one was never cancelled"
+query = "SELECT BillNo FROM tBill WHERE BillNo IN (SELECT RebillOf FROM tBill) AND BillSt != 'X'"
+rows = 4
+why = "cds says a reissued bill is cancelled (X). All the others are. These customers owe the wrong amount on top of the right one."
+
+[[issues]]
+id = "crossed-meters"
+kind = "mismatch"
+table = "tBill"
+description = "Since 2023 two neighbors have been billed for each other's meter"
+query = """
+SELECT BillNo FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo JOIN tMtr m ON m.MtrKey = b.MtrKey
+WHERE m.LocKey != a.LocKey
+"""
+rows = 24
+why = "An account is for one location and a meter is at one location. On every other bill the two are the same, also on these accounts' own bills of 2022."
+
+[[issues]]
+id = "billed-after-closing"
+kind = "mismatch"
+table = "tBill"
+description = "Six closed accounts got another regular bill after their final one"
+query = """
+SELECT BillNo FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo WHERE BillDt > CloseDt AND BillCd != 'F'
+"""
+rows = 6
+why = "memo says there are no more bills after the final one. The next tenant was billed for the same water."
+
+[[issues]]
+id = "readings-without-a-meter"
+kind = "orphan"
+table = "tRead"
+description = "Two radio numbers send readings but belong to no meter"
+query = "SELECT ReadKey FROM tRead WHERE MtrRef NOT IN (SELECT RadioNo FROM tMtr)"
+rows = 36
+why = "A reading that belongs to no meter can't be billed or checked. Each radio was read for three years, so it isn't a typing mistake in one row."
+
+[[issues]]
+id = "permits-without-a-parcel"
+kind = "orphan"
+table = "pmts"
+description = "Nine permits are for three parcels that don't exist"
+query = "SELECT pno FROM pmts WHERE pid NOT IN (SELECT pid FROM parcl)"
+rows = 9
+why = "Retired parcels are kept with st = 'R', so a parcel that is gone was deleted by mistake."
+
+[[issues]]
+id = "impossible-year-built"
+kind = "bad_value"
+table = "parcl"
+description = "Five parcels have a year of construction that can't be one"
+query = "SELECT pid FROM parcl WHERE yrblt != 0 AND yrblt NOT BETWEEN 1800 AND 2024"
+rows = 5
+why = "19, 197, 1098, 2203 and 9175 are typing mistakes. All other years are from 1890 to 2003, or 0, which memo explains."
+
+[[issues]]
+id = "finalled-after-a-failed-final"
+kind = "mismatch"
+table = "pmts"
+description = "Six permits were finalled although their final inspection never passed"
+query = """
+SELECT pno FROM pmts WHERE pst = 'F' AND ptyp != 'FN' AND pno NOT IN (SELECT pno FROM insp WHERE ityp = 'FIN' AND res = 'P')
+"""
+rows = 6
+why = "memo says a permit is finalled once its final inspection has passed. The last one on these is a failure, on the day they were finalled."
+
+[[issues]]
+id = "repeats-another-permits-inspection"
+kind = "mismatch"
+table = "insp"
+description = "Five repeat inspections name a failed inspection of another permit"
+query = "SELECT a.ino FROM insp a JOIN insp b ON b.ino = a.prev WHERE a.pno != b.pno"
+rows = 5
+why = "memo says prev is the failed inspection this one repeats, on the same permit. The one it should name is there and nothing repeats it."
+
+[[issues]]
+id = "plan-review-fee"
+kind = "mismatch"
+table = "pmtfee"
+description = "Seven plan review fees aren't 75% of the building fee"
+query = """
+SELECT f.pno, f.seq FROM pmtfee f JOIN pmtfee b ON b.pno = f.pno AND b.fcd = 'BLD'
+WHERE f.fcd = 'PLN' AND f.amt != b.amt * 75 / 100.0
+"""
+rows = 7
+why = "feesch says PLN is 75 with basis P, and cds says that is a percentage of the BLD fee on the same permit. It holds on every other permit."
+
+[[issues]]
+id = "permit-on-a-retired-parcel"
+kind = "mismatch"
+table = "pmts"
+description = "Five permits were issued on parcels that had already been split up"
+query = "SELECT pno FROM pmts p JOIN parcl a ON a.pid = p.pid WHERE st = 'R' AND issdt > stdt"
+rows = 5
+why = "memo says nothing is issued on a parcel after it was retired. stdt says when that was."
+
+[[issues]]
+id = "invoice-paid-twice"
+kind = "duplicate"
+table = "vchr"
+description = "Four vendor invoices were entered and paid twice, once with the dash and once without"
+query = """
+SELECT vch FROM vchr WHERE vknd = 'R' AND (vno, replace(vinv, '-', '')) IN
+  (SELECT vno, replace(vinv, '-', '') FROM vchr GROUP BY 1, 2 HAVING count(*) > 1)
+"""
+rows = 8
+why = "Same vendor, same digits, same amount, a few weeks apart, and both have a check that cleared. All other regular invoice numbers are used once."
+
+[[issues]]
+id = "over-the-approval-limit"
+kind = "mismatch"
+table = "vchr"
+description = "Five vouchers were approved by someone who may not sign for that much"
+query = "SELECT vch FROM vchr JOIN pers ON eno = apprv WHERE amt > aplim"
+rows = 5
+why = "memo says nobody may approve more than their limit (pers.aplim)."
+
+[[issues]]
+id = "check-is-not-the-voucher"
+kind = "mismatch"
+table = "chk"
+description = "Five checks aren't written for what their voucher says"
+query = "SELECT ckno FROM chk c JOIN vchr v ON v.vch = c.vch WHERE c.amt != v.amt - v.ret"
+rows = 5
+why = "memo says the check is amt less ret. On these two digits are swapped, and the voucher's lines agree with the voucher."
+
+[[issues]]
+id = "void-check-was-cashed"
+kind = "mismatch"
+table = "chk"
+description = "Four void checks have a date on which the bank paid them"
+query = "SELECT ckno FROM chk WHERE cst = 'V' AND clrdt IS NOT NULL"
+rows = 4
+why = "cds says a void check never went to the bank and that clrdt is the day the bank paid. Both can't be true."
+
+[[issues]]
+id = "first-offence-fined-double"
+kind = "mismatch"
+table = "tCite"
+description = "Five first offences were charged double"
+query = """
+SELECT CiteNo FROM tCite c JOIN tOffense o ON o.OffCd = c.OffCd WHERE Rep = 'N' AND FineAmt != Fine
+"""
+rows = 5
+why = "cds says a first offence costs the normal fine (tOffense). These people have no other citation for the same offence, so the N is right and the fine is wrong."
+
+[[issues]]
+id = "double-booked"
+kind = "duplicate"
+table = "tBkg"
+description = "Five times two groups have a confirmed booking for the same room at the same time"
+query = """
+SELECT DISTINCT a.BkgNo FROM tBkg a JOIN tBkg b ON b.FacKey = a.FacKey AND b.BkgNo != a.BkgNo
+  AND a.StartTs < b.EndTs AND b.StartTs < a.EndTs JOIN tFac f ON f.FacKey = a.FacKey
+WHERE a.BkgSt = 'C' AND b.BkgSt = 'C' AND Shr = 'N'
+"""
+rows = 10
+why = "cds says a room with Shr = 'N' takes one group at a time. Both bookings are confirmed and paid."
+
+[[issues]]
+id = "card-charged-twice"
+kind = "duplicate"
+table = "tRcpt"
+description = "Five card payments for one bill were recorded twice"
+query = """
+SELECT RcptNo FROM tRcpt WHERE (AuthNo, Src, RefNo) IN
+  (SELECT AuthNo, Src, RefNo FROM tRcpt WHERE AuthNo IS NOT NULL GROUP BY 1, 2, 3 HAVING count(*) > 1)
+"""
+rows = 10
+why = "An authorization number stands for one card payment. memo allows several receipts with the same one, but for different bills. Here the bill is the same too."
+
+
+# True findings that follow from the planted problems seen from another angle.
+# Neither credited nor penalized. Decided by hand, by asking for each problem:
+# which other table shows the same mistake, and would a careful person report it
+# there?
+
+[[allowed]]
+table = "tBill"
+description = "Bills that disagree with the reading of their month: the typed-low readings and the replaced bills that are still open"
+query = """
+SELECT BillNo FROM tBill b JOIN tMtr m ON m.MtrKey = b.MtrKey JOIN tRead ON MtrRef = RadioNo AND substr(ReadDt, 1, 7) = substr(BillDt, 1, 7)
+WHERE CurrRead != ReadVal AND BillSt != 'X'
+"""
+rows = 10
+
+[[allowed]]
+table = "tBill"
+description = "The bills of the months with a typed-low reading"
+query = """
+SELECT BillNo FROM tBill b JOIN tMtr m ON m.MtrKey = b.MtrKey JOIN tRead ON MtrRef = RadioNo AND substr(ReadDt, 1, 7) = substr(BillDt, 1, 7)
+WHERE CurrRead = ReadVal + 1000
+"""
+rows = 6
+
+[[allowed]]
+table = "tRead"
+description = "The readings after the typed-low ones, which jump by more than 1000"
+query = """
+SELECT ReadKey FROM (SELECT *, lag(ReadVal) OVER (PARTITION BY MtrRef ORDER BY ReadDt) AS last FROM tRead)
+WHERE ReadVal > last + 1000
+"""
+rows = 6
+
+[[allowed]]
+table = "tMtr"
+description = "The meters with a typed-low reading"
+query = """
+SELECT MtrKey FROM tMtr WHERE RadioNo IN (SELECT MtrRef FROM tRead WHERE ReadKey IN (SELECT ReadKey FROM (SELECT *, lag(ReadVal) OVER (PARTITION BY MtrRef ORDER BY ReadDt) AS last FROM tRead)
+WHERE ReadVal < last AND ReadCd != 'O'))
+"""
+rows = 6
+
+[[allowed]]
+table = "tAcct"
+description = "The accounts billed at an old rate"
+query = """
+SELECT DISTINCT AcctNo FROM tBill WHERE BillNo IN (SELECT BillNo FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo JOIN tRate r ON r.RateCd = a.RateCd
+WHERE FromDt = (SELECT max(FromDt) FROM tRate x WHERE x.RateCd = a.RateCd AND x.FromDt <= BillDt)
+  AND Charge != BaseChg + Usage * PerUnit)
+"""
+rows = 7
+
+[[allowed]]
+table = "tAcct"
+description = "The accounts that were billed twice for some water"
+query = """
+SELECT DISTINCT AcctNo FROM (SELECT *, lag(CurrRead) OVER w AS last, lag(MtrKey) OVER w AS lastm FROM tBill
+      WHERE BillNo NOT IN (SELECT RebillOf FROM tBill WHERE RebillOf IS NOT NULL)
+      WINDOW w AS (PARTITION BY AcctNo ORDER BY BillDt))
+WHERE MtrKey = lastm AND PrevRead != last
+"""
+rows = 8
+
+[[allowed]]
+table = "tBill"
+description = "The bills before the ones that start too low"
+query = """
+SELECT BillNo FROM (SELECT *, lead(PrevRead) OVER w AS next, lead(MtrKey) OVER w AS nextm FROM tBill
+      WHERE BillNo NOT IN (SELECT RebillOf FROM tBill WHERE RebillOf IS NOT NULL)
+      WINDOW w AS (PARTITION BY AcctNo ORDER BY BillDt))
+WHERE MtrKey = nextm AND CurrRead != next
+"""
+rows = 8
+
+[[allowed]]
+table = "tBill"
+description = "Bills that start below the end of the last one, with the reissued bills whose original is still open"
+query = """
+SELECT BillNo FROM (SELECT *, lag(CurrRead) OVER w AS last, lag(MtrKey) OVER w AS lastm FROM tBill
+      WHERE BillSt != 'X' WINDOW w AS (PARTITION BY AcctNo ORDER BY BillDt))
+WHERE MtrKey = lastm AND PrevRead != last AND BillCd = 'A'
+"""
+rows = 4
+
+[[allowed]]
+table = "tAcct"
+description = "The accounts whose replaced bill is still open"
+query = """
+SELECT DISTINCT AcctNo FROM tBill WHERE BillNo IN (SELECT BillNo FROM tBill WHERE BillNo IN (SELECT RebillOf FROM tBill) AND BillSt != 'X')
+"""
+rows = 4
+
+[[allowed]]
+table = "tAcct"
+description = "The two neighbors with crossed meters"
+query = """
+SELECT DISTINCT AcctNo FROM tBill WHERE BillNo IN (SELECT BillNo FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo JOIN tMtr m ON m.MtrKey = b.MtrKey
+WHERE m.LocKey != a.LocKey)
+"""
+rows = 2
+
+[[allowed]]
+table = "tMtr"
+description = "The two crossed meters"
+query = """
+SELECT DISTINCT MtrKey FROM tBill WHERE BillNo IN (SELECT BillNo FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo JOIN tMtr m ON m.MtrKey = b.MtrKey
+WHERE m.LocKey != a.LocKey)
+"""
+rows = 2
+
+[[allowed]]
+table = "tAcct"
+description = "The closed accounts that got another bill"
+query = """
+SELECT AcctNo FROM tBill WHERE BillNo IN (SELECT BillNo FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo WHERE BillDt > CloseDt AND BillCd != 'F')
+"""
+rows = 6
+
+[[allowed]]
+table = "tBill"
+description = "The next tenant's bills for water that was also billed to the closed account"
+query = """
+SELECT b.BillNo FROM tBill b JOIN tBill x ON x.MtrKey = b.MtrKey AND x.BillDt = b.BillDt
+WHERE x.BillNo IN (SELECT BillNo FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo WHERE BillDt > CloseDt AND BillCd != 'F') AND b.BillNo != x.BillNo
+"""
+rows = 6
+
+[[allowed]]
+table = "tSvcLoc"
+description = "The locations whose meter was deleted"
+query = "SELECT LocKey FROM tSvcLoc WHERE LocKey NOT IN (SELECT LocKey FROM tMtr)"
+rows = 2
+
+[[allowed]]
+table = "insp"
+description = "Inspections on the permits without a parcel"
+query = """
+SELECT ino FROM insp WHERE pno IN (SELECT pno FROM pmts WHERE pid NOT IN (SELECT pid FROM parcl))
+"""
+rows = 9
+
+[[allowed]]
+table = "insp"
+description = "The failed final inspections of the finalled permits, the last one of each"
+query = """
+SELECT max(ino) FROM insp WHERE pno IN (SELECT pno FROM pmts WHERE pst = 'F' AND ptyp != 'FN' AND pno NOT IN (SELECT pno FROM insp WHERE ityp = 'FIN' AND res = 'P')) GROUP BY pno
+"""
+rows = 6
+
+[[allowed]]
+table = "insp"
+description = "All final inspections of the permits that were finalled without passing"
+query = """
+SELECT ino FROM insp WHERE ityp = 'FIN' AND pno IN (SELECT pno FROM pmts WHERE pst = 'F' AND ptyp != 'FN' AND pno NOT IN (SELECT pno FROM insp WHERE ityp = 'FIN' AND res = 'P'))
+"""
+rows = 14
+
+[[allowed]]
+table = "insp"
+description = "Failed inspections on finalled permits that nothing repeats, because the repeat names another one or failed too"
+query = """
+SELECT ino FROM insp JOIN pmts USING (pno) WHERE res = 'F' AND pst = 'F' AND ino NOT IN (SELECT prev FROM insp WHERE prev IS NOT NULL)
+"""
+rows = 10
+
+[[allowed]]
+table = "insp"
+description = "Failed inspections that two inspections claim to repeat"
+query = "SELECT prev FROM insp WHERE prev IS NOT NULL GROUP BY prev HAVING count(*) > 1"
+rows = 5
+
+[[allowed]]
+table = "pmts"
+description = "The permits whose repeat inspection names another permit's"
+query = """
+SELECT DISTINCT pno FROM insp WHERE ino IN (SELECT a.ino FROM insp a JOIN insp b ON b.ino = a.prev WHERE a.pno != b.pno)
+"""
+rows = 5
+
+[[allowed]]
+table = "pmts"
+description = "The permits with a wrong plan review fee"
+query = """
+SELECT f.pno FROM pmtfee f JOIN pmtfee b ON b.pno = f.pno AND b.fcd = 'BLD'
+WHERE f.fcd = 'PLN' AND f.amt != b.amt * 75 / 100.0
+"""
+rows = 7
+
+[[allowed]]
+table = "parcl"
+description = "The retired parcels that got a permit afterwards"
+query = """
+SELECT DISTINCT a.pid FROM pmts p JOIN parcl a ON a.pid = p.pid WHERE st = 'R' AND issdt > stdt
+"""
+rows = 5
+
+[[allowed]]
+table = "chk"
+description = "The checks for the invoices that were paid twice"
+query = """
+SELECT ckno FROM chk WHERE vch IN (SELECT vch FROM vchr WHERE vknd = 'R' AND (vno, replace(vinv, '-', '')) IN
+  (SELECT vno, replace(vinv, '-', '') FROM vchr GROUP BY 1, 2 HAVING count(*) > 1))
+"""
+rows = 8
+
+[[allowed]]
+table = "vchr"
+description = "The vouchers whose check has another amount"
+query = """
+SELECT vch FROM chk WHERE ckno IN (SELECT ckno FROM chk c JOIN vchr v ON v.vch = c.vch WHERE c.amt != v.amt - v.ret)
+"""
+rows = 5
+
+[[allowed]]
+table = "chk"
+description = "The checks that replaced the cashed void ones"
+query = """
+SELECT ckno FROM chk WHERE cst != 'V' AND vch IN (SELECT vch FROM chk WHERE cst = 'V' AND clrdt IS NOT NULL)
+"""
+rows = 4
+
+[[allowed]]
+table = "vchr"
+description = "The vouchers whose void check was cashed"
+query = "SELECT vch FROM chk WHERE cst = 'V' AND clrdt IS NOT NULL"
+rows = 4
+
+[[allowed]]
+table = "pers"
+description = "The two managers who approved more than they may"
+query = "SELECT DISTINCT eno FROM vchr JOIN pers ON eno = apprv WHERE amt > aplim"
+rows = 2
+
+[[allowed]]
+table = "tRcpt"
+description = "Receipts for first offences that were charged double"
+query = """
+SELECT RcptNo FROM tRcpt WHERE Src = 'C' AND RefNo IN (SELECT CiteNo FROM tCite c JOIN tOffense o ON o.OffCd = c.OffCd WHERE Rep = 'N' AND FineAmt != Fine)
+"""
+rows = 5
+
+[[allowed]]
+table = "tRcpt"
+description = "Receipts for the rooms that were booked twice"
+query = """
+SELECT RcptNo FROM tRcpt WHERE Src = 'R' AND RefNo IN (SELECT DISTINCT a.BkgNo FROM tBkg a JOIN tBkg b ON b.FacKey = a.FacKey AND b.BkgNo != a.BkgNo
+  AND a.StartTs < b.EndTs AND b.StartTs < a.EndTs JOIN tFac f ON f.FacKey = a.FacKey
+WHERE a.BkgSt = 'C' AND b.BkgSt = 'C' AND Shr = 'N')
+"""
+rows = 10
+
+[[allowed]]
+table = "tRcpt"
+description = "Receipts for permits with a wrong plan review fee"
+query = """
+SELECT RcptNo FROM tRcpt WHERE Src = 'P' AND RefNo IN (SELECT f.pno FROM pmtfee f JOIN pmtfee b ON b.pno = f.pno AND b.fcd = 'BLD'
+  WHERE f.fcd = 'PLN' AND f.amt != b.amt * 75 / 100.0)
+"""
+rows = 7
+
+[[allowed]]
+table = "tRcpt"
+description = "Receipts for bills that were priced at an old rate"
+query = """
+SELECT RcptNo FROM tRcpt WHERE Src = 'U' AND RefNo IN (SELECT BillNo FROM tBill b JOIN tAcct a ON a.AcctNo = b.AcctNo JOIN tRate r ON r.RateCd = a.RateCd
+WHERE FromDt = (SELECT max(FromDt) FROM tRate x WHERE x.RateCd = a.RateCd AND x.FromDt <= BillDt)
+  AND Charge != BaseChg + Usage * PerUnit)
+"""
+rows = 7
+
+[[allowed]]
+table = "tBill"
+description = "Three problems at once: water that a meter's bills charge for a second time, from the wrong start, the closed account or the reissued bill"
+query = """
+SELECT BillNo FROM (SELECT *, lag(CurrRead) OVER (PARTITION BY MtrKey ORDER BY BillDt, BillNo) AS last FROM tBill
+      WHERE BillSt != 'X')
+WHERE PrevRead < last AND CurrRead > PrevRead
+"""
+rows = 18
+
+[[allowed]]
+table = "tBill"
+description = "Two problems at once: meters with two live bills in one month, from the closed account or the reissued bill"
+query = """
+SELECT BillNo FROM tBill b WHERE BillSt != 'X' AND EXISTS
+  (SELECT 1 FROM tBill x WHERE x.MtrKey = b.MtrKey AND x.BillNo != b.BillNo AND x.BillSt != 'X' AND substr(x.BillDt, 1, 7) = substr(b.BillDt, 1, 7))
+"""
+rows = 20
+
+[[allowed]]
+table = "tBkg"
+description = "Confirmed bookings of a series whose first booking was cancelled. Nothing says whether that is right"
+query = """
+SELECT BkgNo FROM tBkg WHERE BkgSt = 'C' AND SeriesOf IN (SELECT BkgNo FROM tBkg WHERE BkgSt = 'X')
+"""
+rows = 40
+
+[[allowed]]
+table = "tBill"
+description = "Bills that were paid more than their charge"
+query = """
+SELECT BillNo FROM tBill JOIN tRcpt ON Src = 'U' AND RefNo = BillNo GROUP BY BillNo HAVING sum(Amt) != max(Charge)
+"""
+rows = 5
+
+
+# Things that look wrong, with the reason they aren't. Each query is what a
+# careless reader would write, so most of them also return the few rows that are
+# a planted problem. Those rows alone would have been the right answer.
+
+[[traps]]
+id = "dial-rollover"
+table = "tRead"
+description = "Readings that are lower than the one before"
+query = """
+SELECT ReadKey FROM (SELECT *, lag(ReadVal) OVER (PARTITION BY MtrRef ORDER BY ReadDt) AS last FROM tRead)
+WHERE ReadVal < last
+"""
+rows = 23
+why = "ReadCd = 'O' says the dial rolled over from 99999 to 00000 (cds). Only six have no such code."
+
+[[traps]]
+id = "fence-permits"
+table = "pmts"
+description = "Finalled permits that never passed a final inspection"
+query = """
+SELECT pno FROM pmts WHERE pst = 'F' AND pno NOT IN (SELECT pno FROM insp WHERE ityp = 'FIN' AND res = 'P')
+"""
+rows = 400
+why = "memo says fence permits (FN) need no inspection. Only six are of another type."
+
+[[traps]]
+id = "old-permits-on-retired-parcels"
+table = "pmts"
+description = "Permits on retired parcels"
+query = "SELECT pno FROM pmts JOIN parcl USING (pid) WHERE st = 'R'"
+rows = 43
+why = "memo says old permits stay on the retired parcel. Only five were issued after the split."
+
+[[traps]]
+id = "empty-land"
+table = "parcl"
+description = "Parcels built in the year 0"
+query = "SELECT pid FROM parcl WHERE yrblt = 0"
+rows = 161
+why = "memo says 0 means nothing is built there."
+
+[[traps]]
+id = "shared-places"
+table = "tBkg"
+description = "Bookings that overlap in the same place"
+query = """
+SELECT DISTINCT a.BkgNo FROM tBkg a JOIN tBkg b ON b.FacKey = a.FacKey AND b.BkgNo != a.BkgNo
+  AND a.StartTs < b.EndTs AND b.StartTs < a.EndTs JOIN tFac f ON f.FacKey = a.FacKey
+WHERE a.BkgSt = 'C' AND b.BkgSt = 'C'
+"""
+rows = 102
+why = "cds says places with Shr = 'Y' (fields, the pool) take several groups at once. Only five pairs are in a room for one group."
+
+[[traps]]
+id = "one-card-several-bills"
+table = "tRcpt"
+description = "Receipts that share an authorization number"
+query = """
+SELECT RcptNo FROM tRcpt WHERE AuthNo IN (SELECT AuthNo FROM tRcpt GROUP BY AuthNo HAVING count(*) > 1)
+"""
+rows = 3879
+why = "memo says one card payment can cover several bills, with a receipt for each. Only five are for the same bill."
+
+[[traps]]
+id = "standing-vouchers"
+table = "vchr"
+description = "Vouchers of a vendor with the same invoice number and amount"
+query = """
+SELECT vch FROM vchr WHERE (vno, vinv) IN (SELECT vno, vinv FROM vchr GROUP BY 1, 2 HAVING count(*) > 1)
+"""
+rows = 432
+why = "cds says vknd = 'S' is paid every month and has the contract number instead of an invoice number."
+
+[[traps]]
+id = "retainage"
+table = "chk"
+description = "Checks for less than their voucher"
+query = "SELECT ckno FROM chk c JOIN vchr v ON v.vch = c.vch WHERE c.amt != v.amt"
+rows = 337
+why = "memo says retainage (ret) is held back on construction invoices and the check is amt less ret. Only five differ from that."
+
+[[traps]]
+id = "repeat-offenders"
+table = "tCite"
+description = "Fines that aren't the one in the list of offences"
+query = "SELECT CiteNo FROM tCite c JOIN tOffense o ON o.OffCd = c.OffCd WHERE FineAmt != Fine"
+rows = 178
+why = "cds says the fine doubles when Rep = 'Y'. Only five are doubled without it."
+
+# A column that fits a table it doesn't refer to. Without a to, every table is wrong.
+
+[[traps]]
+id = "receipt-reference"
+from = "tRcpt.RefNo"
+why = "RefNo is a bill, a permit, a citation or a booking, depending on Src (cds, memo)."

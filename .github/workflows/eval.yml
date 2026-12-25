@@ -24,7 +24,7 @@ on:
         default: names_only,single_shot,agent,agent_unverified,hybrid
       datasets:
         description: Databases to run them on
-        default: chinook_seeded,sakila_seeded,chinook_obf,sakila_obf,heldout,merged
+        default: chinook_seeded,sakila_seeded,chinook_obf,sakila_obf,heldout,merged,fresh
       models:
         description: Models, comma separated
         default: claude-opus-5-6
@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dataset: [chinook_seeded, sakila_seeded, chinook_obf, sakila_obf, heldout, merged,
+        dataset: [chinook_seeded, sakila_seeded, chinook_obf, sakila_obf, heldout, merged, fresh,
                   ourairports, nycflights, injected]
     services:
       postgres:
@@ -115,6 +115,7 @@ jobs:
           python scripts/obfuscate.py
           python scripts/make_heldout.py
           python scripts/make_merged.py
+          python scripts/make_fresh.py
           python scripts/make_injected.py
 
       - name: Run the evaluation
