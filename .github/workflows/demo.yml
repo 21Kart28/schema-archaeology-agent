@@ -1,6 +1,7 @@
 # Builds the replay site in demo/ from the committed results and publishes it
 # with GitHub Pages. Pages has to be switched on once:
-# Settings, Pages, Source: GitHub Actions.
+# Settings, Pages, Source: GitHub Actions. Until then this builds the site and
+# says that it wasn't published. After switching it on, start this once by hand.
 name: demo
 
 on:
@@ -35,8 +36,24 @@ jobs:
         working-directory: demo
       - run: npm run build
         working-directory: demo
+      # without Pages the deploy step fails, and main would show a red cross for it
+      - name: Is Pages switched on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if answer=$(gh api "repos/$GITHUB_REPOSITORY/pages" 2>&1); then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$answer" == *"HTTP 404"* ]]; then
+            echo "::notice::GitHub Pages is off, so the site was built and not published."
+          else
+            echo "$answer"
+            exit 1
+          fi
       - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.on
         with:
           path: demo/dist
       - id: deploy
+        if: steps.pages.outputs.on
         uses: actions/deploy-pages@v4
