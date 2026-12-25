@@ -1,4 +1,4 @@
-"""Version 1 of the agent has results. What the model was sent for them must not change."""
+"""What a system sends to the model must not change once it has results."""
 
 import hashlib
 import json
@@ -15,6 +15,8 @@ SENT = {
     "agent_unverified": "055aa012ab4a4b00",
     "hybrid": "fa53869ee1dc926b",
     "single_shot": "76f7aabe8bb2815b",
+    # frozen after its development run on merged, before any other database
+    "agent_v2": "9c0ce1db9ff8feb5",
 }
 
 
