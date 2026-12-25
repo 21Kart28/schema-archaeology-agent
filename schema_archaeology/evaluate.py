@@ -41,6 +41,7 @@ DATASETS = {
     "merged": str(ROOT / "data" / "merged.sqlite"),
 }
 NO_LLM = ["name_heuristic", "profiler"]
+PER_RUN_USD = 5.0  # the most one run may cost
 LLM = ["names_only", "single_shot", "agent", "agent_unverified", "hybrid"]
 
 
@@ -85,7 +86,7 @@ def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=Fals
                     db = connect(DATASETS[dataset])
                     llm = ClaudeLLM(model, effort) if uses_llm else None
                     trace = Trace(folder / "trace.jsonl") if uses_llm else None
-                    limits = Limits(steps=steps, usd=min(5.0, max_usd - spent))
+                    limits = Limits(steps=steps, usd=min(PER_RUN_USD, max_usd - spent))
                     try:
                         report = run_system(system, db, llm, trace, limits)
                     except Exception as e:  # an API error shouldn't lose the other runs
@@ -107,6 +108,13 @@ def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=Fals
                         if failures >= 3:
                             print("three runs failed, stopping")
                             return spent
+                        continue
+                    if run.get("stopped") == "usd" and limits.usd < PER_RUN_USD:
+                        # It ran out of the evaluation's money, not its own.
+                        # Scoring it would punish it for coming last.
+                        print(f"{dataset} {label} run{n} was cut off by the spending cap, "
+                              f"not saved. Spent ${spent:.2f}.")
+                        db.close()
                         continue
                     result = score(report, truth, db)
                     db.close()

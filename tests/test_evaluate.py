@@ -97,6 +97,10 @@ def test_a_run_gets_no_more_than_what_is_left(sandbox, monkeypatch):
     monkeypatch.setattr(evaluate, "ClaudeLLM", Paid)
     # run 1 spends $3. Run 2 has $1 left, so it's cut off after one step.
     assert evaluate.evaluate(["heldout"], ["agent"], ["m"], 2, 4.0, 60, "medium") == 4.0
+    # and a run that was cut off for coming last isn't a result
+    folder = sandbox / "results/heldout/agent@m"
+    assert (folder / "run1/score.json").exists()
+    assert not (folder / "run2/score.json").exists()
 
 
 def test_summary_table_goes_into_the_readme(sandbox):
