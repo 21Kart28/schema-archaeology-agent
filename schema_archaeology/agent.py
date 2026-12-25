@@ -73,6 +73,15 @@ one is meant. If a claim turns out wrong, take it back with retract_claim. If a 
 column means different things in different rows, make one claim per meaning and \
 give each its condition in `when`.""")
 
+# For the agent_notes system: the same prompt, plus this paragraph.
+THOROUGH = "Be thorough about relationships:"
+SYSTEM_NOTES = SYSTEM.replace(THOROUGH, f"""\
+First read what the database says about itself. Look for tables of notes, codes, \
+settings or comments and read them in full. A row that breaks a rule written there \
+is an issue, and a reason written there can explain a row that only looks wrong.
+
+{THOROUGH}""")
+
 TASK = "Explore this database. Start with list_tables."
 
 

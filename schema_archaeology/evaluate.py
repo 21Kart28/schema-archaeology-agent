@@ -20,7 +20,7 @@ import os
 from pathlib import Path
 from statistics import mean
 
-from .agent import SYSTEM_UNVERIFIED, SYSTEM_V2, Limits, Trace, run_agent
+from .agent import SYSTEM_NOTES, SYSTEM_UNVERIFIED, SYSTEM_V2, Limits, Trace, run_agent
 from .baselines import names_only_prompt, run_name_heuristic, run_one_call, single_shot_prompt
 from .db import connect
 from .llm import DEFAULT_MODEL, PRICES, ClaudeLLM
@@ -45,7 +45,7 @@ DATASETS = {
 }
 NO_LLM = ["name_heuristic", "profiler"]
 PER_RUN_USD = 5.0  # the most one run may cost
-LLM = ["names_only", "single_shot", "agent", "agent_unverified", "hybrid", "agent_v2"]
+LLM = ["names_only", "single_shot", "agent", "agent_unverified", "hybrid", "agent_v2", "agent_notes"]
 
 
 def run_system(system, db, llm, trace, limits):
@@ -68,6 +68,8 @@ def run_system(system, db, llm, trace, limits):
     if system == "agent_v2":
         return run_agent(db, llm, limits, trace, tools=TOOLS_V2, system=SYSTEM_V2,
                          toolbox=ToolboxV2(db)).report
+    if system == "agent_notes":
+        return run_agent(db, llm, limits, trace, system=SYSTEM_NOTES).report
     raise ValueError(f"no such system: {system}")
 
 
@@ -105,6 +107,8 @@ def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=Fals
                 for n in range(1, (runs if uses_llm else 1) + 1):
                     folder = RESULTS / dataset / label / f"run{n}"
                     if (folder / "score.json").exists() and not force:
+                        if uses_llm:
+                            print(f"{dataset} {label} run{n} is already there, --runs counts it too")
                         continue
                     if uses_llm and spent >= max_usd:
                         print(f"skipping {dataset} {label} run{n}: spending cap reached")
@@ -189,6 +193,15 @@ def summarize():
     return rows
 
 
+# printed under a database's table in RESULTS.md
+NOTES = {
+    "fresh": "Haiku 5.5 ran on this one for three tests, each judged with its own runs only, in "
+             "[exam-plan.md](../docs/exam-plan.md). The rows above hold all of them. Runs 1 to 5 of `agent` "
+             "and `agent_v2` are the first test and 6 to 15 the second. Runs 16 to 25 of `agent` and 1 to 10 "
+             "of `agent_notes` are the third.",
+}
+
+
 def table(rows):
     """The results as a Markdown table, one block per database."""
     order = {name: i for i, name in enumerate(NO_LLM + LLM)}
@@ -217,6 +230,8 @@ def table(rows):
                 + (f" {r['trapped']:.1f} of {r['traps']} |" if traps else "")
             )
         out.append("")
+        if dataset in NOTES:
+            out += [NOTES[dataset], ""]
     return "\n".join(out)
 
 

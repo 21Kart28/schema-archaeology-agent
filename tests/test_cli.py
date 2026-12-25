@@ -45,20 +45,50 @@ def test_profile_writes_a_report(heldout_path, tmp_path, capsys):
     assert (tmp_path / "out" / "report.json").exists()
 
 
-def test_explore_says_why_it_stopped(sqlite_path, tmp_path, capsys, monkeypatch):
+class Broken:
+    """Answers with the given replies, then fails the way the SDK does."""
+
+    def __init__(self, *replies):
+        from schema_archaeology.llm import FakeLLM
+
+        self.fake, self.left = FakeLLM(list(replies)), len(replies)
+        self.model = self.fake.model
+
+    def complete(self, *args):
+        if not self.left:
+            raise TypeError("Could not resolve authentication method")
+        self.left -= 1
+        return self.fake.complete(*args)
+
+
+def test_explore_without_a_key_says_so_and_writes_no_report(sqlite_path, tmp_path, monkeypatch):
     from schema_archaeology import llm
 
-    class NoKey(llm.FakeLLM):
-        def __init__(self, model, effort):
-            super().__init__([])
+    monkeypatch.setattr(llm, "ClaudeLLM", lambda model, effort: Broken())
+    with pytest.raises(SystemExit, match="ANTHROPIC_API_KEY set.*\n.*Could not resolve"):
+        main([sqlite_path, "explore", "-o", str(tmp_path / "run")])
+    assert not (tmp_path / "run" / "report.md").exists()
 
-        def complete(self, *args):
-            raise TypeError("Could not resolve authentication method")
 
-    monkeypatch.setattr(llm, "ClaudeLLM", NoKey)
+def test_explore_keeps_what_it_has_when_a_later_call_fails(sqlite_path, tmp_path, capsys, monkeypatch):
+    from schema_archaeology import llm
+
+    monkeypatch.setattr(llm, "ClaudeLLM", lambda model, effort: Broken([("list_tables", {})]))
     main([sqlite_path, "explore", "-o", str(tmp_path / "run")])
     out = capsys.readouterr().out
-    assert "stopped on: error" in out and "Could not resolve authentication" in out
+    assert "stopped on: error. 1 steps" in out and "Could not resolve authentication" in out
+    assert (tmp_path / "run" / "report.md").exists()
+
+
+def test_explore_without_the_extra_says_what_to_install(sqlite_path, tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "anthropic", None)
+    with pytest.raises(SystemExit, match="pip install"):
+        main([sqlite_path, "explore", "-o", str(tmp_path / "run")])
+
+
+def test_explore_with_an_unknown_model_is_readable(sqlite_path, tmp_path):
+    with pytest.raises(SystemExit, match="no price for claude-1"):
+        main([sqlite_path, "explore", "-o", str(tmp_path / "run"), "--model", "claude-1"])
 
 
 @pytest.mark.parametrize("flags, answer", [([], "accepted."), (["--v2"], "accepted as r1 (")])
@@ -78,6 +108,18 @@ def test_explore_uses_version_1_unless_told_otherwise(sqlite_path, tmp_path, cap
         assert out.startswith("0 relationships") and "1 claims taken back" in out
     else:
         assert out.startswith("1 relationships") and "no such tool: retract_claim" in trace
+
+
+def test_explore_can_be_told_to_read_the_notes_first(sqlite_path, tmp_path, monkeypatch):
+    from schema_archaeology import llm
+    from schema_archaeology.agent import SYSTEM_NOTES
+
+    fake = llm.FakeLLM([[("finish", {"summary": ""})]])
+    monkeypatch.setattr(llm, "ClaudeLLM", lambda model, effort: fake)
+    main([sqlite_path, "explore", "-o", str(tmp_path / "run"), "--notes"])
+    assert fake.requests[0]["system"] == SYSTEM_NOTES
+    with pytest.raises(SystemExit):
+        main([sqlite_path, "explore", "--notes", "--v2"])
 
 
 def test_mcp_without_the_extra_says_what_to_install(sqlite_path, monkeypatch):

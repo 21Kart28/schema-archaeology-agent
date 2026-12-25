@@ -1,0 +1,111 @@
+{
+ "f1": 0.7478260869565218,
+ "precision": 0.9148936170212766,
+ "recall": 0.6323529411764706,
+ "correct": 43,
+ "false": 4,
+ "missed": 25,
+ "relationships": {
+  "precision": 0.9534883720930233,
+  "recall": 0.8541666666666666,
+  "found": [
+   "pers.dno -> dept.dno",
+   "dept.head -> pers.eno",
+   "pers.sup -> pers.eno",
+   "feesch.dno -> dept.dno",
+   "feesch.gl -> glac.gl",
+   "glac.hdr -> glac.gl",
+   "pmtfee.pno -> pmts.pno",
+   "pmtfee.fcd -> feesch.fcd",
+   "pmts.pid -> parcl.pid",
+   "chk.vch -> vchr.vch",
+   "vchrln.vch -> vchr.vch",
+   "vchrln.gl -> glac.gl",
+   "vchrln.dno -> dept.dno",
+   "tAcct.CustKey -> tCust.CustKey",
+   "tAcct.LocKey -> tSvcLoc.LocKey",
+   "tBill.AcctNo -> tAcct.AcctNo",
+   "tBill.MtrKey -> tMtr.MtrKey",
+   "tBill.RebillOf -> tBill.BillNo",
+   "tBkg.FacKey -> tFac.FacKey",
+   "tBkg.CustKey -> tCust.CustKey",
+   "tBkg.SeriesOf -> tBkg.BkgNo",
+   "tCite.OffCd -> tOffense.OffCd",
+   "tCust.NameRef -> names.nid",
+   "tFac.ParentFac -> tFac.FacKey",
+   "tFac.GlAcct -> glac.gl",
+   "tMtr.LocKey -> tSvcLoc.LocKey",
+   "tSvcLoc.ParcelNo -> parcl.apn",
+   "tUser.EmpNo -> pers.eno",
+   "tOffense.GlAcct -> glac.gl",
+   "parcl.own -> names.nid",
+   "insp.insr -> pers.eno",
+   "insp.pno -> pmts.pno",
+   "insp.prev -> insp.ino",
+   "tBkg.ApprBy -> tUser.UserKey",
+   "tFac.MgrUser -> tUser.UserKey",
+   "tRcpt.Cashier -> tUser.UserKey",
+   "tRead.MtrRef -> tMtr.RadioNo",
+   "pmts.issby -> pers.eno",
+   "parcl.split -> parcl.pid",
+   "vchr.vno -> vend.vno",
+   "tFac.ParcelNo -> parcl.apn"
+  ],
+  "missed": [
+   "pmts.appl -> names.nid",
+   "pmts.ctr -> names.nid",
+   "vchr.apprv -> pers.eno",
+   "tAcct.BillToRef -> names.nid",
+   "tCite.LocNo -> parcl.pid",
+   "tCite.ViolKey -> tCust.CustKey",
+   "tCite.Officer -> pers.eno"
+  ],
+  "wrong": [
+   "tCite.LocNo -> tSvcLoc.LocKey",
+   "tAcct.BillToRef -> tCust.CustKey"
+  ],
+  "unsupported": [],
+  "conditional": [
+   "tRcpt.RefNo -> tBill.BillNo when Src = 'U'",
+   "tRcpt.RefNo -> pmts.pno when Src IN ('C','P')"
+  ]
+ },
+ "issues": {
+  "recall": 0.1,
+  "found": [
+   "permits-without-a-parcel",
+   "readings-without-a-meter"
+  ],
+  "missed": [
+   "billed-after-closing",
+   "card-charged-twice",
+   "check-is-not-the-voucher",
+   "crossed-meters",
+   "double-booked",
+   "finalled-after-a-failed-final",
+   "first-offence-fined-double",
+   "impossible-year-built",
+   "invoice-paid-twice",
+   "old-rate",
+   "over-the-approval-limit",
+   "permit-on-a-retired-parcel",
+   "plan-review-fee",
+   "readings-run-backwards",
+   "repeats-another-permits-inspection",
+   "replaced-bill-still-open",
+   "void-check-was-cashed",
+   "water-billed-twice"
+  ],
+  "failed": [],
+  "unmatched": [
+   "tBill: Usage does not equal CurrRead minus PrevRead",
+   "parcl: Year built is in the future"
+  ],
+  "allowed": []
+ },
+ "hallucinated": 2,
+ "queries": 77,
+ "queries_per_fact": 1.7906976744186047,
+ "traps": 10,
+ "trapped": []
+}

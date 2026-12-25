@@ -1,0 +1,111 @@
+{
+ "f1": 0.7433628318584071,
+ "precision": 0.9333333333333333,
+ "recall": 0.6176470588235294,
+ "correct": 42,
+ "false": 3,
+ "missed": 26,
+ "relationships": {
+  "precision": 0.975,
+  "recall": 0.8125,
+  "found": [
+   "tBill.AcctNo -> tAcct.AcctNo",
+   "tAcct.CustKey -> tCust.CustKey",
+   "tAcct.LocKey -> tSvcLoc.LocKey",
+   "tBill.MtrKey -> tMtr.MtrKey",
+   "tBill.RebillOf -> tBill.BillNo",
+   "tMtr.LocKey -> tSvcLoc.LocKey",
+   "tCust.NameRef -> names.nid",
+   "tBkg.CustKey -> tCust.CustKey",
+   "tBkg.FacKey -> tFac.FacKey",
+   "tFac.ParentFac -> tFac.FacKey",
+   "tCite.OffCd -> tOffense.OffCd",
+   "tOffense.GlAcct -> glac.gl",
+   "tFac.GlAcct -> glac.gl",
+   "tSvcLoc.ParcelNo -> parcl.apn",
+   "tFac.ParcelNo -> parcl.apn",
+   "chk.vch -> vchr.vch",
+   "vchrln.vch -> vchr.vch",
+   "vchrln.gl -> glac.gl",
+   "vchrln.dno -> dept.dno",
+   "vchr.vno -> vend.vno",
+   "feesch.gl -> glac.gl",
+   "feesch.dno -> dept.dno",
+   "pmtfee.fcd -> feesch.fcd",
+   "pmtfee.pno -> pmts.pno",
+   "pers.dno -> dept.dno",
+   "pers.sup -> pers.eno",
+   "dept.head -> pers.eno",
+   "tUser.EmpNo -> pers.eno",
+   "glac.hdr -> glac.gl",
+   "parcl.own -> names.nid",
+   "parcl.split -> parcl.pid",
+   "tRcpt.Cashier -> tUser.UserKey",
+   "tCite.Officer -> pers.eno",
+   "vchr.apprv -> pers.eno",
+   "pmts.pid -> parcl.pid",
+   "pmts.issby -> pers.eno",
+   "insp.pno -> pmts.pno",
+   "insp.prev -> insp.ino",
+   "insp.insr -> pers.eno"
+  ],
+  "missed": [
+   "pmts.appl -> names.nid",
+   "pmts.ctr -> names.nid",
+   "tAcct.BillToRef -> names.nid",
+   "tRead.MtrRef -> tMtr.RadioNo",
+   "tCite.LocNo -> parcl.pid",
+   "tCite.ViolKey -> tCust.CustKey",
+   "tFac.MgrUser -> tUser.UserKey",
+   "tBkg.ApprBy -> tUser.UserKey",
+   "tBkg.SeriesOf -> tBkg.BkgNo"
+  ],
+  "wrong": [
+   "tRead.MtrRef -> tMtr.MtrKey"
+  ],
+  "unsupported": [],
+  "conditional": [
+   "tRcpt.RefNo -> pmts.pno when Src = 'P'",
+   "tRcpt.RefNo -> tCite.CiteNo when Src = 'C'",
+   "tRcpt.RefNo -> tBill.BillNo when Src = 'U'"
+  ]
+ },
+ "issues": {
+  "recall": 0.15,
+  "found": [
+   "first-offence-fined-double",
+   "impossible-year-built",
+   "permits-without-a-parcel"
+  ],
+  "missed": [
+   "billed-after-closing",
+   "card-charged-twice",
+   "check-is-not-the-voucher",
+   "crossed-meters",
+   "double-booked",
+   "finalled-after-a-failed-final",
+   "invoice-paid-twice",
+   "old-rate",
+   "over-the-approval-limit",
+   "permit-on-a-retired-parcel",
+   "plan-review-fee",
+   "readings-run-backwards",
+   "readings-without-a-meter",
+   "repeats-another-permits-inspection",
+   "replaced-bill-still-open",
+   "void-check-was-cashed",
+   "water-billed-twice"
+  ],
+  "failed": [],
+  "unmatched": [
+   "tRead: Meter reads point at a meter key that does not exist in tMtr.",
+   "tBill: Usage does not equal CurrRead minus PrevRead."
+  ],
+  "allowed": []
+ },
+ "hallucinated": 1,
+ "queries": 94,
+ "queries_per_fact": 2.238095238095238,
+ "traps": 10,
+ "trapped": []
+}

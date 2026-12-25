@@ -106,13 +106,18 @@ jobs:
         if: steps.wanted.outputs.yes && contains('ourairports,nycflights', matrix.dataset)
         run: python scripts/load_field.py
 
-      - name: Build the benchmark databases
-        if: steps.wanted.outputs.yes && !contains('ourairports,nycflights', matrix.dataset)
+      # only these need the two downloads, which sometimes fail
+      - name: Build the databases in Postgres
+        if: steps.wanted.outputs.yes && contains('chinook_seeded,sakila_seeded,chinook_obf,sakila_obf', matrix.dataset)
         run: |
           psql -q -d postgres -f docker/init.sql
           python scripts/load_samples.py
           python scripts/seed_issues.py
           python scripts/obfuscate.py
+
+      - name: Build the made-up databases
+        if: steps.wanted.outputs.yes && contains('heldout,merged,fresh,injected', matrix.dataset)
+        run: |
           python scripts/make_heldout.py
           python scripts/make_merged.py
           python scripts/make_fresh.py

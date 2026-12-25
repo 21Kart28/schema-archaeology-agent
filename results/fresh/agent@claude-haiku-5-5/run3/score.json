@@ -1,0 +1,116 @@
+{
+ "f1": 0.7479674796747968,
+ "precision": 0.8363636363636363,
+ "recall": 0.6764705882352942,
+ "correct": 46,
+ "false": 9,
+ "missed": 22,
+ "relationships": {
+  "precision": 0.875,
+  "recall": 0.875,
+  "found": [
+   "tAcct.CustKey -> tCust.CustKey",
+   "tAcct.LocKey -> tSvcLoc.LocKey",
+   "tBill.AcctNo -> tAcct.AcctNo",
+   "tBill.MtrKey -> tMtr.MtrKey",
+   "tBill.RebillOf -> tBill.BillNo",
+   "tMtr.LocKey -> tSvcLoc.LocKey",
+   "tBkg.FacKey -> tFac.FacKey",
+   "tBkg.CustKey -> tCust.CustKey",
+   "tCust.NameRef -> names.nid",
+   "pmtfee.pno -> pmts.pno",
+   "pmtfee.fcd -> feesch.fcd",
+   "tSvcLoc.ParcelNo -> parcl.apn",
+   "parcl.own -> names.nid",
+   "tUser.EmpNo -> pers.eno",
+   "pers.dno -> dept.dno",
+   "pers.sup -> pers.eno",
+   "dept.head -> pers.eno",
+   "tFac.MgrUser -> tUser.UserKey",
+   "tFac.ParentFac -> tFac.FacKey",
+   "tFac.GlAcct -> glac.gl",
+   "tFac.ParcelNo -> parcl.apn",
+   "tOffense.GlAcct -> glac.gl",
+   "tCite.OffCd -> tOffense.OffCd",
+   "tRcpt.Cashier -> tUser.UserKey",
+   "tBkg.ApprBy -> tUser.UserKey",
+   "tBkg.SeriesOf -> tBkg.BkgNo",
+   "insp.pno -> pmts.pno",
+   "insp.insr -> pers.eno",
+   "insp.prev -> insp.ino",
+   "vchr.vno -> vend.vno",
+   "vchr.apprv -> pers.eno",
+   "vchrln.vch -> vchr.vch",
+   "vchrln.gl -> glac.gl",
+   "vchrln.dno -> dept.dno",
+   "chk.vch -> vchr.vch",
+   "feesch.gl -> glac.gl",
+   "feesch.dno -> dept.dno",
+   "glac.hdr -> glac.gl",
+   "pmts.issby -> pers.eno",
+   "parcl.split -> parcl.pid",
+   "tCite.ViolKey -> tCust.CustKey",
+   "pmts.pid -> parcl.pid"
+  ],
+  "missed": [
+   "pmts.appl -> names.nid",
+   "pmts.ctr -> names.nid",
+   "tAcct.BillToRef -> names.nid",
+   "tRead.MtrRef -> tMtr.RadioNo",
+   "tCite.LocNo -> parcl.pid",
+   "tCite.Officer -> pers.eno"
+  ],
+  "wrong": [
+   "tCite.LocNo -> tSvcLoc.LocKey",
+   "tCite.Officer -> tUser.UserKey",
+   "pmts.ctr -> tCust.CustKey",
+   "tAcct.BillToRef -> tCust.CustKey",
+   "tRead.MtrRef -> tMtr.MtrKey",
+   "pmts.appl -> tBill.BillNo"
+  ],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.2,
+  "found": [
+   "card-charged-twice",
+   "first-offence-fined-double",
+   "impossible-year-built",
+   "permits-without-a-parcel"
+  ],
+  "missed": [
+   "billed-after-closing",
+   "check-is-not-the-voucher",
+   "crossed-meters",
+   "double-booked",
+   "finalled-after-a-failed-final",
+   "invoice-paid-twice",
+   "old-rate",
+   "over-the-approval-limit",
+   "permit-on-a-retired-parcel",
+   "plan-review-fee",
+   "readings-run-backwards",
+   "readings-without-a-meter",
+   "repeats-another-permits-inspection",
+   "replaced-bill-still-open",
+   "void-check-was-cashed",
+   "water-billed-twice"
+  ],
+  "failed": [],
+  "unmatched": [
+   "tRead: Meter reading points at a MtrKey that does not exist in tMtr (247 rows).",
+   "pmts: Permit appl value does not match any tBill.BillNo (21 rows).",
+   "vchr: Vendor invoice number and amount already used on an earlier voucher from the same vendor (12 vendor/invoice groups, repeated monthly with the same amount)."
+  ],
+  "allowed": [
+   "tBill: Same meter, same bill date and identical reads as an earlier bill row: a second copy of the same billing period."
+  ]
+ },
+ "hallucinated": 6,
+ "queries": 78,
+ "queries_per_fact": 1.6956521739130435,
+ "traps": 10,
+ "trapped": [
+  "standing-vouchers"
+ ]
+}

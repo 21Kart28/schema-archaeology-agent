@@ -1,0 +1,112 @@
+{
+ "f1": 0.864,
+ "precision": 0.9473684210526315,
+ "recall": 0.7941176470588235,
+ "correct": 54,
+ "false": 3,
+ "missed": 14,
+ "relationships": {
+  "precision": 0.9574468085106383,
+  "recall": 0.9375,
+  "found": [
+   "tAcct.CustKey -> tCust.CustKey",
+   "tAcct.LocKey -> tSvcLoc.LocKey",
+   "tBill.AcctNo -> tAcct.AcctNo",
+   "tBill.MtrKey -> tMtr.MtrKey",
+   "tBill.RebillOf -> tBill.BillNo",
+   "tMtr.LocKey -> tSvcLoc.LocKey",
+   "tSvcLoc.ParcelNo -> parcl.apn",
+   "tFac.ParcelNo -> parcl.apn",
+   "tFac.ParentFac -> tFac.FacKey",
+   "tFac.GlAcct -> glac.gl",
+   "tBkg.FacKey -> tFac.FacKey",
+   "tBkg.CustKey -> tCust.CustKey",
+   "tBkg.SeriesOf -> tBkg.BkgNo",
+   "tCite.OffCd -> tOffense.OffCd",
+   "tCite.Officer -> pers.eno",
+   "tOffense.GlAcct -> glac.gl",
+   "tCite.LocNo -> parcl.pid",
+   "tCite.ViolKey -> tCust.CustKey",
+   "tCust.NameRef -> names.nid",
+   "pers.dno -> dept.dno",
+   "pers.sup -> pers.eno",
+   "dept.head -> pers.eno",
+   "tUser.EmpNo -> pers.eno",
+   "parcl.own -> names.nid",
+   "parcl.split -> parcl.pid",
+   "glac.hdr -> glac.gl",
+   "feesch.gl -> glac.gl",
+   "feesch.dno -> dept.dno",
+   "pmts.pid -> parcl.pid",
+   "pmts.issby -> pers.eno",
+   "pmtfee.pno -> pmts.pno",
+   "pmtfee.fcd -> feesch.fcd",
+   "insp.pno -> pmts.pno",
+   "insp.insr -> pers.eno",
+   "insp.prev -> insp.ino",
+   "chk.vch -> vchr.vch",
+   "vchr.vno -> vend.vno",
+   "vchr.apprv -> pers.eno",
+   "vchrln.vch -> vchr.vch",
+   "vchrln.gl -> glac.gl",
+   "vchrln.dno -> dept.dno",
+   "tRcpt.Cashier -> tUser.UserKey",
+   "pmts.ctr -> names.nid",
+   "tBkg.ApprBy -> tUser.UserKey",
+   "tFac.MgrUser -> tUser.UserKey"
+  ],
+  "missed": [
+   "pmts.appl -> names.nid",
+   "tAcct.BillToRef -> names.nid",
+   "tRead.MtrRef -> tMtr.RadioNo"
+  ],
+  "wrong": [
+   "tAcct.BillToRef -> tCust.CustKey",
+   "tRead.MtrRef -> tMtr.MtrKey"
+  ],
+  "unsupported": [],
+  "conditional": [
+   "tRcpt.RefNo -> tBill.BillNo when Src = 'U'",
+   "tRcpt.RefNo -> pmts.pno when Src = 'P'",
+   "tRcpt.RefNo -> tCite.CiteNo when Src = 'C'",
+   "tRcpt.RefNo -> tBkg.BkgNo when Src = 'R'"
+  ]
+ },
+ "issues": {
+  "recall": 0.45,
+  "found": [
+   "check-is-not-the-voucher",
+   "double-booked",
+   "finalled-after-a-failed-final",
+   "first-offence-fined-double",
+   "old-rate",
+   "over-the-approval-limit",
+   "permit-on-a-retired-parcel",
+   "permits-without-a-parcel",
+   "repeats-another-permits-inspection"
+  ],
+  "missed": [
+   "billed-after-closing",
+   "card-charged-twice",
+   "crossed-meters",
+   "impossible-year-built",
+   "invoice-paid-twice",
+   "plan-review-fee",
+   "readings-run-backwards",
+   "readings-without-a-meter",
+   "replaced-bill-still-open",
+   "void-check-was-cashed",
+   "water-billed-twice"
+  ],
+  "failed": [],
+  "unmatched": [
+   "tRead: Meter reading refers to a meter (MtrRef) that is not in tMtr."
+  ],
+  "allowed": []
+ },
+ "hallucinated": 2,
+ "queries": 101,
+ "queries_per_fact": 1.8703703703703705,
+ "traps": 10,
+ "trapped": []
+}

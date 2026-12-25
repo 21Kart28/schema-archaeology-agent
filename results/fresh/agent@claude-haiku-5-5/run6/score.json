@@ -1,0 +1,111 @@
+{
+ "f1": 0.6666666666666665,
+ "precision": 0.8604651162790697,
+ "recall": 0.5441176470588235,
+ "correct": 37,
+ "false": 6,
+ "missed": 31,
+ "relationships": {
+  "precision": 0.8974358974358975,
+  "recall": 0.7291666666666666,
+  "found": [
+   "dept.head -> pers.eno",
+   "pers.dno -> dept.dno",
+   "pers.sup -> pers.eno",
+   "tUser.EmpNo -> pers.eno",
+   "pmts.issby -> pers.eno",
+   "tAcct.CustKey -> tCust.CustKey",
+   "tAcct.LocKey -> tSvcLoc.LocKey",
+   "tBill.AcctNo -> tAcct.AcctNo",
+   "tBill.MtrKey -> tMtr.MtrKey",
+   "tBill.RebillOf -> tBill.BillNo",
+   "tCust.NameRef -> names.nid",
+   "tBkg.FacKey -> tFac.FacKey",
+   "tBkg.CustKey -> tCust.CustKey",
+   "tBkg.ApprBy -> tUser.UserKey",
+   "tFac.ParentFac -> tFac.FacKey",
+   "tFac.MgrUser -> tUser.UserKey",
+   "tFac.GlAcct -> glac.gl",
+   "tMtr.LocKey -> tSvcLoc.LocKey",
+   "tCite.OffCd -> tOffense.OffCd",
+   "tOffense.GlAcct -> glac.gl",
+   "tRcpt.Cashier -> tUser.UserKey",
+   "tSvcLoc.ParcelNo -> parcl.apn",
+   "parcl.own -> names.nid",
+   "parcl.split -> parcl.pid",
+   "pmts.pid -> parcl.pid",
+   "pmtfee.pno -> pmts.pno",
+   "pmtfee.fcd -> feesch.fcd",
+   "feesch.gl -> glac.gl",
+   "feesch.dno -> dept.dno",
+   "glac.hdr -> glac.gl",
+   "vchr.vno -> vend.vno",
+   "vchrln.vch -> vchr.vch",
+   "vchrln.gl -> glac.gl",
+   "vchrln.dno -> dept.dno",
+   "insp.pno -> pmts.pno"
+  ],
+  "missed": [
+   "pmts.appl -> names.nid",
+   "pmts.ctr -> names.nid",
+   "insp.insr -> pers.eno",
+   "insp.prev -> insp.ino",
+   "vchr.apprv -> pers.eno",
+   "chk.vch -> vchr.vch",
+   "tAcct.BillToRef -> names.nid",
+   "tRead.MtrRef -> tMtr.RadioNo",
+   "tCite.LocNo -> parcl.pid",
+   "tCite.ViolKey -> tCust.CustKey",
+   "tCite.Officer -> pers.eno",
+   "tFac.ParcelNo -> parcl.apn",
+   "tBkg.SeriesOf -> tBkg.BkgNo"
+  ],
+  "wrong": [
+   "tRead.MtrRef -> tMtr.MtrKey",
+   "tCite.Officer -> tUser.UserKey",
+   "tCite.LocNo -> tSvcLoc.LocKey",
+   "tAcct.BillToRef -> tCust.CustKey"
+  ],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.1,
+  "found": [
+   "first-offence-fined-double",
+   "permits-without-a-parcel"
+  ],
+  "missed": [
+   "billed-after-closing",
+   "card-charged-twice",
+   "check-is-not-the-voucher",
+   "crossed-meters",
+   "double-booked",
+   "finalled-after-a-failed-final",
+   "impossible-year-built",
+   "invoice-paid-twice",
+   "old-rate",
+   "over-the-approval-limit",
+   "permit-on-a-retired-parcel",
+   "plan-review-fee",
+   "readings-run-backwards",
+   "readings-without-a-meter",
+   "repeats-another-permits-inspection",
+   "replaced-bill-still-open",
+   "void-check-was-cashed",
+   "water-billed-twice"
+  ],
+  "failed": [],
+  "unmatched": [
+   "tRead: Meter reading points at an MtrKey that does not exist in tMtr.",
+   "parcl: Year built is 0 or an impossible value (e.g. 19) for these parcels."
+  ],
+  "allowed": []
+ },
+ "hallucinated": 4,
+ "queries": 66,
+ "queries_per_fact": 1.7837837837837838,
+ "traps": 10,
+ "trapped": [
+  "empty-land"
+ ]
+}

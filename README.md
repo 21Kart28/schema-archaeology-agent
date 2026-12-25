@@ -2,7 +2,7 @@
 
 **Point it at a database nobody documented. It works out how the tables connect and which rows are broken, and gives you the query behind every claim.**
 
-[All results](results/RESULTS.md) · [How the benchmark works](docs/benchmark.md) · [Limits](#limits)
+[All results](results/RESULTS.md) · [How the benchmark works](docs/benchmark.md) · [Three tested changes](docs/exam-plan.md) · [Limits](#limits)
 
 **On 44 tables it had never seen, the agent found all 69 relationships and 29 of the 30 planted problems, in three runs out of three with Opus 5.6.** It made one false claim per run on average. Without tools, in one call, the same model finds about 5 of the problems and makes 7 false claims.
 
@@ -16,6 +16,8 @@
 | Data profiler, no LLM | 0.56 | 46 | 7 | 37 | - |
 
 The database was made for this repo and exists nowhere else, so no model can remember it. It was made with Claude's help, and every model tested is a Claude model ([limits](#limits)). Each LLM row is the mean of 3 runs, 5 for Haiku ([ranges](#what-the-results-say)). The score is Verified F1: how much of the truth a system found, marked down for what it made up. 1.00 is everything found and nothing invented.
+
+On a second made-up database (28 tables) that it had never seen, the agent with Sonnet 5.6 found 203 of 204 relationships and problems over three runs and made no false claim (F1 0.993 to 1.000).
 
 ![One moment of a recorded run, on the replay site: a summary of the agent's reasoning, the query behind its claim, the verifier's answer, and the map of 44 tables it has worked out so far](docs/replay.png)
 
@@ -39,7 +41,7 @@ pip install -e ".[agent]"
 schema-archaeology data/heldout.sqlite explore -o run --max-usd 2
 ```
 
-`report.md` has a relationship diagram, a data dictionary, and every problem found with the SQL that shows it. On Windows, use `py -m venv .venv` and `.venv\Scripts\activate`.
+`report.md` has a relationship diagram, a data dictionary, and every problem found with the SQL that shows it ([one from a real run](docs/sample-report.md)). On Windows, use `py -m venv .venv` and `.venv\Scripts\activate`.
 
 ## How it works
 
@@ -84,7 +86,7 @@ Mean of 3 to 5 runs per model and database, with the lowest and highest where th
 - **The agent wins on the broken rows, not on the relationships.** One call that sees every column and five rows of each table already finds 65 of the 69 relationships in the merged database, but only 5 or 6 of the 30 problems. A bad row that isn't among the five can't be seen without a query.
 - **The held-out database is too easy for the bigger models.** Opus 5.6 and Sonnet 5.6 score 1.00 on it in every run, which is why the merged one exists. They nearly solve that too, and their ranges overlap, so nothing here says which of the two is better.
 - **Tools don't make up for a small model on the hard database.** Haiku 5.5 with tools gets 0.75 there, no better than the bigger models in one call (0.80). On the held-out one it beats Opus 5.6 in one call, 0.91 against 0.75, for a cent a run.
-- **The verifier hardly matters to the agent.** It turned down 32 of 2,094 claims, and without it Haiku 5.5 scores about the same on all six databases. It helps where nobody looked first: one call with Haiku has 3 claims a run turned down on the held-out database, all of them queries that return nothing.
+- **The verifier hardly matters to the agent.** It turned down 40 of 3,540 claims, and without it Haiku 5.5 scores about the same on all six databases. It helps where nobody looked first: one call with Haiku has 3 claims a run turned down on the held-out database, all of them queries that return nothing.
 - **A head start didn't help overall.** Given the profiler's list to check (`hybrid` in the results), Haiku 5.5 scored a little higher on the two made-up databases and lower on the two renamed ones, because it copies the profiler's coincidences.
 
 [All results](results/RESULTS.md), [every miss and false claim with its cause](results/MISSES.md), and [more on these five points](docs/benchmark.md#more-on-the-results).
@@ -92,7 +94,7 @@ Mean of 3 to 5 runs per model and database, with the lowest and highest where th
 ## Why you can believe the numbers
 
 - **Memory is measured.** Shown nothing but the table names, Haiku 5.5 names all 11 relationships of Chinook and 21 of Sakila's 22, two famous sample databases. Replacing every name (`t_01.c_004`) takes that to 0, **but it isn't enough**: once a model sees the rows, it says that this is Chinook or Sakila, in 53 of 54 runs of the agent and the one-call baseline. So read the two "names removed" columns as an open-book exam.
-- **The held-out and merged databases are the closed-book one.** They were made up for this repo, and no run recognized them as something it knew. No prompt was tuned on either. One of the profiler's checks was added knowing that it would find a held-out problem.
+- **The held-out, merged and `fresh` databases are the closed-book exam.** They were made up for this repo, and no run recognized them as something it knew. No prompt was tuned on them, with two exceptions: version 2's was developed on the merged one, and the paragraph about notes came from runs on `fresh`. One of the profiler's checks was added knowing that it would find a held-out problem.
 - **The merged one has traps.** 18 things in it look broken and aren't, and the database says why (a negative invoice is a credit memo). The profiler falls for 7 of them.
 - **Same words for everyone.** The one-call baseline and the agent get the same description of what counts as a problem: four general kinds, no examples. The agent's prompt also says where to look, and the one-call prompt doesn't.
 - **No LLM judge.** A relationship has to match exactly. A problem has to return the right rows, whatever its description says ([`score.py`](schema_archaeology/score.py)). CI rebuilds the no-LLM scores on every pull request.
@@ -144,7 +146,7 @@ Both rows changed in that month: an airport was marked closed and still says it 
 
 ## Run the benchmark
 
-The made-up databases need nothing but Python (`make_heldout.py`, `make_merged.py`). The others need Postgres:
+The made-up databases need nothing but Python (`make_heldout.py`, `make_merged.py`, `make_fresh.py`). The others need Postgres:
 
 ```
 pip install -e ".[dev]"
@@ -155,6 +157,7 @@ python scripts/seed_issues.py      # plants the problems
 python scripts/obfuscate.py        # the copies without names
 python scripts/make_heldout.py
 python scripts/make_merged.py
+python scripts/make_fresh.py
 pytest
 python -m schema_archaeology.evaluate                                            # no LLM, free
 python -m schema_archaeology.evaluate --systems agent,single_shot --max-usd 10   # LLM runs
@@ -162,17 +165,40 @@ python -m schema_archaeology.evaluate --systems agent,single_shot --max-usd 10  
 
 Runs land in [`results/`](results/) with every step the model took, and the table under [What the results say](#what-the-results-say) is written from those files. `--max-usd` is checked between model calls, so it can be passed by the price of one. If you have an older Postgres volume, run `docker compose down -v` first. The replay site is in [`demo/`](demo/): `npm install && npm run dev`.
 
+## Two attempts to make it better
+
+One failed and one worked. Both were tested by [plans written before the first run](docs/exam-plan.md), on `fresh`, the second made-up database.
+
+### New tools: not better
+
+The two best agents made 15 false claims in their six runs on the merged database. Nine were references that hold only for some rows (`ITMMOV.MREF` is an order number only when `MTYP = 'S'`), and five were mistakes that Sonnet 5.6 noticed itself and had no way to remove. So [version 2 of the tools](schema_archaeology/tools_v2.py) can take a claim back, give it a condition and see rival keys: when a relationship passes, the verifier names the other keys that the same values fit.
+
+Against version 1 **it was not better**. Sonnet had nothing left to improve, and Haiku's F1 of 0.78 against 0.72 is no measurable difference (5 runs each, p = 0.09). The test often misses a small gain.
+
+One number did stand out: Haiku made half as many false claims with version 2, 3.6 a run against 7.8, and p was 0.008. But that wasn't one of the two tests fixed in advance, so it got [a test of its own](docs/exam-plan.md#a-second-test-planned-after-the-first-result) with 10 new runs of each version. **It didn't come back:** 5.2 against 6.4, p = 0.29. The first number was luck.
+
+### One more paragraph in the prompt: better
+
+`fresh` has a table of notes with the rules of the place. In the tests above only 7 of 30 Haiku runs read it, and those found 7 to 11 of the 20 problems. The others found 0 to 4. So [`agent_notes`](schema_archaeology/agent.py) is told to read tables of notes and codes first. Nothing else changed.
+
+| Haiku 5.5 on `fresh`, 10 runs each | Problems, of 20 | F1 | False claims | $ per run |
+|---|---|---|---|---|
+| Agent | 2.6 (1 to 11) | 0.72 | 7.3 | 0.025 |
+| Agent, told to read the notes first | **13.1** (11 to 16) | **0.86** | 5.8 | 0.047 |
+
+Both differences are real by the plan (p = 0.00003 for each). It's one database, and the idea came from it, so this isn't an exam on something unseen. Sonnet 5.6 reads the notes without being told.
+
+Version 1 stays the default, because every other number here is about it. `explore --notes` and `explore --v2` run the changed ones.
+
 ## What I'd change next
 
-The two best agents made 15 false claims in their six runs on the merged database. The first two changes would deal with 14 of them.
-
-1. **A way to take a claim back.** Sonnet 5.6 noticed five of its wrong relationships and recorded the right ones, but the wrong ones stay in the report, because no tool removes them.
-2. **A condition on a relationship.** `ITMMOV.MREF` is an order number only when `MTYP = 'S'`. The agent wrote that in its note, but the claim has no field for it, so it counts as false. Nine of the 15 are like this.
-3. **A verifier that compares rival parents.** Today it only checks that the values exist in the table they're said to point at. When every id starts at 1, they exist in many: on the merged database it accepts 2,222 of 8,058 possible pairs, and 66 are real. It should name the other tables that fit as well, and ask for a query that tells them apart.
+1. **Test "notes first" on a database it didn't come from**, and on one without any notes, where it can only cost something.
+2. **Check problems harder.** For a problem the verifier only makes sure that the rows exist. It could ask for the rule that they break, and for a count of the rows that follow it.
+3. **A messy database from real life, with a person's answer key.** Every answer key here was made with help from Claude, and the two public databases only document their references.
 
 ## Limits
 
-- The verifier can't tell a coincidence from a relationship. On your database there is no answer key, so read the claims.
+- The verifier can't tell a coincidence from a relationship. On your database there is no answer key, so read the claims. Version 2 names rival keys, but only those whose values have the same type, and it stops looking after about 3 seconds a claim.
 - The planted problems are few, and most are of a textbook kind. Few runs are behind each number, so small differences mean nothing.
 - The databases and answer keys were made with help from Claude, and every model tested is a Claude model. They may agree on what counts as a problem. The models can also tell that it's a test: in all three runs on the merged database Opus writes that it suspects planted errors, and once it used the usual size of the planted groups as an argument.
 - The answer keys have arguable entries: the two stores above, playlists that may be empty on purpose. They stay in, because taking them out after seeing the results would only raise the agent's scores.

@@ -45,9 +45,11 @@ It is hard for the same kinds of reasons as `merged`, with none of its stories. 
 | `profiler` | 0 | The data only, never a name. Tests every column against every key, plus generic checks. [`profiler.py`](../schema_archaeology/profiler.py) |
 | `names_only` | 1 | The table names and nothing else. Whatever it gets right is memory. |
 | `single_shot` | 1 | Every table's columns and five rows. No queries. |
-| `agent` | up to 60 | The tools. |
-| `agent_unverified` | up to 60 | The same tools, but every claim is recorded without the check. The difference to `agent` is what the verifier is worth. |
-| `hybrid` | up to 60 | The tools, starting from the profiler's candidates. |
+| `agent` | up to 60, up to 100 on `merged` and `fresh` | The tools. |
+| `agent_unverified` | the same | The same tools, but every claim is recorded without the check. The difference to `agent` is what the verifier is worth. |
+| `hybrid` | the same | The tools, starting from the profiler's candidates. |
+| `agent_v2` | up to 100 | Version 2 of the tools: a claim can be taken back, a relationship can have a condition, and the verifier names other keys that the values fit. The prompt is the agent's plus one paragraph. [`tools_v2.py`](../schema_archaeology/tools_v2.py) |
+| `agent_notes` | up to 100 | The agent's tools, and one more paragraph in the prompt: read the database's own tables of notes and codes first. |
 
 ## Scoring
 
@@ -56,7 +58,8 @@ It is hard for the same kinds of reasons as `merged`, with none of its stories. 
 - A relationship is correct if it matches the ground truth exactly (from column, to column, direction).
 - An issue is correct if the rows its query returns overlap the planted rows by at least half (Jaccard), on the same table. The wording of the description doesn't matter, and the query can be written any way.
 - Everything else a system claims is a false claim, except a short list of true-but-not-planted findings per database (two actors who share a name, for example). Those count neither way, and the same query sent twice is one claim. That list was decided by hand and is in the ground truth files under `[[allowed]]`.
-- On `merged`, a false claim that matches one of the 18 `[[traps]]` is also counted as a trap the system fell for. Three of the traps are references that hold only for some rows. A claim that states the condition still counts as false, because the tools have no field for it.
+- On `merged`, a false claim that matches one of the 18 `[[traps]]` is also counted as a trap the system fell for. Three of the traps are references that hold only for some rows. Version 1's tools have no field for the condition, so it counts as false even if the agent wrote it in its note.
+- Version 2 can state the condition. A claim like that counts neither way if it matches a `[[conditional]]` entry of the answer key: the same two columns, and a condition that picks mostly the same rows. It earns nothing, because version 1 can't make such a claim. Any other claim with a condition is false, unless its two columns are a relationship in the key.
 
 **Verified F1** is the headline: relationships and issues in one pool, precision punishing false claims and recall punishing misses. Every system, including the baselines, submits its claims through the same record tools and the same verifier.
 

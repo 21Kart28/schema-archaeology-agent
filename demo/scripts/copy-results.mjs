@@ -22,7 +22,12 @@ const rows = read(`${OUT}/summary.json`).map((row) => {
   const folder = `${OUT}/${row.dataset}/${label}`;
   const run_ids = runsIn(folder, "score.json");
   const scores = run_ids.map((run) => read(`${folder}/run${run}/score.json`));
-  return { ...row, run_ids, f1_runs: scores.map((s) => s.f1), false_runs: scores.map((s) => s.false) };
+  return {
+    ...row, run_ids,
+    f1_runs: scores.map((s) => s.f1),
+    false_runs: scores.map((s) => s.false),
+    problem_runs: scores.map((s) => s.issues.found.length),
+  };
 });
 writeFileSync(`${OUT}/summary.json`, JSON.stringify(rows));
 
