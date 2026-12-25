@@ -61,6 +61,25 @@ def test_explore_says_why_it_stopped(sqlite_path, tmp_path, capsys, monkeypatch)
     assert "stopped on: error" in out and "Could not resolve authentication" in out
 
 
+@pytest.mark.parametrize("flags, answer", [([], "accepted."), (["--v2"], "accepted as r1 (")])
+def test_explore_uses_version_1_unless_told_otherwise(sqlite_path, tmp_path, capsys, monkeypatch,
+                                                     flags, answer):
+    from schema_archaeology import llm
+
+    claim = {"from_column": "album.artist_id", "to_column": "artist.id"}
+    script = [[("record_relationship", claim)], [("retract_claim", {"id": "r1", "reason": "x"})],
+              [("finish", {"summary": ""})]]
+    monkeypatch.setattr(llm, "ClaudeLLM", lambda model, effort: llm.FakeLLM(script))
+    main([sqlite_path, "explore", "-o", str(tmp_path / "run"), *flags])
+    trace = (tmp_path / "run" / "trace.jsonl").read_text("utf-8")
+    assert f'"result": "{answer}' in trace
+    out = capsys.readouterr().out
+    if flags:
+        assert out.startswith("0 relationships") and "1 claims taken back" in out
+    else:
+        assert out.startswith("1 relationships") and "no such tool: retract_claim" in trace
+
+
 def test_mcp_without_the_extra_says_what_to_install(sqlite_path, monkeypatch):
     # None in sys.modules makes Python act as if the package isn't there
     monkeypatch.setitem(sys.modules, "mcp", None)
