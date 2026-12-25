@@ -76,6 +76,8 @@ QUOTED = re.compile(r"""'(?:[^']|'')*'|"(?:[^"]|"")*\"""")
 NOT_A_CONDITION = [
     (r";|--|/\*|\$\w*\$", "it can't hold a semicolon, a comment or a $$ quote"),
     (r"['\"]", "a quote isn't closed"),
+    # postgres: these run a query that they get as text
+    (r"\w+_to_xml", "it can't call a function that runs a query"),
     # SQLite reads x IN orders as a subquery too
     (r"\b(select|values|table)\b|\bin\b\s*[^\s(]",
      "it can only use the columns of its own row, not a subquery"),
@@ -89,6 +91,8 @@ def check_condition(db, table, when):
     close them, or hide what follows. The database is safe anyway, the connection
     is read-only. This is about counting the rows the report says were counted.
     """
+    if "\\" in when:  # in postgres E'\\'' is a quote, and QUOTED doesn't know that
+        raise QueryError("the condition doesn't work: it can't hold a backslash")
     bare = QUOTED.sub("0", when)  # quoted text can hold anything
     for pattern, problem in NOT_A_CONDITION:
         if re.search(pattern, bare, re.IGNORECASE):
@@ -120,6 +124,13 @@ def check_condition(db, table, when):
         raise QueryError("the condition doesn't work: it isn't true or false")
 
 
+def uses(when, column):
+    """Is the column named in the condition, with or without quotes?"""
+    quoted = [clean(q) for q in QUOTED.findall(when) if q[0] == '"']
+    bare = QUOTED.sub("0", when).lower()
+    return clean(column) in quoted or re.search(rf"\b{re.escape(clean(column))}\b", bare)
+
+
 def check_relationship(db, from_, to, when=""):
     """Does every value in the child column exist in the parent column?
 
@@ -149,6 +160,10 @@ def check_relationship(db, from_, to, when=""):
             check_condition(db, child, when)
         except QueryError as e:
             return Verdict(False, str(e))
+        if uses(when, child_col):
+            # MREF -> CUSMAS.CUS holds when MREF <= 60, whatever MREF means
+            return Verdict(False, f"the condition can't be about {child}.{child_col} itself. "
+                                  "Say in which rows it has this meaning with another column")
         chosen_rows = f"WITH chosen_rows AS (SELECT * FROM {c} WHERE ({when}))"
         c = "chosen_rows"
     # Orphans are the child rows a left join finds no parent for. NOT IN would be
