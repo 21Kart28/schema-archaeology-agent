@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from schema_archaeology.db import connect
+from schema_archaeology.db import QueryError, connect
 from schema_archaeology.profiler import profile
 from schema_archaeology.profiler_issues import has_shape, shape
 
@@ -108,3 +108,18 @@ def test_an_unusual_key_is_used_when_the_declared_one_does_not_fit(tmp_path):
     assert [(r["from"], r["to"]) for r in profile(db)["relationships"]] == [
         ("port.country", "country.code")]
     db.close()
+
+
+def test_a_query_that_is_too_slow_costs_one_finding(heldout, monkeypatch, capsys):
+    before = profile(heldout)["issues"]
+    slow = next(i for i in before if i["kind"] == "bad_value")
+    run_select = heldout.run_select
+
+    def slower(query, *args, **kwargs):
+        if query == slow["evidence_query"]:
+            raise QueryError("query took longer than 5s")
+        return run_select(query, *args, **kwargs)
+
+    monkeypatch.setattr(heldout, "run_select", slower)
+    assert profile(heldout)["issues"] == [i for i in before if i != slow]
+    assert f"left out: {slow['table']}: {slow['description']}" in capsys.readouterr().err

@@ -16,6 +16,8 @@ What it can't do is anything that needs meaning: that a playlist should have
 tracks in it, or that a customer's payment belongs on that customer's rental.
 """
 
+import sys
+
 from .db import QueryError, quote
 from .profiler_issues import find_issues
 from .tools import Toolbox
@@ -138,7 +140,12 @@ def profile(db):
         for kind, text, query in find_issues(db, info, cols, relationships, by_table):
             # A duplicated row repeats in every column, and one wrong total can
             # break two rules. Report those rows once.
-            rows = frozenset(db.run_select(query, limit=ALL_ROWS, cap=ALL_ROWS)["rows"])
+            try:
+                rows = frozenset(db.run_select(query, limit=ALL_ROWS, cap=ALL_ROWS)["rows"])
+            except QueryError as e:
+                # too slow on a big table. That costs this finding, not all the others
+                print(f"left out: {info['name']}: {text} ({e})", file=sys.stderr)
+                continue
             if kind in ("duplicate", "mismatch") and rows in seen:
                 continue
             seen.add(rows)
