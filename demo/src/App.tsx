@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { REPO, aboutDatabase, aboutSystem, modelName, sortDatabases } from "./about.ts";
+import { REPO, aboutDatabase, aboutSystem, inDevelopment, modelName, sortDatabases } from "./about.ts";
 import CostChart from "./CostChart.tsx";
 import { type RunFiles, type Summary, fullName, label, loadRun, loadSummary, sortRows, tableOf, verdicts } from "./data.ts";
 import { count, dollars, f1, percent, plural, seconds } from "./format.ts";
@@ -12,6 +12,7 @@ import Replay from "./Replay.tsx";
 import RunReport from "./RunReport.tsx";
 import Scoreboard from "./Scoreboard.tsx";
 import TableMap from "./TableMap.tsx";
+import Versions from "./Versions.tsx";
 
 const show = (id: string) => document.getElementById(id)?.scrollIntoView();
 
@@ -103,8 +104,8 @@ function Bars({ top }: { top: Headline }) {
 
 /** Agent, Opus 5.6 -> the agent on Opus 5.6 */
 const star = (r: Summary) => {
-  const title = aboutSystem(r.system, r.model !== null).title.toLowerCase();
-  return `the ${title}${r.model ? ` on ${modelName(r.model)}` : ""}`;
+  const about = aboutSystem(r.system, r.model !== null);
+  return `${about.inText ?? `the ${about.title.toLowerCase()}`}${r.model ? ` on ${modelName(r.model)}` : ""}`;
 };
 
 /** The map of the headline run, its lines drawn once in the order they were claimed. */
@@ -214,6 +215,7 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
           <summary>Everything planted in this database, and who found it</summary>
           <LazyItems systems={mine} />
         </details>
+        <Versions rows={rows} />
       </section>
 
       <Field />
@@ -230,7 +232,7 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
           </label>
           <label>System
             <select value={label(row)} onChange={(e) => open(mine.find((r) => label(r) === e.target.value)!)}>
-              {mine.map((r) => <option key={label(r)} value={label(r)}>{fullName(r)}</option>)}
+              {mine.map((r) => <option key={label(r)} value={label(r)}>{fullName(r)}{inDevelopment(r) && " (development run)"}</option>)}
             </select>
           </label>
           {row.runs > 1 && (
@@ -241,7 +243,7 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
             </label>
           )}
         </div>
-        <p className="intro">{aboutSystem(row.system, row.model !== null).text} {files && <Tally files={files} oneCall={aboutSystem(row.system, row.model !== null).kind === "one call"} />}</p>
+        <p className="intro">{aboutSystem(row.system, row.model !== null).text} {inDevelopment(row) && DEVELOPMENT} {files && <Tally files={files} oneCall={aboutSystem(row.system, row.model !== null).kind === "one call"} />}</p>
         {failed && <p>This run's files didn't load. Pick another run, or reload the page.</p>}
         {!files && !failed && <div className="waiting">Loading this run</div>}
         {files && judge && (
@@ -259,6 +261,8 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
     </main>
   );
 }
+
+const DEVELOPMENT = "This version was improved on this database, so this is a development run: it shows what the version does, not how good it is.";
 
 function Tally({ files, oneCall }: { files: RunFiles; oneCall: boolean }) {
   const { score, report } = files;
@@ -303,7 +307,7 @@ function Facts({ rows }: { rows: Summary[] }) {
         <tbody>
           {rows.map((r) => (
             <tr key={label(r)}>
-              <th scope="row">{aboutSystem(r.system, r.model !== null).title}{r.model && <span className="raw">{modelName(r.model)}, {plural(r.runs, "run")}</span>}</th>
+              <th scope="row">{aboutSystem(r.system, r.model !== null).title}{r.model && <span className="raw">{modelName(r.model)}, {plural(r.runs, inDevelopment(r) ? "development run" : "run")}</span>}</th>
               <td>{f1(r.f1)}</td><td>{percent(r.relationship_recall)}</td><td>{percent(r.issue_recall)}</td>
               <td>{count(r.false_claims)}</td>{traps && <td>{count(r.trapped ?? 0)}</td>}<td>{count(r.rejected)}</td>
               <td>{r.model ? count(r.steps) : "none"}</td><td>{dollars(r.usd)}</td>

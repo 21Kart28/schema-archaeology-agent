@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { aboutSystem, modelName } from "./about.ts";
+import { aboutSystem, inDevelopment, modelName } from "./about.ts";
 import { type Summary, fullName, label } from "./data.ts";
 import { dollars, f1 } from "./format.ts";
 import { useWidth } from "./useWidth.ts";
@@ -21,6 +21,7 @@ const family = (model: string | null) => (model ? model.match(/opus|sonnet|haiku
 /** One shape per system, drawn around 0,0. */
 const SHAPES: Record<string, string> = {
   agent: "M-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0",
+  agent_v2: "M0,7 L6.8,-5.5 L-6.8,-5.5 z",
   hybrid: "M0,-7.5 L7.5,0 L0,7.5 L-7.5,0 z",
   agent_unverified: "M-6,-6 L6,6 M6,-6 L-6,6",
   single_shot: "M-5.5,-5.5 h11 v11 h-11 z",
@@ -126,7 +127,7 @@ export default function CostChart(props: {
         {shown && (
           <div className="tip-box" style={tipPlace(x(shown.usd), y(shown.f1), width)}>
             <strong>{f1(shown.f1)}</strong> {dollars(shown.usd)} per run<br />
-            {fullName(shown)}
+            {fullName(shown)}{inDevelopment(shown) && " (development run)"}
             {shown.runs > 1 && <><br />{shown.runs} runs, {f1(shown.f1_min)} to {f1(shown.f1_max)}</>}
           </div>
         )}

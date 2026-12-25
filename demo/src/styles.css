@@ -118,6 +118,7 @@ table { font-variant-numeric: tabular-nums; }
   background: color-mix(in srgb, var(--right) calc(var(--score) * 0.42), var(--sheet));
 }
 .score small { font-size: 0.75rem; font-weight: 400; }
+.score.trial { background: none; border: 1px dashed var(--muted); font-weight: 400; }
 .score:hover { outline: 2px solid var(--muted); }
 .score.on { outline: 3px solid var(--ink); }
 .score:focus-visible { outline: 3px solid var(--here); }
@@ -133,6 +134,13 @@ table { font-variant-numeric: tabular-nums; }
 .facts thead th { vertical-align: bottom; line-height: 1.2; color: var(--muted); font-size: 0.8125rem; }
 .facts thead th:first-child { text-align: left; }
 .facts tbody th { text-align: left; font-weight: 600; font-stretch: 90%; min-width: 120px; }
+.versions { margin-top: 48px; }
+.versions h3 { margin-bottom: 8px; }
+.versions .split { margin-top: 24px; }
+.versions .facts { table-layout: fixed; }
+.versions .facts th:first-child { width: 46%; font-weight: 400; }
+.versions .facts thead th:first-child { font-size: 1rem; font-weight: 650; color: var(--ink); }
+.versions .facts + p { margin-top: 10px; }
 .wide { margin-top: 24px; }
 .note { margin: 12px 0; }
 details .picker { margin-bottom: 16px; }
