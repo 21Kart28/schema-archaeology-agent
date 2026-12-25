@@ -1,0 +1,112 @@
+{
+ "f1": 0.717948717948718,
+ "precision": 0.8571428571428571,
+ "recall": 0.6176470588235294,
+ "correct": 42,
+ "false": 7,
+ "missed": 26,
+ "relationships": {
+  "precision": 0.8888888888888888,
+  "recall": 0.8333333333333334,
+  "found": [
+   "chk.vch -> vchr.vch",
+   "dept.head -> pers.eno",
+   "feesch.gl -> glac.gl",
+   "feesch.dno -> dept.dno",
+   "glac.hdr -> glac.gl",
+   "insp.insr -> pers.eno",
+   "insp.prev -> insp.ino",
+   "insp.pno -> pmts.pno",
+   "parcl.own -> names.nid",
+   "parcl.split -> parcl.pid",
+   "pers.dno -> dept.dno",
+   "pers.sup -> pers.eno",
+   "pmtfee.pno -> pmts.pno",
+   "pmtfee.fcd -> feesch.fcd",
+   "pmts.issby -> pers.eno",
+   "pmts.pid -> parcl.pid",
+   "tAcct.CustKey -> tCust.CustKey",
+   "tAcct.LocKey -> tSvcLoc.LocKey",
+   "tBill.AcctNo -> tAcct.AcctNo",
+   "tBill.MtrKey -> tMtr.MtrKey",
+   "tBill.RebillOf -> tBill.BillNo",
+   "tBkg.FacKey -> tFac.FacKey",
+   "tBkg.CustKey -> tCust.CustKey",
+   "tBkg.ApprBy -> tUser.UserKey",
+   "tBkg.SeriesOf -> tBkg.BkgNo",
+   "tCite.OffCd -> tOffense.OffCd",
+   "tCust.NameRef -> names.nid",
+   "tFac.ParentFac -> tFac.FacKey",
+   "tFac.GlAcct -> glac.gl",
+   "tFac.MgrUser -> tUser.UserKey",
+   "tFac.ParcelNo -> parcl.apn",
+   "tMtr.LocKey -> tSvcLoc.LocKey",
+   "tOffense.GlAcct -> glac.gl",
+   "tRcpt.Cashier -> tUser.UserKey",
+   "tSvcLoc.ParcelNo -> parcl.apn",
+   "tUser.EmpNo -> pers.eno",
+   "vchr.vno -> vend.vno",
+   "vchrln.vch -> vchr.vch",
+   "vchrln.gl -> glac.gl",
+   "vchrln.dno -> dept.dno"
+  ],
+  "missed": [
+   "pmts.appl -> names.nid",
+   "pmts.ctr -> names.nid",
+   "vchr.apprv -> pers.eno",
+   "tAcct.BillToRef -> names.nid",
+   "tRead.MtrRef -> tMtr.RadioNo",
+   "tCite.LocNo -> parcl.pid",
+   "tCite.ViolKey -> tCust.CustKey",
+   "tCite.Officer -> pers.eno"
+  ],
+  "wrong": [
+   "pmts.appl -> pmts.pno",
+   "tAcct.BillToRef -> tCust.CustKey",
+   "tCite.LocNo -> tSvcLoc.LocKey",
+   "tCite.Officer -> tUser.UserKey",
+   "tRead.MtrRef -> tMtr.MtrKey"
+  ],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.1,
+  "found": [
+   "impossible-year-built",
+   "permits-without-a-parcel"
+  ],
+  "missed": [
+   "billed-after-closing",
+   "card-charged-twice",
+   "check-is-not-the-voucher",
+   "crossed-meters",
+   "double-booked",
+   "finalled-after-a-failed-final",
+   "first-offence-fined-double",
+   "invoice-paid-twice",
+   "old-rate",
+   "over-the-approval-limit",
+   "permit-on-a-retired-parcel",
+   "plan-review-fee",
+   "readings-run-backwards",
+   "readings-without-a-meter",
+   "repeats-another-permits-inspection",
+   "replaced-bill-still-open",
+   "void-check-was-cashed",
+   "water-billed-twice"
+  ],
+  "failed": [],
+  "unmatched": [
+   "tRead: Meter reads whose MtrRef does not exist in tMtr (247 rows, e.g. MtrRef 113 has no meter row).",
+   "parcl: Year built is 0, a placeholder rather than a real year (166 parcels)."
+  ],
+  "allowed": []
+ },
+ "hallucinated": 5,
+ "queries": 61,
+ "queries_per_fact": 1.4523809523809523,
+ "traps": 10,
+ "trapped": [
+  "empty-land"
+ ]
+}

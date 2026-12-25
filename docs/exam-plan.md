@@ -98,7 +98,7 @@ If version 2 costs more than 1.25 times as much per run, "better" is written wit
 
 # A second test, planned after the first result
 
-Written on Dec 25, 2026, 14:03 UTC. The first exam is over and its verdict stands: version 2 is not better. It left one question open. Haiku 5.5 made 3.6 false claims a run with version 2 and 7.8 with version 1, and all five runs were below all five. That wasn't one of the two tests fixed in advance, so it could be one lucky number among many. New runs can settle it.
+Written on Dec 25, 2026, 13:58 UTC. The first exam is over and its verdict stands: version 2 is not better. It left one question open. Haiku 5.5 made 3.6 false claims a run with version 2 and 7.8 with version 1, and all five runs were below all five. That wasn't one of the two tests fixed in advance, so it could be one lucky number among many. New runs can settle it.
 
 - **What runs:** Haiku 5.5, 10 new runs of `agent` and 10 new runs of `agent_v2` on `fresh`. The same frozen code, key, database and settings as above. They run as four jobs of 5 at the same time.
 - **What counts:** only these 20 runs. The first ten are shown next to them and not mixed in.
