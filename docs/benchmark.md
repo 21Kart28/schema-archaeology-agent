@@ -56,3 +56,28 @@ A hard question is only fair if it has an answer. So for every column that fits 
 **What was changed after the first runs.** The agent's prompt used to name kinds of problems that the benchmark plants (negative lengths, totals that don't add up), and the one-call baseline's didn't. Now both get the same paragraph: four general kinds, no examples. At the same time, true findings that the first runs had made on Chinook and Sakila went on the `[[allowed]]` list. 66 runs from before that, 60 of them with the cheapest model, aren't in the results. The answer keys haven't changed since.
 
 **What is known to be unfair, and stays.** The profiler's check of text shapes also reads date columns. That was added knowing that the held-out database has mixed date formats. A few true findings still count as false: a postal code in Chinook that lost its leading zero, and four held-out audit entries about deleted records. Two store references in the renamed Sakila can't be told apart from the data, so claiming them is a guess that the key rewards. Changing the key after seeing the results would be worse than leaving it.
+
+## More on the results
+
+The numbers behind the five points in the [README](../README.md#what-the-results-say). All of them are means over the runs in [RESULTS.md](../results/RESULTS.md).
+
+**Relationships or broken rows.** On the held-out database, one call finds all 20 relationships with both bigger models, but 51% of the problems with Sonnet 5.6 and 7% with Opus 5.6. The agent finds all of them with both. On the merged one it's 65 of 69 relationships and 5 or 6 of 30 problems in one call, against 69 and 28 or 29. Part of the gap may be the prompt, because only the agent's says where to look.
+
+**What the best agents still get wrong.** In all three runs on the merged database Opus 5.6 misses the same problem: four items stored twice, with the part number typed differently. The two models made 15 false claims in their six runs, 3 by Opus and 12 by Sonnet:
+
+- 9 are references that hold only for some rows. The agent wrote the condition in its note each time, and the rows that meet it do fit.
+- 5 are wrong references that Sonnet noticed later. It recorded the right one too, but it can't remove the first.
+- 1 is a plain mistake that stayed.
+
+**The head start.** `hybrid` against `agent`, both with Haiku 5.5, 5 runs each:
+
+| Database | hybrid | agent | profiler alone |
+|---|---|---|---|
+| `heldout` | 0.95 (0.92-0.96) | 0.91 (0.89-0.92) | 0.78 |
+| `merged` | 0.77 (0.72-0.81) | 0.75 (0.70-0.79) | 0.56 |
+| `chinook_obf` | 0.83 (0.80-0.86) | 0.87 (0.74-0.92) | 0.89 |
+| `sakila_obf` | 0.58 (0.54-0.62) | 0.69 (0.11-0.90) | 0.60 |
+
+Only on `heldout` is the difference close to clear, and the profiler has a check that was added knowing that database.
+
+**What recognizing a database is worth.** Haiku 5.5 ran ten times on the renamed Sakila, five with the verifier and five without. The three runs that recognized it only at the end, or never, scored 0.11 to 0.60. The other seven scored 0.71 to 0.90.
