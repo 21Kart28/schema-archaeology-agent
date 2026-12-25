@@ -62,6 +62,17 @@ SYSTEM_UNVERIFIED = SYSTEM.replace(
     "Only recorded claims do. They are stored as you make them, and nothing checks them for "
     "you. A wrong claim is worse than a missing one, so don't record guesses.")
 
+# For the agent_v2 system: the same prompt, plus what its three new tools are for.
+LAST_RULE = "If a claim is rejected, read the reason, then fix it or drop it."
+SYSTEM_V2 = SYSTEM.replace(LAST_RULE, f"""\
+{LAST_RULE}
+
+An accepted claim can still be wrong, because the harness only checks that the \
+values fit. When it says that they fit other keys too, find out from the rows which \
+one is meant. If a claim turns out wrong, take it back with retract_claim. If a \
+column means different things in different rows, make one claim per meaning and \
+give each its condition in `when`.""")
+
 TASK = "Explore this database. Start with list_tables."
 
 
@@ -121,17 +132,18 @@ def over_budget(limits, steps, usage, usd, started):
 
 
 def run_agent(db, llm, limits=None, trace=None, hints=None, tools=TOOLS, task=TASK,
-              system=SYSTEM, one_shot=False, verify=True):
+              system=SYSTEM, one_shot=False, verify=True, toolbox=None):
     """Explore db with llm and return what it found.
 
     hints is extra text for the first message (the hybrid system passes the
     profiler's output). one_shot stops after the first response, which is how
     the single-prompt baseline runs through the same code as the agent.
-    verify=False accepts every claim unchecked.
+    verify=False accepts every claim unchecked. toolbox is for agent_v2, which
+    has its own.
     """
     limits = limits or Limits()
     trace = trace or Trace()
-    box = Toolbox(db, verify)
+    box = toolbox or Toolbox(db, verify)
     started = time.monotonic()
     usage = {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0}
     usd = 0.0

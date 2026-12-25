@@ -7,8 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from schema_archaeology.agent import run_agent
+from schema_archaeology.agent import Limits, Trace, run_agent
 from schema_archaeology.baselines import single_shot_prompt
+from schema_archaeology.evaluate import run_system
 from schema_archaeology.llm import FakeLLM
 from schema_archaeology.score import load_truth, overlap, score
 from schema_archaeology.tools import MAX_CELL, MAX_MODEL_ROWS, Toolbox
@@ -125,6 +126,27 @@ def test_most_columns_fit_many_keys(merged):
                   if key != rel["from"]]
         crowded += sum(c.ok and c.stats["orphans"] == 0 for c in checks) >= 15
     assert crowded == 46
+
+
+@pytest.mark.parametrize("item", TRUTH["conditional"], ids=lambda c: f"{c['from']}-{c['to']}")
+def test_a_condition_makes_the_reference_true(merged, item):
+    """With it the claim passes, and the rows prove that it's this table. The
+    same column without a condition is a trap."""
+    assert check_relationship(merged, item["from"], item["to"], item["when"]).ok
+    assert check_relationship(merged, item["from"], item["rival"], item["when"]).ok
+    right, wrong = merged.run_select(item["proof"])["rows"][0]
+    assert right >= 0.95 and wrong <= 0.05
+    assert item["from"] in [t["from"] for t in TRUTH["traps"] if "from" in t and "to" not in t]
+
+
+def test_conditional_claims_count_neither_way(merged):
+    calls = [("record_relationship", {"from_column": c["from"], "to_column": c["to"],
+                                      "when": c["when"]}) for c in TRUTH["conditional"]]
+    report = run_system("agent_v2", merged, FakeLLM([claims_for_everything() + calls]),
+                        Trace(), Limits())
+    result = score(report, TRUTH, merged)
+    assert (result["f1"], result["false"], result["trapped"]) == (1, 0, [])
+    assert len(result["relationships"]["conditional"]) == len(TRUTH["conditional"]) == 5
 
 
 def test_code_columns_are_not_references(merged):

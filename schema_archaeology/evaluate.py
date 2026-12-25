@@ -20,13 +20,14 @@ import os
 from pathlib import Path
 from statistics import mean
 
-from .agent import SYSTEM_UNVERIFIED, Limits, Trace, run_agent
+from .agent import SYSTEM_UNVERIFIED, SYSTEM_V2, Limits, Trace, run_agent
 from .baselines import names_only_prompt, run_name_heuristic, run_one_call, single_shot_prompt
 from .db import connect
 from .llm import DEFAULT_MODEL, PRICES, ClaudeLLM
 from .profiler import hints, profile, run_profiler
 from .score import load_truth, score
 from .tools import UNVERIFIED_TOOLS
+from .tools_v2 import TOOLS_V2, ToolboxV2
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
@@ -43,7 +44,7 @@ DATASETS = {
 }
 NO_LLM = ["name_heuristic", "profiler"]
 PER_RUN_USD = 5.0  # the most one run may cost
-LLM = ["names_only", "single_shot", "agent", "agent_unverified", "hybrid"]
+LLM = ["names_only", "single_shot", "agent", "agent_unverified", "hybrid", "agent_v2"]
 
 
 def run_system(system, db, llm, trace, limits):
@@ -63,6 +64,9 @@ def run_system(system, db, llm, trace, limits):
                          system=SYSTEM_UNVERIFIED, verify=False).report
     if system == "hybrid":
         return run_agent(db, llm, limits, trace, hints=hints(profile(db))).report
+    if system == "agent_v2":
+        return run_agent(db, llm, limits, trace, tools=TOOLS_V2, system=SYSTEM_V2,
+                         toolbox=ToolboxV2(db)).report
     raise ValueError(f"no such system: {system}")
 
 

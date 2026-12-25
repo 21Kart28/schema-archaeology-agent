@@ -77,6 +77,8 @@ def parse_args(argv):
     explore.add_argument("--max-usd", type=float, default=2.0, help="stop at this cost")
     explore.add_argument("--hybrid", action="store_true",
                          help="give the agent the profiler's findings to start from")
+    explore.add_argument("--v2", action="store_true",
+                         help="use version 2 of the agent, which can take claims back")
 
     checks = commands.add_parser(
         "checks", help="turn a report's findings into SQL checks that can be run again")
@@ -104,14 +106,18 @@ def save(folder, report, db):
 
 
 def print_findings(report):
+    from .score import label
+
     print(f"{len(report['relationships'])} relationships")
     for rel in report["relationships"]:
-        print(f"  {rel['from']} -> {rel['to']}")
+        print(f"  {label(rel)}")
     print(f"\n{len(report['issues'])} issues")
     for issue in report["issues"]:
         print(f"  {issue['table']}: {issue['description']} ({issue['rows']} rows)")
     if report["rejected"]:
         print(f"\n{len(report['rejected'])} claims rejected by the verifier")
+    if report.get("retracted"):
+        print(f"\n{len(report['retracted'])} claims taken back")
 
 
 def run_profile(db, args):
@@ -125,14 +131,16 @@ def run_profile(db, args):
 
 def run_explore(db, args):
     # imported here so the other commands work without the anthropic package
-    from .agent import Limits, Trace, run_agent
+    from .agent import SYSTEM_V2, Limits, Trace, run_agent
     from .llm import DEFAULT_MODEL, ClaudeLLM
     from .profiler import hints, profile
+    from .tools_v2 import TOOLS_V2, ToolboxV2
 
     llm = ClaudeLLM(args.model or DEFAULT_MODEL, args.effort)
     trace = Trace(Path(args.out) / "trace.jsonl")
     start = hints(profile(db)) if args.hybrid else None
-    run = run_agent(db, llm, Limits(steps=args.steps, usd=args.max_usd), trace, hints=start)
+    v2 = dict(tools=TOOLS_V2, system=SYSTEM_V2, toolbox=ToolboxV2(db)) if args.v2 else {}
+    run = run_agent(db, llm, Limits(steps=args.steps, usd=args.max_usd), trace, hints=start, **v2)
     print_findings(run.report)
     print(f"\nstopped on: {run.stopped}. {run.steps} steps, about ${run.usd:.2f}")
     if run.stopped == "error":
