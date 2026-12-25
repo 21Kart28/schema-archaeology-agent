@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "No relationships or issues recorded. The only information available is eleven opaque table names (t_01 to t_11), with no columns, keys, types or data, so the database's purpose and structure can't be determined. Any claim would be a guess.",
+ "run": {
+  "model": "claude-sonnet-5-6",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 162,
+   "cache_read": 1234,
+   "cache_write": 0
+  },
+  "usd": 0.0018,
+  "seconds": 1.8
+ }
+}

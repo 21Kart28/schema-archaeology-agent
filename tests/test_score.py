@@ -364,3 +364,12 @@ def test_ground_truth_can_list_keys_instead_of_a_query(chinook, dbs):
     result = score(report.data, truth, dbs("chinook_seeded"))
     assert result["issues"]["found"] == ["short"] and result["f1"] == 1
     assert len(result["issues"]["allowed"]) == 1
+
+
+def test_the_same_query_twice_is_one_claim(dbs):
+    # the blank districts and phones again, but one query with two descriptions
+    report = Report()
+    for _ in range(2):
+        report.issue("address", "SELECT address_id FROM address WHERE trim(phone) = ''")
+    result = score(report.data, load_truth("sakila_seeded"), dbs("sakila_seeded"))
+    assert len(result["issues"]["found"]) == 1

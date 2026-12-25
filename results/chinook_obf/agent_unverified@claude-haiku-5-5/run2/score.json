@@ -1,0 +1,54 @@
+{
+ "f1": 0.7058823529411764,
+ "precision": 0.8571428571428571,
+ "recall": 0.6,
+ "correct": 12,
+ "false": 2,
+ "missed": 8,
+ "relationships": {
+  "precision": 0.8,
+  "recall": 0.7272727272727273,
+  "found": [
+   "t_01.c_006 -> t_07.c_011",
+   "t_01.c_031 -> t_09.c_008",
+   "t_02.c_043 -> t_04.c_002",
+   "t_02.c_010 -> t_09.c_008",
+   "t_05.c_042 -> t_05.c_060",
+   "t_06.c_061 -> t_05.c_060",
+   "t_07.c_028 -> t_06.c_018",
+   "t_08.c_019 -> t_11.c_024"
+  ],
+  "missed": [
+   "t_09.c_023 -> t_08.c_004",
+   "t_09.c_020 -> t_03.c_014",
+   "t_09.c_037 -> t_10.c_017"
+  ],
+  "wrong": [
+   "t_09.c_020 -> t_08.c_004",
+   "t_09.c_037 -> t_03.c_014"
+  ],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.4444444444444444,
+  "found": [
+   "albums-without-artist",
+   "invoice-lines-without-track",
+   "negative-track-lengths",
+   "wrong-invoice-totals"
+  ],
+  "missed": [
+   "broken-emails",
+   "duplicate-customers",
+   "duplicate-playlists",
+   "empty-playlists",
+   "future-invoices"
+  ],
+  "failed": [],
+  "unmatched": [],
+  "allowed": []
+ },
+ "hallucinated": 2,
+ "queries": 25,
+ "queries_per_fact": 2.0833333333333335
+}

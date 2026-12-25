@@ -1,0 +1,52 @@
+{
+ "f1": 0.7647058823529412,
+ "precision": 0.9285714285714286,
+ "recall": 0.65,
+ "correct": 13,
+ "false": 1,
+ "missed": 7,
+ "relationships": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "found": [
+   "t_01.c_006 -> t_07.c_011",
+   "t_01.c_031 -> t_09.c_008",
+   "t_02.c_010 -> t_09.c_008",
+   "t_02.c_043 -> t_04.c_002",
+   "t_05.c_042 -> t_05.c_060",
+   "t_06.c_061 -> t_05.c_060",
+   "t_07.c_028 -> t_06.c_018",
+   "t_08.c_019 -> t_11.c_024",
+   "t_09.c_020 -> t_03.c_014",
+   "t_09.c_023 -> t_08.c_004",
+   "t_09.c_037 -> t_10.c_017"
+  ],
+  "missed": [],
+  "wrong": [],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.2222222222222222,
+  "found": [
+   "broken-emails",
+   "duplicate-playlists"
+  ],
+  "missed": [
+   "albums-without-artist",
+   "duplicate-customers",
+   "empty-playlists",
+   "future-invoices",
+   "invoice-lines-without-track",
+   "negative-track-lengths",
+   "wrong-invoice-totals"
+  ],
+  "failed": [],
+  "unmatched": [
+   "t_07: US billing postal codes with only four digits: the leading zero was lost (Boston 2113 should be 02113)."
+  ],
+  "allowed": []
+ },
+ "hallucinated": 0,
+ "queries": 14,
+ "queries_per_fact": 1.0769230769230769
+}

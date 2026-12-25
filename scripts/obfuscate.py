@@ -19,6 +19,7 @@ Run seed_issues.py first.
 import json
 import os
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -133,7 +134,10 @@ def obfuscate(base):
     }
     db.close()
     path = ROOT / "ground_truth" / f"{target}.json"
-    path.write_text(json.dumps(answer, indent=1) + "\n", "utf-8")
+    # one line per list of row keys, some have thousands
+    text = re.sub(r"\[\s+([^\[\]{}]+?)\s+\]", r"[\1]", json.dumps(answer, indent=1))
+    text = re.sub(r"\[\s+(\[[^{}]+?\])\s+\]", lambda m: "[" + " ".join(m[1].split()) + "]", text)
+    path.write_text(text + "\n", "utf-8")
     print(f"wrote {path.relative_to(ROOT)}")
 
 

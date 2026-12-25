@@ -158,3 +158,34 @@ table = "payment"
 description = "24 payments of 0.00"
 query = "SELECT payment_id FROM payment WHERE amount = 0"
 rows = 24
+
+# The sample data hands out staff at random, so half of these disagree. True,
+# and in a real shop a finding, but it's how the sample was made.
+[[allowed]]
+table = "payment"
+description = "Payments taken by another member of staff than the rental's"
+query = "SELECT payment_id FROM payment p JOIN rental r ON r.rental_id = p.rental_id WHERE p.staff_id != r.staff_id"
+rows = 8079
+
+[[allowed]]
+table = "rental"
+description = "Rentals handled by staff of another store than the one the copy is in"
+query = """
+SELECT rental_id FROM rental r
+JOIN inventory i ON i.inventory_id = r.inventory_id
+JOIN staff s ON s.staff_id = r.staff_id
+WHERE i.store_id != s.store_id
+"""
+rows = 7981
+
+[[allowed]]
+table = "film"
+description = "Films with no copy in any store"
+query = "SELECT film_id FROM film f WHERE NOT EXISTS (SELECT 1 FROM inventory i WHERE i.film_id = f.film_id)"
+rows = 42
+
+[[allowed]]
+table = "address"
+description = "Four addresses with no postal code"
+query = "SELECT address_id FROM address WHERE postal_code IS NULL"
+rows = 4

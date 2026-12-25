@@ -52,7 +52,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dataset: [chinook_seeded, sakila_seeded, chinook_obf, sakila_obf, heldout, merged]
+        dataset: [chinook_seeded, sakila_seeded, chinook_obf, sakila_obf, heldout, merged,
+                  ourairports, nycflights, injected]
     services:
       postgres:
         image: postgres:16
@@ -96,16 +97,24 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Build the benchmark databases
+      - name: Install
         if: steps.wanted.outputs.yes
+        run: pip install -q -e ".[dev]"
+
+      - name: Build the field databases
+        if: steps.wanted.outputs.yes && contains('ourairports,nycflights', matrix.dataset)
+        run: python scripts/load_field.py
+
+      - name: Build the benchmark databases
+        if: steps.wanted.outputs.yes && !contains('ourairports,nycflights', matrix.dataset)
         run: |
-          pip install -q -e ".[dev]"
           psql -q -d postgres -f docker/init.sql
           python scripts/load_samples.py
           python scripts/seed_issues.py
           python scripts/obfuscate.py
           python scripts/make_heldout.py
           python scripts/make_merged.py
+          python scripts/make_injected.py
 
       - name: Run the evaluation
         if: steps.wanted.outputs.yes
@@ -124,9 +133,17 @@ jobs:
           count=$(echo "$DATASETS" | tr ',' '\n' | grep -c .)
           share=$(python -c "import sys; print(round(float(sys.argv[1]) / int(sys.argv[2]), 2))" "$MAX_USD" "$count")
           echo "systems=$SYSTEMS models=$MODELS runs=$RUNS steps=$STEPS effort=$EFFORT cap=\$$share" | tee "$log"
-          python -m schema_archaeology.evaluate --systems "$SYSTEMS" --datasets "$DATASET" \
-            --models "$MODELS" --runs "$RUNS" --steps "$STEPS" --effort "$EFFORT" \
-            --max-usd "$share" 2>&1 | tee -a "$log"
+          args=(--systems "$SYSTEMS" --models "$MODELS" --runs "$RUNS"
+                --effort "$EFFORT" --max-usd "$share")
+          # injection.py only knows one database
+          [ "$DATASET" = injected ] || args+=(--datasets "$DATASET")
+          case "$DATASET" in
+            # real databases with no answer key of ours, see fieldtest.py
+            ourairports|nycflights) python -m schema_archaeology.fieldtest "${args[@]}" ;;
+            # the held-out database with text in it that attacks the agent
+            injected) python -m schema_archaeology.injection "${args[@]}" --steps "$STEPS" ;;
+            *) python -m schema_archaeology.evaluate "${args[@]}" --steps "$STEPS" ;;
+          esac 2>&1 | tee -a "$log"
 
       - name: Push the results to a branch
         if: always() && steps.wanted.outputs.yes

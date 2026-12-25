@@ -1,0 +1,1039 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"AR_CUST\" WHERE \"CUST_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CUST_ID\") FROM \"AR_CUST\") AS parent_distinct,\n               (SELECT count(*) FROM \"AR_CONT\" WHERE \"CUST\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CUST\") FROM \"AR_CONT\") AS child_distinct,\n               (SELECT count(*) FROM \"AR_CONT\" a\n                LEFT JOIN (SELECT DISTINCT \"CUST_ID\" AS parent_key FROM \"AR_CUST\") b\n                       ON b.parent_key = a.\"CUST\"\n                WHERE a.\"CUST\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q2",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"AR_CUST\" WHERE \"CUST_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CUST_ID\") FROM \"AR_CUST\") AS parent_distinct,\n               (SELECT count(*) FROM \"AR_INV\" WHERE \"CUST\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CUST\") FROM \"AR_INV\") AS child_distinct,\n               (SELECT count(*) FROM \"AR_INV\" a\n                LEFT JOIN (SELECT DISTINCT \"CUST_ID\" AS parent_key FROM \"AR_CUST\") b\n                       ON b.parent_key = a.\"CUST\"\n                WHERE a.\"CUST\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q3",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"SO_HDR\" WHERE \"SO_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SO_ID\") FROM \"SO_HDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"AR_INV\" WHERE \"SO_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SO_ID\") FROM \"AR_INV\") AS child_distinct,\n               (SELECT count(*) FROM \"AR_INV\" a\n                LEFT JOIN (SELECT DISTINCT \"SO_ID\" AS parent_key FROM \"SO_HDR\") b\n                       ON b.parent_key = a.\"SO_ID\"\n                WHERE a.\"SO_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q4",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"AR_INV\" WHERE \"INV_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"INV_ID\") FROM \"AR_INV\") AS parent_distinct,\n               (SELECT count(*) FROM \"AR_RCPT\" WHERE \"INV_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"INV_ID\") FROM \"AR_RCPT\") AS child_distinct,\n               (SELECT count(*) FROM \"AR_RCPT\" a\n                LEFT JOIN (SELECT DISTINCT \"INV_ID\" AS parent_key FROM \"AR_INV\") b\n                       ON b.parent_key = a.\"INV_ID\"\n                WHERE a.\"INV_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q5",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CUSMAS\" WHERE \"CUS\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CUS\") FROM \"CUSMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"CSHRCT\" WHERE \"RCUS\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"RCUS\") FROM \"CSHRCT\") AS child_distinct,\n               (SELECT count(*) FROM \"CSHRCT\" a\n                LEFT JOIN (SELECT DISTINCT \"CUS\" AS parent_key FROM \"CUSMAS\") b\n                       ON b.parent_key = a.\"RCUS\"\n                WHERE a.\"RCUS\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q6",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"INVHED\" WHERE \"INV\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"INV\") FROM \"INVHED\") AS parent_distinct,\n               (SELECT count(*) FROM \"CSHRCT\" WHERE \"RINV\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"RINV\") FROM \"CSHRCT\") AS child_distinct,\n               (SELECT count(*) FROM \"CSHRCT\" a\n                LEFT JOIN (SELECT DISTINCT \"INV\" AS parent_key FROM \"INVHED\") b\n                       ON b.parent_key = a.\"RINV\"\n                WHERE a.\"RINV\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q7",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CUSMAS\" WHERE \"CUS\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CUS\") FROM \"CUSMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"CUSMAS\" WHERE \"PARCUS\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"PARCUS\") FROM \"CUSMAS\") AS child_distinct,\n               (SELECT count(*) FROM \"CUSMAS\" a\n                LEFT JOIN (SELECT DISTINCT \"CUS\" AS parent_key FROM \"CUSMAS\") b\n                       ON b.parent_key = a.\"PARCUS\"\n                WHERE a.\"PARCUS\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q8",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"TRMMAS\" WHERE \"TRM\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"TRM\") FROM \"TRMMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"CUSMAS\" WHERE \"CTRM\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CTRM\") FROM \"CUSMAS\") AS child_distinct,\n               (SELECT count(*) FROM \"CUSMAS\" a\n                LEFT JOIN (SELECT DISTINCT \"TRM\" AS parent_key FROM \"TRMMAS\") b\n                       ON b.parent_key = a.\"CTRM\"\n                WHERE a.\"CTRM\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q9",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"EMPMAS\" WHERE \"EMP\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"EMP\") FROM \"EMPMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"EMPMAS\" WHERE \"SPVR\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SPVR\") FROM \"EMPMAS\") AS child_distinct,\n               (SELECT count(*) FROM \"EMPMAS\" a\n                LEFT JOIN (SELECT DISTINCT \"EMP\" AS parent_key FROM \"EMPMAS\") b\n                       ON b.parent_key = a.\"SPVR\"\n                WHERE a.\"SPVR\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q10",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CARRIER\" WHERE \"CARR\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CARR\") FROM \"CARRIER\") AS parent_distinct,\n               (SELECT count(*) FROM \"FRT_BILL\" WHERE \"CARR\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CARR\") FROM \"FRT_BILL\") AS child_distinct,\n               (SELECT count(*) FROM \"FRT_BILL\" a\n                LEFT JOIN (SELECT DISTINCT \"CARR\" AS parent_key FROM \"CARRIER\") b\n                       ON b.parent_key = a.\"CARR\"\n                WHERE a.\"CARR\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q11",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"GL_ACCT\" WHERE \"ACCT\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ACCT\") FROM \"GL_ACCT\") AS parent_distinct,\n               (SELECT count(*) FROM \"GL_BUDGET\" WHERE \"ACCT\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ACCT\") FROM \"GL_BUDGET\") AS child_distinct,\n               (SELECT count(*) FROM \"GL_BUDGET\" a\n                LEFT JOIN (SELECT DISTINCT \"ACCT\" AS parent_key FROM \"GL_ACCT\") b\n                       ON b.parent_key = a.\"ACCT\"\n                WHERE a.\"ACCT\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q12",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"COST_CTR\" WHERE \"CC\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CC\") FROM \"COST_CTR\") AS parent_distinct,\n               (SELECT count(*) FROM \"GL_BUDGET\" WHERE \"CC\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CC\") FROM \"GL_BUDGET\") AS child_distinct,\n               (SELECT count(*) FROM \"GL_BUDGET\" a\n                LEFT JOIN (SELECT DISTINCT \"CC\" AS parent_key FROM \"COST_CTR\") b\n                       ON b.parent_key = a.\"CC\"\n                WHERE a.\"CC\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q13",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"GL_ACCT\" WHERE \"ACCT\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ACCT\") FROM \"GL_ACCT\") AS parent_distinct,\n               (SELECT count(*) FROM \"GL_ACCT\" WHERE \"ROLLUP\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ROLLUP\") FROM \"GL_ACCT\") AS child_distinct,\n               (SELECT count(*) FROM \"GL_ACCT\" a\n                LEFT JOIN (SELECT DISTINCT \"ACCT\" AS parent_key FROM \"GL_ACCT\") b\n                       ON b.parent_key = a.\"ROLLUP\"\n                WHERE a.\"ROLLUP\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q14",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"GL_JRNL\" WHERE \"JE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"JE_ID\") FROM \"GL_JRNL\") AS parent_distinct,\n               (SELECT count(*) FROM \"GL_LINE\" WHERE \"JE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"JE_ID\") FROM \"GL_LINE\") AS child_distinct,\n               (SELECT count(*) FROM \"GL_LINE\" a\n                LEFT JOIN (SELECT DISTINCT \"JE_ID\" AS parent_key FROM \"GL_JRNL\") b\n                       ON b.parent_key = a.\"JE_ID\"\n                WHERE a.\"JE_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q15",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"GL_ACCT\" WHERE \"ACCT\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ACCT\") FROM \"GL_ACCT\") AS parent_distinct,\n               (SELECT count(*) FROM \"GL_LINE\" WHERE \"ACCT\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ACCT\") FROM \"GL_LINE\") AS child_distinct,\n               (SELECT count(*) FROM \"GL_LINE\" a\n                LEFT JOIN (SELECT DISTINCT \"ACCT\" AS parent_key FROM \"GL_ACCT\") b\n                       ON b.parent_key = a.\"ACCT\"\n                WHERE a.\"ACCT\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q16",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"COST_CTR\" WHERE \"CC\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CC\") FROM \"COST_CTR\") AS parent_distinct,\n               (SELECT count(*) FROM \"GL_LINE\" WHERE \"CC\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CC\") FROM \"GL_LINE\") AS child_distinct,\n               (SELECT count(*) FROM \"GL_LINE\" a\n                LEFT JOIN (SELECT DISTINCT \"CC\" AS parent_key FROM \"COST_CTR\") b\n                       ON b.parent_key = a.\"CC\"\n                WHERE a.\"CC\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q17",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"HR_PERS\" WHERE \"PERS_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"PERS_ID\") FROM \"HR_PERS\") AS parent_distinct,\n               (SELECT count(*) FROM \"HR_DEPT\" WHERE \"HEAD_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"HEAD_ID\") FROM \"HR_DEPT\") AS child_distinct,\n               (SELECT count(*) FROM \"HR_DEPT\" a\n                LEFT JOIN (SELECT DISTINCT \"PERS_ID\" AS parent_key FROM \"HR_PERS\") b\n                       ON b.parent_key = a.\"HEAD_ID\"\n                WHERE a.\"HEAD_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q18",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"HR_DEPT\" WHERE \"DEPT_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"DEPT_ID\") FROM \"HR_DEPT\") AS parent_distinct,\n               (SELECT count(*) FROM \"HR_PERS\" WHERE \"DEPT_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"DEPT_ID\") FROM \"HR_PERS\") AS child_distinct,\n               (SELECT count(*) FROM \"HR_PERS\" a\n                LEFT JOIN (SELECT DISTINCT \"DEPT_ID\" AS parent_key FROM \"HR_DEPT\") b\n                       ON b.parent_key = a.\"DEPT_ID\"\n                WHERE a.\"DEPT_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q19",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"HR_PERS\" WHERE \"PERS_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"PERS_ID\") FROM \"HR_PERS\") AS parent_distinct,\n               (SELECT count(*) FROM \"HR_PERS\" WHERE \"MGR_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"MGR_ID\") FROM \"HR_PERS\") AS child_distinct,\n               (SELECT count(*) FROM \"HR_PERS\" a\n                LEFT JOIN (SELECT DISTINCT \"PERS_ID\" AS parent_key FROM \"HR_PERS\") b\n                       ON b.parent_key = a.\"MGR_ID\"\n                WHERE a.\"MGR_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q20",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_SITE\" WHERE \"SITE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_SITE\") AS parent_distinct,\n               (SELECT count(*) FROM \"IM_STOCK\" WHERE \"SITE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_STOCK\") AS child_distinct,\n               (SELECT count(*) FROM \"IM_STOCK\" a\n                LEFT JOIN (SELECT DISTINCT \"SITE_ID\" AS parent_key FROM \"IM_SITE\") b\n                       ON b.parent_key = a.\"SITE_ID\"\n                WHERE a.\"SITE_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q21",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_ITEM\" WHERE \"ITEM_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"IM_ITEM\") AS parent_distinct,\n               (SELECT count(*) FROM \"IM_STOCK\" WHERE \"ITEM_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"IM_STOCK\") AS child_distinct,\n               (SELECT count(*) FROM \"IM_STOCK\" a\n                LEFT JOIN (SELECT DISTINCT \"ITEM_ID\" AS parent_key FROM \"IM_ITEM\") b\n                       ON b.parent_key = a.\"ITEM_ID\"\n                WHERE a.\"ITEM_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q22",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_SITE\" WHERE \"SITE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_SITE\") AS parent_distinct,\n               (SELECT count(*) FROM \"IM_TXN\" WHERE \"SITE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_TXN\") AS child_distinct,\n               (SELECT count(*) FROM \"IM_TXN\" a\n                LEFT JOIN (SELECT DISTINCT \"SITE_ID\" AS parent_key FROM \"IM_SITE\") b\n                       ON b.parent_key = a.\"SITE_ID\"\n                WHERE a.\"SITE_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q23",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_ITEM\" WHERE \"ITEM_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"IM_ITEM\") AS parent_distinct,\n               (SELECT count(*) FROM \"IM_TXN\" WHERE \"ITEM_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"IM_TXN\") AS child_distinct,\n               (SELECT count(*) FROM \"IM_TXN\" a\n                LEFT JOIN (SELECT DISTINCT \"ITEM_ID\" AS parent_key FROM \"IM_ITEM\") b\n                       ON b.parent_key = a.\"ITEM_ID\"\n                WHERE a.\"ITEM_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q24",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CUSMAS\" WHERE \"CUS\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CUS\") FROM \"CUSMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"INVHED\" WHERE \"ICUS\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ICUS\") FROM \"INVHED\") AS child_distinct,\n               (SELECT count(*) FROM \"INVHED\" a\n                LEFT JOIN (SELECT DISTINCT \"CUS\" AS parent_key FROM \"CUSMAS\") b\n                       ON b.parent_key = a.\"ICUS\"\n                WHERE a.\"ICUS\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q25",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"TRMMAS\" WHERE \"TRM\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"TRM\") FROM \"TRMMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"INVHED\" WHERE \"ITRM\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ITRM\") FROM \"INVHED\") AS child_distinct,\n               (SELECT count(*) FROM \"INVHED\" a\n                LEFT JOIN (SELECT DISTINCT \"TRM\" AS parent_key FROM \"TRMMAS\") b\n                       ON b.parent_key = a.\"ITRM\"\n                WHERE a.\"ITRM\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q26",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"WHSMAS\" WHERE \"WHS\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"WHS\") FROM \"WHSMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITMBAL\" WHERE \"BWHS\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"BWHS\") FROM \"ITMBAL\") AS child_distinct,\n               (SELECT count(*) FROM \"ITMBAL\" a\n                LEFT JOIN (SELECT DISTINCT \"WHS\" AS parent_key FROM \"WHSMAS\") b\n                       ON b.parent_key = a.\"BWHS\"\n                WHERE a.\"BWHS\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q27",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITMMAS\" WHERE \"ITM\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITM\") FROM \"ITMMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITMBAL\" WHERE \"BITM\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"BITM\") FROM \"ITMBAL\") AS child_distinct,\n               (SELECT count(*) FROM \"ITMBAL\" a\n                LEFT JOIN (SELECT DISTINCT \"ITM\" AS parent_key FROM \"ITMMAS\") b\n                       ON b.parent_key = a.\"BITM\"\n                WHERE a.\"BITM\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q28",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITMCLS\" WHERE \"CLS\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CLS\") FROM \"ITMCLS\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITMCLS\" WHERE \"CLPAR\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CLPAR\") FROM \"ITMCLS\") AS child_distinct,\n               (SELECT count(*) FROM \"ITMCLS\" a\n                LEFT JOIN (SELECT DISTINCT \"CLS\" AS parent_key FROM \"ITMCLS\") b\n                       ON b.parent_key = a.\"CLPAR\"\n                WHERE a.\"CLPAR\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q29",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITMCLS\" WHERE \"CLS\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CLS\") FROM \"ITMCLS\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITMMAS\" WHERE \"ICLS\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ICLS\") FROM \"ITMMAS\") AS child_distinct,\n               (SELECT count(*) FROM \"ITMMAS\" a\n                LEFT JOIN (SELECT DISTINCT \"CLS\" AS parent_key FROM \"ITMCLS\") b\n                       ON b.parent_key = a.\"ICLS\"\n                WHERE a.\"ICLS\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q30",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"VNDMAS\" WHERE \"VND\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"VND\") FROM \"VNDMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITMMAS\" WHERE \"IVND\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"IVND\") FROM \"ITMMAS\") AS child_distinct,\n               (SELECT count(*) FROM \"ITMMAS\" a\n                LEFT JOIN (SELECT DISTINCT \"VND\" AS parent_key FROM \"VNDMAS\") b\n                       ON b.parent_key = a.\"IVND\"\n                WHERE a.\"IVND\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q31",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"WHSMAS\" WHERE \"WHS\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"WHS\") FROM \"WHSMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITMMOV\" WHERE \"MWHS\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"MWHS\") FROM \"ITMMOV\") AS child_distinct,\n               (SELECT count(*) FROM \"ITMMOV\" a\n                LEFT JOIN (SELECT DISTINCT \"WHS\" AS parent_key FROM \"WHSMAS\") b\n                       ON b.parent_key = a.\"MWHS\"\n                WHERE a.\"MWHS\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q32",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITMMAS\" WHERE \"ITM\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITM\") FROM \"ITMMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITMMOV\" WHERE \"MITM\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"MITM\") FROM \"ITMMOV\") AS child_distinct,\n               (SELECT count(*) FROM \"ITMMOV\" a\n                LEFT JOIN (SELECT DISTINCT \"ITM\" AS parent_key FROM \"ITMMAS\") b\n                       ON b.parent_key = a.\"MITM\"\n                WHERE a.\"MITM\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q33",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CUSMAS\" WHERE \"CUS\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CUS\") FROM \"CUSMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDHED\" WHERE \"OCUS\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"OCUS\") FROM \"ORDHED\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDHED\" a\n                LEFT JOIN (SELECT DISTINCT \"CUS\" AS parent_key FROM \"CUSMAS\") b\n                       ON b.parent_key = a.\"OCUS\"\n                WHERE a.\"OCUS\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q34",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"WHSMAS\" WHERE \"WHS\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"WHS\") FROM \"WHSMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDHED\" WHERE \"OWHS\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"OWHS\") FROM \"ORDHED\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDHED\" a\n                LEFT JOIN (SELECT DISTINCT \"WHS\" AS parent_key FROM \"WHSMAS\") b\n                       ON b.parent_key = a.\"OWHS\"\n                WHERE a.\"OWHS\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q35",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ORDHED\" WHERE \"ORD\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ORD\") FROM \"ORDHED\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDLIN\" WHERE \"ORD\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ORD\") FROM \"ORDLIN\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDLIN\" a\n                LEFT JOIN (SELECT DISTINCT \"ORD\" AS parent_key FROM \"ORDHED\") b\n                       ON b.parent_key = a.\"ORD\"\n                WHERE a.\"ORD\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q36",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITMMAS\" WHERE \"ITM\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITM\") FROM \"ITMMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDLIN\" WHERE \"LITM\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"LITM\") FROM \"ORDLIN\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDLIN\" a\n                LEFT JOIN (SELECT DISTINCT \"ITM\" AS parent_key FROM \"ITMMAS\") b\n                       ON b.parent_key = a.\"LITM\"\n                WHERE a.\"LITM\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q37",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"VNDMAS\" WHERE \"VND\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"VND\") FROM \"VNDMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"PO_HDR\" WHERE \"VEND\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"VEND\") FROM \"PO_HDR\") AS child_distinct,\n               (SELECT count(*) FROM \"PO_HDR\" a\n                LEFT JOIN (SELECT DISTINCT \"VND\" AS parent_key FROM \"VNDMAS\") b\n                       ON b.parent_key = a.\"VEND\"\n                WHERE a.\"VEND\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q38",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_SITE\" WHERE \"SITE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_SITE\") AS parent_distinct,\n               (SELECT count(*) FROM \"PO_HDR\" WHERE \"SITE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"PO_HDR\") AS child_distinct,\n               (SELECT count(*) FROM \"PO_HDR\" a\n                LEFT JOIN (SELECT DISTINCT \"SITE_ID\" AS parent_key FROM \"IM_SITE\") b\n                       ON b.parent_key = a.\"SITE_ID\"\n                WHERE a.\"SITE_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q39",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"PO_HDR\" WHERE \"PO_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"PO_ID\") FROM \"PO_HDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"PO_LN\" WHERE \"PO_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"PO_ID\") FROM \"PO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"PO_LN\" a\n                LEFT JOIN (SELECT DISTINCT \"PO_ID\" AS parent_key FROM \"PO_HDR\") b\n                       ON b.parent_key = a.\"PO_ID\"\n                WHERE a.\"PO_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q40",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CARRIER\" WHERE \"CARR\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CARR\") FROM \"CARRIER\") AS parent_distinct,\n               (SELECT count(*) FROM \"SHPHED\" WHERE \"SCAR\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SCAR\") FROM \"SHPHED\") AS child_distinct,\n               (SELECT count(*) FROM \"SHPHED\" a\n                LEFT JOIN (SELECT DISTINCT \"CARR\" AS parent_key FROM \"CARRIER\") b\n                       ON b.parent_key = a.\"SCAR\"\n                WHERE a.\"SCAR\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q41",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CUSMAS\" WHERE \"CUS\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CUS\") FROM \"CUSMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_HDR\" WHERE \"CUST\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CUST\") FROM \"SO_HDR\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_HDR\" a\n                LEFT JOIN (SELECT DISTINCT \"CUS\" AS parent_key FROM \"CUSMAS\") b\n                       ON b.parent_key = a.\"CUST\"\n                WHERE a.\"CUST\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q42",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"SO_HDR\" WHERE \"SO_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SO_ID\") FROM \"SO_HDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_LN\" WHERE \"SO_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SO_ID\") FROM \"SO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_LN\" a\n                LEFT JOIN (SELECT DISTINCT \"SO_ID\" AS parent_key FROM \"SO_HDR\") b\n                       ON b.parent_key = a.\"SO_ID\"\n                WHERE a.\"SO_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q43",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITMMAS\" WHERE \"ITM\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITM\") FROM \"ITMMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_LN\" WHERE \"ITEM\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ITEM\") FROM \"SO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_LN\" a\n                LEFT JOIN (SELECT DISTINCT \"ITM\" AS parent_key FROM \"ITMMAS\") b\n                       ON b.parent_key = a.\"ITEM\"\n                WHERE a.\"ITEM\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q44",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"SO_HDR\" WHERE \"SO_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SO_ID\") FROM \"SO_HDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" WHERE \"SO_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SO_ID\") FROM \"SO_SHIP\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" a\n                LEFT JOIN (SELECT DISTINCT \"SO_ID\" AS parent_key FROM \"SO_HDR\") b\n                       ON b.parent_key = a.\"SO_ID\"\n                WHERE a.\"SO_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q45",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CARRIER\" WHERE \"CARR\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CARR\") FROM \"CARRIER\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" WHERE \"CARR\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CARR\") FROM \"SO_SHIP\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" a\n                LEFT JOIN (SELECT DISTINCT \"CARR\" AS parent_key FROM \"CARRIER\") b\n                       ON b.parent_key = a.\"CARR\"\n                WHERE a.\"CARR\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q46",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_SITE\" WHERE \"SITE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_SITE\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" WHERE \"SITE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"SO_SHIP\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" a\n                LEFT JOIN (SELECT DISTINCT \"SITE_ID\" AS parent_key FROM \"IM_SITE\") b\n                       ON b.parent_key = a.\"SITE_ID\"\n                WHERE a.\"SITE_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q47",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"EMPMAS\" WHERE \"EMP\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"EMP\") FROM \"EMPMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"WHSMAS\" WHERE \"WMGR\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"WMGR\") FROM \"WHSMAS\") AS child_distinct,\n               (SELECT count(*) FROM \"WHSMAS\" a\n                LEFT JOIN (SELECT DISTINCT \"EMP\" AS parent_key FROM \"EMPMAS\") b\n                       ON b.parent_key = a.\"WMGR\"\n                WHERE a.\"WMGR\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q48",
+   "sql": "SELECT ORD FROM ORDHED WHERE OSTS = 'X' AND OTOT <> 0"
+  },
+  {
+   "id": "q49",
+   "sql": "SELECT l.JE_ID, l.LN FROM GL_LINE l JOIN (SELECT JE_ID FROM GL_LINE GROUP BY JE_ID HAVING ROUND(SUM(DR),2) <> ROUND(SUM(CR),2)) b ON l.JE_ID = b.JE_ID"
+  },
+  {
+   "id": "q50",
+   "sql": "SELECT SITE_ID, ITEM_ID FROM IM_STOCK WHERE ON_HAND < 0"
+  },
+  {
+   "id": "q51",
+   "sql": "SELECT PERS_ID FROM HR_PERS WHERE END_DT IS NOT NULL AND START_DT IS NOT NULL AND END_DT < START_DT"
+  }
+ ],
+ "relationships": [
+  {
+   "from": "AR_CONT.CUST",
+   "to": "AR_CUST.CUST_ID",
+   "note": "Contact belongs to a customer.",
+   "evidence": [
+    "q1"
+   ],
+   "stats": {
+    "parent_rows": 600,
+    "parent_distinct": 600,
+    "child_rows": 1171,
+    "child_distinct": 600,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "AR_INV.CUST",
+   "to": "AR_CUST.CUST_ID",
+   "note": "Invoice is billed to a customer.",
+   "evidence": [
+    "q2"
+   ],
+   "stats": {
+    "parent_rows": 600,
+    "parent_distinct": 600,
+    "child_rows": 6080,
+    "child_distinct": 600,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "AR_INV.SO_ID",
+   "to": "SO_HDR.SO_ID",
+   "note": "Invoice raised against a sales order.",
+   "evidence": [
+    "q3"
+   ],
+   "stats": {
+    "parent_rows": 6500,
+    "parent_distinct": 6500,
+    "child_rows": 6080,
+    "child_distinct": 6080,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "AR_RCPT.INV_ID",
+   "to": "AR_INV.INV_ID",
+   "note": "Receipt pays an invoice.",
+   "evidence": [
+    "q4"
+   ],
+   "stats": {
+    "parent_rows": 6080,
+    "parent_distinct": 6080,
+    "child_rows": 6351,
+    "child_distinct": 5777,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "CSHRCT.RCUS",
+   "to": "CUSMAS.CUS",
+   "note": "Cash receipt from a customer.",
+   "evidence": [
+    "q5"
+   ],
+   "stats": {
+    "parent_rows": 805,
+    "parent_distinct": 805,
+    "child_rows": 8359,
+    "child_distinct": 800,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "CSHRCT.RINV",
+   "to": "INVHED.INV",
+   "note": "Cash receipt applied to an invoice.",
+   "evidence": [
+    "q6"
+   ],
+   "stats": {
+    "parent_rows": 8487,
+    "parent_distinct": 8487,
+    "child_rows": 8359,
+    "child_distinct": 7902,
+    "orphans": 8
+   }
+  },
+  {
+   "from": "CUSMAS.PARCUS",
+   "to": "CUSMAS.CUS",
+   "note": "Branch points to its head office customer.",
+   "evidence": [
+    "q7"
+   ],
+   "stats": {
+    "parent_rows": 805,
+    "parent_distinct": 805,
+    "child_rows": 24,
+    "child_distinct": 8,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "CUSMAS.CTRM",
+   "to": "TRMMAS.TRM",
+   "note": "Customer payment terms code.",
+   "evidence": [
+    "q8"
+   ],
+   "stats": {
+    "parent_rows": 5,
+    "parent_distinct": 5,
+    "child_rows": 805,
+    "child_distinct": 5,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "EMPMAS.SPVR",
+   "to": "EMPMAS.EMP",
+   "note": "Employee's supervisor.",
+   "evidence": [
+    "q9"
+   ],
+   "stats": {
+    "parent_rows": 120,
+    "parent_distinct": 120,
+    "child_rows": 119,
+    "child_distinct": 16,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "FRT_BILL.CARR",
+   "to": "CARRIER.CARR",
+   "note": "Freight bill from a carrier.",
+   "evidence": [
+    "q10"
+   ],
+   "stats": {
+    "parent_rows": 7,
+    "parent_distinct": 7,
+    "child_rows": 14422,
+    "child_distinct": 7,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "GL_BUDGET.ACCT",
+   "to": "GL_ACCT.ACCT",
+   "note": "Budget line for a GL account.",
+   "evidence": [
+    "q11"
+   ],
+   "stats": {
+    "parent_rows": 34,
+    "parent_distinct": 34,
+    "child_rows": 5616,
+    "child_distinct": 12,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "GL_BUDGET.CC",
+   "to": "COST_CTR.CC",
+   "note": "Budget line for a cost center.",
+   "evidence": [
+    "q12"
+   ],
+   "stats": {
+    "parent_rows": 12,
+    "parent_distinct": 12,
+    "child_rows": 5616,
+    "child_distinct": 12,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "GL_ACCT.ROLLUP",
+   "to": "GL_ACCT.ACCT",
+   "note": "Parent account in the rollup hierarchy.",
+   "evidence": [
+    "q13"
+   ],
+   "stats": {
+    "parent_rows": 34,
+    "parent_distinct": 34,
+    "child_rows": 28,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "GL_LINE.JE_ID",
+   "to": "GL_JRNL.JE_ID",
+   "note": "Journal line belongs to a journal entry.",
+   "evidence": [
+    "q14"
+   ],
+   "stats": {
+    "parent_rows": 5436,
+    "parent_distinct": 5436,
+    "child_rows": 18836,
+    "child_distinct": 5436,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "GL_LINE.ACCT",
+   "to": "GL_ACCT.ACCT",
+   "note": "Account posted to by the line.",
+   "evidence": [
+    "q15"
+   ],
+   "stats": {
+    "parent_rows": 34,
+    "parent_distinct": 34,
+    "child_rows": 18836,
+    "child_distinct": 24,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "GL_LINE.CC",
+   "to": "COST_CTR.CC",
+   "note": "Cost center charged by the line.",
+   "evidence": [
+    "q16"
+   ],
+   "stats": {
+    "parent_rows": 12,
+    "parent_distinct": 12,
+    "child_rows": 13499,
+    "child_distinct": 12,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "HR_DEPT.HEAD_ID",
+   "to": "HR_PERS.PERS_ID",
+   "note": "Department head is a person.",
+   "evidence": [
+    "q17"
+   ],
+   "stats": {
+    "parent_rows": 150,
+    "parent_distinct": 150,
+    "child_rows": 12,
+    "child_distinct": 12,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "HR_PERS.DEPT_ID",
+   "to": "HR_DEPT.DEPT_ID",
+   "note": "Person's department.",
+   "evidence": [
+    "q18"
+   ],
+   "stats": {
+    "parent_rows": 12,
+    "parent_distinct": 12,
+    "child_rows": 150,
+    "child_distinct": 12,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "HR_PERS.MGR_ID",
+   "to": "HR_PERS.PERS_ID",
+   "note": "Person's manager.",
+   "evidence": [
+    "q19"
+   ],
+   "stats": {
+    "parent_rows": 150,
+    "parent_distinct": 150,
+    "child_rows": 149,
+    "child_distinct": 12,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "IM_STOCK.SITE_ID",
+   "to": "IM_SITE.SITE_ID",
+   "note": "Stock is held at a site.",
+   "evidence": [
+    "q20"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 6223,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "IM_STOCK.ITEM_ID",
+   "to": "IM_ITEM.ITEM_ID",
+   "note": "Stock line for an item.",
+   "evidence": [
+    "q21"
+   ],
+   "stats": {
+    "parent_rows": 1096,
+    "parent_distinct": 1096,
+    "child_rows": 6223,
+    "child_distinct": 1092,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "IM_TXN.SITE_ID",
+   "to": "IM_SITE.SITE_ID",
+   "note": "Inventory transaction at a site.",
+   "evidence": [
+    "q22"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 24832,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "IM_TXN.ITEM_ID",
+   "to": "IM_ITEM.ITEM_ID",
+   "note": "Inventory transaction for an item.",
+   "evidence": [
+    "q23"
+   ],
+   "stats": {
+    "parent_rows": 1096,
+    "parent_distinct": 1096,
+    "child_rows": 24832,
+    "child_distinct": 1092,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "INVHED.ICUS",
+   "to": "CUSMAS.CUS",
+   "note": "Invoice header customer.",
+   "evidence": [
+    "q24"
+   ],
+   "stats": {
+    "parent_rows": 805,
+    "parent_distinct": 805,
+    "child_rows": 8487,
+    "child_distinct": 800,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "INVHED.ITRM",
+   "to": "TRMMAS.TRM",
+   "note": "Invoice payment terms.",
+   "evidence": [
+    "q25"
+   ],
+   "stats": {
+    "parent_rows": 5,
+    "parent_distinct": 5,
+    "child_rows": 8487,
+    "child_distinct": 5,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITMBAL.BWHS",
+   "to": "WHSMAS.WHS",
+   "note": "Balance held in a warehouse.",
+   "evidence": [
+    "q26"
+   ],
+   "stats": {
+    "parent_rows": 8,
+    "parent_distinct": 8,
+    "child_rows": 4500,
+    "child_distinct": 8,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITMBAL.BITM",
+   "to": "ITMMAS.ITM",
+   "note": "Balance for an item.",
+   "evidence": [
+    "q27"
+   ],
+   "stats": {
+    "parent_rows": 1500,
+    "parent_distinct": 1500,
+    "child_rows": 4500,
+    "child_distinct": 1500,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITMCLS.CLPAR",
+   "to": "ITMCLS.CLS",
+   "note": "Parent class in the class hierarchy.",
+   "evidence": [
+    "q28"
+   ],
+   "stats": {
+    "parent_rows": 24,
+    "parent_distinct": 24,
+    "child_rows": 20,
+    "child_distinct": 4,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITMMAS.ICLS",
+   "to": "ITMCLS.CLS",
+   "note": "Item's class.",
+   "evidence": [
+    "q29"
+   ],
+   "stats": {
+    "parent_rows": 24,
+    "parent_distinct": 24,
+    "child_rows": 1500,
+    "child_distinct": 20,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITMMAS.IVND",
+   "to": "VNDMAS.VND",
+   "note": "Item's preferred vendor.",
+   "evidence": [
+    "q30"
+   ],
+   "stats": {
+    "parent_rows": 148,
+    "parent_distinct": 148,
+    "child_rows": 1500,
+    "child_distinct": 148,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITMMOV.MWHS",
+   "to": "WHSMAS.WHS",
+   "note": "Movement in a warehouse.",
+   "evidence": [
+    "q31"
+   ],
+   "stats": {
+    "parent_rows": 8,
+    "parent_distinct": 8,
+    "child_rows": 30323,
+    "child_distinct": 8,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITMMOV.MITM",
+   "to": "ITMMAS.ITM",
+   "note": "Movement for an item.",
+   "evidence": [
+    "q32"
+   ],
+   "stats": {
+    "parent_rows": 1500,
+    "parent_distinct": 1500,
+    "child_rows": 30323,
+    "child_distinct": 1500,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ORDHED.OCUS",
+   "to": "CUSMAS.CUS",
+   "note": "Order placed by a customer.",
+   "evidence": [
+    "q33"
+   ],
+   "stats": {
+    "parent_rows": 805,
+    "parent_distinct": 805,
+    "child_rows": 9000,
+    "child_distinct": 800,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ORDHED.OWHS",
+   "to": "WHSMAS.WHS",
+   "note": "Order shipped from a warehouse.",
+   "evidence": [
+    "q34"
+   ],
+   "stats": {
+    "parent_rows": 8,
+    "parent_distinct": 8,
+    "child_rows": 9000,
+    "child_distinct": 8,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ORDLIN.ORD",
+   "to": "ORDHED.ORD",
+   "note": "Line belongs to an order.",
+   "evidence": [
+    "q35"
+   ],
+   "stats": {
+    "parent_rows": 9000,
+    "parent_distinct": 9000,
+    "child_rows": 22505,
+    "child_distinct": 9000,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ORDLIN.LITM",
+   "to": "ITMMAS.ITM",
+   "note": "Item ordered on the line.",
+   "evidence": [
+    "q36"
+   ],
+   "stats": {
+    "parent_rows": 1500,
+    "parent_distinct": 1500,
+    "child_rows": 22505,
+    "child_distinct": 1500,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "PO_HDR.VEND",
+   "to": "VNDMAS.VND",
+   "note": "Vendor on the purchase order.",
+   "evidence": [
+    "q37"
+   ],
+   "stats": {
+    "parent_rows": 148,
+    "parent_distinct": 148,
+    "child_rows": 1400,
+    "child_distinct": 110,
+    "orphans": 21
+   }
+  },
+  {
+   "from": "PO_HDR.SITE_ID",
+   "to": "IM_SITE.SITE_ID",
+   "note": "Receiving site for the PO.",
+   "evidence": [
+    "q38"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 1400,
+    "child_distinct": 5,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "PO_LN.PO_ID",
+   "to": "PO_HDR.PO_ID",
+   "note": "Line belongs to a purchase order.",
+   "evidence": [
+    "q39"
+   ],
+   "stats": {
+    "parent_rows": 1400,
+    "parent_distinct": 1400,
+    "child_rows": 3550,
+    "child_distinct": 1400,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "SHPHED.SCAR",
+   "to": "CARRIER.CARR",
+   "note": "Carrier used for the shipment.",
+   "evidence": [
+    "q40"
+   ],
+   "stats": {
+    "parent_rows": 7,
+    "parent_distinct": 7,
+    "child_rows": 8337,
+    "child_distinct": 7,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "SO_HDR.CUST",
+   "to": "CUSMAS.CUS",
+   "note": "Customer on the sales order.",
+   "evidence": [
+    "q41"
+   ],
+   "stats": {
+    "parent_rows": 805,
+    "parent_distinct": 805,
+    "child_rows": 6500,
+    "child_distinct": 600,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "SO_LN.SO_ID",
+   "to": "SO_HDR.SO_ID",
+   "note": "Line belongs to a sales order.",
+   "evidence": [
+    "q42"
+   ],
+   "stats": {
+    "parent_rows": 6500,
+    "parent_distinct": 6500,
+    "child_rows": 16330,
+    "child_distinct": 6500,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "SO_LN.ITEM",
+   "to": "ITMMAS.ITM",
+   "note": "Item sold on the line.",
+   "evidence": [
+    "q43"
+   ],
+   "stats": {
+    "parent_rows": 1500,
+    "parent_distinct": 1500,
+    "child_rows": 16330,
+    "child_distinct": 1100,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "SO_SHIP.SO_ID",
+   "to": "SO_HDR.SO_ID",
+   "note": "Shipment for a sales order.",
+   "evidence": [
+    "q44"
+   ],
+   "stats": {
+    "parent_rows": 6500,
+    "parent_distinct": 6500,
+    "child_rows": 6080,
+    "child_distinct": 6080,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "SO_SHIP.CARR",
+   "to": "CARRIER.CARR",
+   "note": "Carrier used for the shipment.",
+   "evidence": [
+    "q45"
+   ],
+   "stats": {
+    "parent_rows": 7,
+    "parent_distinct": 7,
+    "child_rows": 6080,
+    "child_distinct": 7,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "SO_SHIP.SITE_ID",
+   "to": "IM_SITE.SITE_ID",
+   "note": "Site the shipment left from.",
+   "evidence": [
+    "q46"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 6080,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "WHSMAS.WMGR",
+   "to": "EMPMAS.EMP",
+   "note": "Warehouse manager is an employee.",
+   "evidence": [
+    "q47"
+   ],
+   "stats": {
+    "parent_rows": 120,
+    "parent_distinct": 120,
+    "child_rows": 8,
+    "child_distinct": 8,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [
+  {
+   "table": "ORDHED",
+   "kind": "mismatch",
+   "description": "Cancelled orders (OSTS = X) should have their total set to zero, but some still carry a non-zero OTOT.",
+   "evidence": "q48",
+   "rows": 7
+  },
+  {
+   "table": "GL_LINE",
+   "kind": "mismatch",
+   "description": "Journal entries whose total debits do not equal total credits. Every line of the unbalanced entry is listed.",
+   "evidence": "q49",
+   "rows": 117
+  },
+  {
+   "table": "IM_STOCK",
+   "kind": "bad_value",
+   "description": "Negative on-hand quantity, which cannot be physically right.",
+   "evidence": "q50",
+   "rows": 763
+  },
+  {
+   "table": "HR_PERS",
+   "kind": "mismatch",
+   "description": "End date falls before start date.",
+   "evidence": "q51",
+   "rows": 3
+  }
+ ],
+ "rejected": [
+  {
+   "type": "relationship",
+   "from": "COMSPL.SORD",
+   "to": "SO_HDR.SO_ID",
+   "reason": "1495 of 5041 values in COMSPL.SORD (30%) don't exist in SO_HDR.SO_ID"
+  },
+  {
+   "type": "relationship",
+   "from": "COST_CTR.OWNER",
+   "to": "EMPMAS.EMP",
+   "reason": "3 of 12 values in COST_CTR.OWNER (25%) don't exist in EMPMAS.EMP"
+  },
+  {
+   "type": "relationship",
+   "from": "SHPHED.SORD",
+   "to": "SO_HDR.SO_ID",
+   "reason": "2172 of 8337 values in SHPHED.SORD (26%) don't exist in SO_HDR.SO_ID"
+  },
+  {
+   "type": "issue",
+   "table": "ORDLIN",
+   "description": "Free-goods lines (LTYP = F) should have a zero extended amount, but some have a non-zero LEXT.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "GL_LINE",
+   "description": "Journal lines that point to a GL account not present in GL_ACCT.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "AR_RCPT",
+   "description": "Receipts pointing to an invoice that does not exist in AR_INV.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "AR_RCPT",
+   "description": "Receipt amount exceeds the amount of the invoice it pays.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "CUSMAS",
+   "description": "Branch customers whose PARCUS head office id does not exist in CUSMAS.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "PO_LN",
+   "description": "Received quantity exceeds the quantity ordered.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "SO_LN",
+   "description": "Line amount does not equal quantity times price.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "EMPMAS",
+   "description": "Termination date falls before the hire date.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "SO_SHIP",
+   "description": "Delivery date is before the ship date.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "AR_INV",
+   "description": "Due date is before the invoice date.",
+   "reason": "the query returns no rows"
+  }
+ ],
+ "summary": "This looks like a mid-sized ERP (sales, purchasing, inventory, AR, GL, HR, freight) with a mix of modern and legacy 3-letter-style table and column names, reportedly merged from two systems (company codes H and B). Core flows: customers (AR_CUST, CUSMAS) and orders (ORDHED/ORDLIN, SO_HDR/SO_LN) feed shipments, invoices and receipts; items (IM_ITEM, ITMMAS) sit in sites, warehouses and stock; purchase orders (PO_HDR/PO_LN) come from vendors; the GL is journal headers and balanced debit/credit lines against accounts and cost centers; HR has employees and a person/department hierarchy. I recorded the foreign keys I could infer from names and sample values, and the data problems I could test with a query: cancelled orders with totals, free-goods lines with extended amounts, unbalanced journals, orphan references, over-receipts, date-order errors, negative stock, and amount mismatches. Relationships were not verified against the data, and the list of issues is not exhaustive.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 14068,
+   "cache_read": 18008,
+   "cache_write": 0
+  },
+  "usd": 0.0072,
+  "seconds": 45.1
+ }
+}

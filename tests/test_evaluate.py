@@ -97,16 +97,24 @@ def test_a_run_gets_no_more_than_what_is_left(sandbox, monkeypatch):
     monkeypatch.setattr(evaluate, "ClaudeLLM", Paid)
     # run 1 spends $3. Run 2 has $1 left, so it's cut off after one step.
     assert evaluate.evaluate(["heldout"], ["agent"], ["m"], 2, 4.0, 60, "medium") == 4.0
+    # and a run that was cut off for coming last isn't a result
+    folder = sandbox / "results/heldout/agent@m"
+    assert (folder / "run1/score.json").exists()
+    assert not (folder / "run2/score.json").exists()
 
 
-def test_summary_table_goes_into_the_readme(sandbox):
+def test_full_table_goes_into_results_and_a_short_one_into_the_readme(sandbox):
     evaluate.evaluate(["heldout"], ["name_heuristic", "profiler"], ["m"], 1, 5.0, 60, "medium")
     text = evaluate.write_summary()
     assert "**heldout**" in text
     assert "| name_heuristic | - | 1 | 0.54 |" in text
     readme = (sandbox / "README.md").read_text("utf-8")
     assert readme.startswith("intro\n") and readme.endswith("outro\n")
-    assert "old table" not in readme and "| profiler | - |" in readme
+    assert "old table" not in readme
+    assert "| Column names only, no LLM | 0.54 | - | - | - | - |" in readme
+    # the wide table only goes into its own file
+    assert "Rejected by verifier" not in readme
+    assert "Rejected by verifier" in (sandbox / "results/RESULTS.md").read_text("utf-8")
     rows = json.loads((sandbox / "results/summary.json").read_text())
     assert [r["system"] for r in rows] == ["name_heuristic", "profiler"]
 
@@ -127,6 +135,31 @@ def test_mean_and_range_over_runs(sandbox):
     assert (row["f1_min"], row["f1_max"]) == (0.5, 0.9)
     assert row["false_claims"] == 2 and row["rejected"] == 2 and row["steps"] == 20
     assert "| agent | m | 3 | 0.70 (0.50-0.90) |" in evaluate.table([row])
+
+
+def row(dataset, system, model, runs, f1, low, high, usd=0.0):
+    return {"dataset": dataset, "system": system, "model": model, "runs": runs, "f1": f1,
+            "f1_min": low, "f1_max": high, "usd": usd}
+
+
+def test_the_short_table_says_how_many_runs_are_behind_a_number():
+    text = evaluate.short_table([
+        row("heldout", "profiler", None, 1, 0.71, 0.71, 0.71),
+        row("heldout", "agent", "claude-opus-5-6", 3, 0.95, 0.9, 1.0, 0.48),
+        row("merged", "agent", "claude-opus-5-6", 1, 0.99, 0.99, 0.99, 1.7),
+        row("heldout", "agent", "claude-haiku-5-5", 5, 0.8, 0.8, 0.8, 0.01),
+        # in RESULTS.md, not here
+        row("heldout", "agent_unverified", "claude-haiku-5-5", 5, 0.8, 0.8, 0.8),
+        row("sakila_seeded", "agent", "claude-haiku-5-5", 5, 0.8, 0.8, 0.8),
+    ])
+    assert text.splitlines()[2:] == [
+        "| Data profiler, no LLM | 0.71 | - | - | - | - |",
+        "| **Agent**, Haiku 5.5 | 0.80 | - | - | - | 0.01 |",
+        "| **Agent**, Opus 5.6 | 0.95 (0.90-1.00) | 0.99 (one run) | - | - | 0.48 |",
+        "",
+        "Mean of 1 to 5 runs per model and database, with the lowest and highest where "
+        "they differ. A dash means not run.",
+    ]
 
 
 def test_only_databases_with_traps_get_a_column_for_them():

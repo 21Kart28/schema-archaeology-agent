@@ -9,6 +9,7 @@ the docker container (PGUSER and PGPASSWORD say who to log in as). CI uses this.
 
 import os
 import subprocess
+import time
 import urllib.request
 from pathlib import Path
 
@@ -25,6 +26,17 @@ FILES = {
 }
 
 
+def fetch(url, dest):
+    """Download a file, trying again when the server is busy (503 and friends)."""
+    for wait in (5, 20, None):
+        try:
+            return urllib.request.urlretrieve(url, dest)
+        except OSError:
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
 def download():
     DATA.mkdir(exist_ok=True)
     for name, url in FILES.items():
@@ -32,7 +44,7 @@ def download():
         if dest.exists():
             continue
         print(f"downloading {name}")
-        urllib.request.urlretrieve(url, dest)
+        fetch(url, dest)
 
 
 def psql(db, sql_file=None, command=None):

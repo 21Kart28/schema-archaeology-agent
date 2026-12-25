@@ -10,7 +10,8 @@ trace.jsonl (every step). Runs that are already there are skipped, so a
 stopped evaluation picks up where it left off. --max-usd stops new LLM runs
 from starting once that much has been spent in this invocation.
 
-The table in the README is built from those files and nothing else.
+results/RESULTS.md and the short table in the README are built from those files
+and nothing else.
 """
 
 import argparse
@@ -22,7 +23,7 @@ from statistics import mean
 from .agent import SYSTEM_UNVERIFIED, Limits, Trace, run_agent
 from .baselines import names_only_prompt, run_name_heuristic, run_one_call, single_shot_prompt
 from .db import connect
-from .llm import DEFAULT_MODEL, ClaudeLLM
+from .llm import DEFAULT_MODEL, PRICES, ClaudeLLM
 from .profiler import hints, profile, run_profiler
 from .score import load_truth, score
 from .tools import UNVERIFIED_TOOLS
@@ -41,6 +42,7 @@ DATASETS = {
     "merged": str(ROOT / "data" / "merged.sqlite"),
 }
 NO_LLM = ["name_heuristic", "profiler"]
+PER_RUN_USD = 5.0  # the most one run may cost
 LLM = ["names_only", "single_shot", "agent", "agent_unverified", "hybrid"]
 
 
@@ -85,7 +87,7 @@ def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=Fals
                     db = connect(DATASETS[dataset])
                     llm = ClaudeLLM(model, effort) if uses_llm else None
                     trace = Trace(folder / "trace.jsonl") if uses_llm else None
-                    limits = Limits(steps=steps, usd=min(5.0, max_usd - spent))
+                    limits = Limits(steps=steps, usd=min(PER_RUN_USD, max_usd - spent))
                     try:
                         report = run_system(system, db, llm, trace, limits)
                     except Exception as e:  # an API error shouldn't lose the other runs
@@ -107,6 +109,13 @@ def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=Fals
                         if failures >= 3:
                             print("three runs failed, stopping")
                             return spent
+                        continue
+                    if run.get("stopped") == "usd" and limits.usd < PER_RUN_USD:
+                        # It ran out of the evaluation's money, not its own.
+                        # Scoring it would punish it for coming last.
+                        print(f"{dataset} {label} run{n} was cut off by the spending cap, "
+                              f"not saved. Spent ${spent:.2f}.")
+                        db.close()
                         continue
                     result = score(report, truth, db)
                     db.close()
@@ -186,20 +195,81 @@ def table(rows):
     return "\n".join(out)
 
 
+# What the README shows. Everything else is in RESULTS.md.
+SHORT_DATASETS = {
+    "heldout": "Held-out, 13 tables",
+    "merged": "Two companies merged, 44 tables",
+    "sakila_obf": "Sakila, names removed",
+    "chinook_obf": "Chinook, names removed",
+}
+SHORT_SYSTEMS = {
+    "name_heuristic": "Column names only, no LLM",
+    "profiler": "Data profiler, no LLM",
+    "single_shot": "One call, no tools",
+    "agent": "**Agent**",
+}
+
+
+def short_table(rows):
+    """Verified F1 only: systems down, databases across."""
+    by_key = {(r["dataset"], r["system"], r["model"]): r for r in rows}
+    lines = [f"| Verified F1 | {' | '.join(SHORT_DATASETS.values())} | $ per held-out run |",
+             "|---|" + "---|" * (len(SHORT_DATASETS) + 1)]
+    run_counts = set()
+    for system, title in SHORT_SYSTEMS.items():
+        # the cheapest model first
+        for model in reversed(PRICES) if system in LLM else [None]:
+            mine = [by_key.get((dataset, system, model)) for dataset in SHORT_DATASETS]
+            if not any(mine):
+                continue
+            if model:
+                run_counts |= {r["runs"] for r in mine if r}
+                family, *version = model.removeprefix("claude-").split("-")
+                name = f"{title}, {family.capitalize()} {'.'.join(version)}"
+            else:
+                name = title
+            usd = mine[0]["usd"] if model and mine[0] else None
+            # a tenth of a cent is a real price here, not zero
+            usd = "-" if usd is None else f"{usd:.2f}" if usd >= 0.01 else f"{usd:.3f}"
+            lines.append(f"| {name} | {' | '.join(short_cell(r) for r in mine)} | {usd} |")
+    if run_counts:
+        low, high = min(run_counts), max(run_counts)
+        runs = f"{low} to {high}" if low != high else f"{low}"
+        lines += ["", f"Mean of {runs} runs per model and database, with the lowest and highest "
+                      "where they differ. A dash means not run."]
+    return "\n".join(lines)
+
+
+def short_cell(r):
+    if r is None:
+        return "-"
+    mean_, low, high = (f"{r[k]:.2f}" for k in ("f1", "f1_min", "f1_max"))
+    if r["model"] and r["runs"] == 1:
+        return f"{mean_} (one run)"
+    return mean_ if low == high else f"{mean_} ({low}-{high})"
+
+
 START, END = "<!-- results:start -->", "<!-- results:end -->"
+RESULTS_INTRO = """\
+# Results
+
+Written by `python -m schema_archaeology.evaluate` from the runs in this folder. Verified F1 is
+the mean over the runs, with the lowest and highest. The other columns are means. What the
+databases and systems are is in the [README](../README.md).
+"""
 
 
 def write_summary():
     rows = summarize()
     save(RESULTS / "summary.json", rows)
     text = table(rows)
-    (RESULTS / "RESULTS.md").write_text(text, "utf-8")
+    (RESULTS / "RESULTS.md").write_text(f"{RESULTS_INTRO}\n{text}", "utf-8")
     readme = ROOT / "README.md"
     content = readme.read_text("utf-8")
     if START in content and END in content:
         before, rest = content.split(START)
         after = rest.split(END)[1]
-        readme.write_text(f"{before}{START}\n{text}\n{END}{after}", "utf-8")
+        readme.write_text(f"{before}{START}\n{short_table(rows)}\n{END}{after}", "utf-8")
     return text
 
 

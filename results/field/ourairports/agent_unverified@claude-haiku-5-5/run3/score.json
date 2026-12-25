@@ -1,0 +1,24 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "missed": [],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "navaids: frequency_khz is -1, which is not a valid frequency (4 rows: BIK, CAA, MQD x2). (4 rows)",
+  "runways: length_ft or width_ft is zero or negative, which is impossible for a runway (e.g. LFQL 0x0, MT40 width -1). (10 rows)",
+  "airport_frequencies: frequency_mhz above 1000 MHz, outside any aviation voice band (30 rows, e.g. DAUx airports at 889.4 and 1123.5 at YSSY). (30 rows)",
+  "airport_frequencies: Repeated row: same airport, type and frequency stored twice under consecutive ids. Flagged on the later id of each pair. (21 rows)",
+  "runways: Repeated runway: same airport, runway idents, length and width stored more than once. Flagged on the later id of each pair. (19 rows)"
+ ]
+}

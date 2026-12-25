@@ -165,9 +165,15 @@ def score_issues(report, truth, db):
     ]
 
     found, failed, unmatched, tolerated, trapped = set(), [], [], [], set()
+    seen = set()
     for claim in report["issues"]:
         label = f"{claim['table']}: {claim.get('description', '')}"
         sql = queries.get(claim.get("evidence"))
+        # the same query twice is one claim, whatever the description says
+        if (norm(claim["table"]), sql) in seen:
+            continue
+        if sql is not None:
+            seen.add((norm(claim["table"]), sql))
         if sql is None:
             failed.append(f"{label} (no query)")
             continue

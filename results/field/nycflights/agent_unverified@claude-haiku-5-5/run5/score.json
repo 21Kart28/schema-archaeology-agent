@@ -1,0 +1,21 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier",
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa"
+ ],
+ "missed": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "airports: SYA (Eareckson Air Station, Alaska) has a positive longitude 174.11; it should be negative (Western Hemisphere, matching its America/Anchorage timezone). (1 rows)",
+  "airports: MYF (Montgomery Field, CA, lon -117) and DVT (Deer Valley, AZ, lon -112) have tz=8 and tzone=Asia/Chongqing, which contradicts their US locations (should be about -8 / America/Los_Angeles and -7 / America/Phoenix). (2 rows)",
+  "airports: EEN (Dillant Hopkins Airport, Keene NH) has lat and lon swapped: lat 72.27 and lon 42.90, where it should be lat 42.90 and lon -72.27. (1 rows)",
+  "flights: dest code is not in airports.faa. All are Puerto Rico airports (SJU, BQN, STT, PSE), which are missing from the airports table. Rows identified by rowid because flights has no primary key. (7602 rows)",
+  "flights: tailnum is set but does not exist in planes.tailnum (about 15% of flights). Rows identified by rowid because flights has no primary key. (50094 rows)",
+  "flights: time_hour has no matching hourly observation in weather.time_hour, so the flight cannot be joined to its weather. Rows identified by rowid because flights has no primary key. (1293 rows)"
+ ]
+}

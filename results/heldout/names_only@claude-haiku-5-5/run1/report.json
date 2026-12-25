@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "The database has 13 tables: CUSTMAST, EMPL, INVBAL, ITEMMAST, ITMCAT, ORDDTL, ORDHDR, PMTS, REGION, SHPMT, VENDOR, WHSE, and X_AUDIT_LOG. From the names alone, the likely links are order header and detail (ORDHDR to ORDDTL), orders to customers (ORDHDR to CUSTMAST), order lines to items (ORDDTL to ITEMMAST), items to item categories (ITEMMAST to ITMCAT), items to inventory balances by warehouse (INVBAL to ITEMMAST and WHSE), shipments and payments to orders, customers to regions, warehouses to regions, and items to vendors. None of these are recorded because I have no column names to check them against. The audit log is probably standalone. To document the relationships properly, I need the column lists for each table, or query access to check them.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 800,
+   "cache_read": 0,
+   "cache_write": 1277
+  },
+  "usd": 0.0006,
+  "seconds": 3.8
+ }
+}

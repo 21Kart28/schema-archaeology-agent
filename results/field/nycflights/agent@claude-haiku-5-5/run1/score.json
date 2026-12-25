@@ -1,0 +1,21 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier",
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa"
+ ],
+ "missed": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "wrongly_rejected": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "to_check": [],
+ "issues_to_check": [
+  "weather: wind_speed of 1048.36 at EWR 2013-02-12 08:00 is physically impossible (other readings are well under 100). (1 rows)",
+  "weather: Repeated weather observations for the same origin and hour at EWR, JFK and LGA on 2013-11-03 at hour 1 (two rows each, with differing values). (6 rows)",
+  "flights: Destination code (dest) not present in airports.faa. (7602 rows)",
+  "flights: Tail number (tailnum) is set but does not exist in planes.tailnum (about 15% of flights). (50094 rows)"
+ ]
+}

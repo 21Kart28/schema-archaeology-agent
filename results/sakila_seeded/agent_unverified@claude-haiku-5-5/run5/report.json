@@ -1,0 +1,576 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "SELECT\n(SELECT count(*) FROM address a WHERE NOT EXISTS (SELECT 1 FROM city c WHERE c.city_id=a.city_id)) AS addr_city_orphan,\n(SELECT count(*) FROM city c WHERE NOT EXISTS (SELECT 1 FROM country k WHERE k.country_id=c.country_id)) AS city_country_orphan,\n(SELECT count(*) FROM customer c WHERE NOT EXISTS (SELECT 1 FROM store s WHERE s.store_id=c.store_id)) AS cust_store_orphan,\n(SELECT count(*) FROM customer c WHERE NOT EXISTS (SELECT 1 FROM address a WHERE a.address_id=c.address_id)) AS cust_addr_orphan,\n(SELECT count(*) FROM film f WHERE NOT EXISTS (SELECT 1 FROM language l WHERE l.language_id=f.language_id)) AS film_lang_orphan,\n(SELECT count(*) FROM film f WHERE f.original_language_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM language l WHERE l.language_id=f.original_language_id)) AS film_origlang_orphan,\n(SELECT count(*) FROM film_actor x WHERE NOT EXISTS (SELECT 1 FROM actor a WHERE a.actor_id=x.actor_id)) AS fa_actor_orphan,\n(SELECT count(*) FROM film_actor x WHERE NOT EXISTS (SELECT 1 FROM film f WHERE f.film_id=x.film_id)) AS fa_film_orphan,\n(SELECT count(*) FROM film_category x WHERE NOT EXISTS (SELECT 1 FROM film f WHERE f.film_id=x.film_id)) AS fc_film_orphan,\n(SELECT count(*) FROM film_category x WHERE NOT EXISTS (SELECT 1 FROM category c WHERE c.category_id=x.category_id)) AS fc_cat_orphan,\n(SELECT count(*) FROM inventory i WHERE NOT EXISTS (SELECT 1 FROM film f WHERE f.film_id=i.film_id)) AS inv_film_orphan,\n(SELECT count(*) FROM inventory i WHERE NOT EXISTS (SELECT 1 FROM store s WHERE s.store_id=i.store_id)) AS inv_store_orphan,\n(SELECT count(*) FROM payment p WHERE NOT EXISTS (SELECT 1 FROM customer c WHERE c.customer_id=p.customer_id)) AS pay_cust_orphan,\n(SELECT count(*) FROM payment p WHERE NOT EXISTS (SELECT 1 FROM staff s WHERE s.staff_id=p.staff_id)) AS pay_staff_orphan,\n(SELECT count(*) FROM payment p WHERE NOT EXISTS (SELECT 1 FROM rental r WHERE r.rental_id=p.rental_id)) AS pay_rental_orphan,\n(SELECT count(*) FROM rental r WHERE NOT EXISTS (SELECT 1 FROM inventory i WHERE i.inventory_id=r.inventory_id)) AS rent_inv_orphan,\n(SELECT count(*) FROM rental r WHERE NOT EXISTS (SELECT 1 FROM customer c WHERE c.customer_id=r.customer_id)) AS rent_cust_orphan,\n(SELECT count(*) FROM rental r WHERE NOT EXISTS (SELECT 1 FROM staff s WHERE s.staff_id=r.staff_id)) AS rent_staff_orphan,\n(SELECT count(*) FROM staff s WHERE NOT EXISTS (SELECT 1 FROM address a WHERE a.address_id=s.address_id)) AS staff_addr_orphan,\n(SELECT count(*) FROM staff s WHERE NOT EXISTS (SELECT 1 FROM store st WHERE st.store_id=s.store_id)) AS staff_store_orphan,\n(SELECT count(*) FROM store s WHERE NOT EXISTS (SELECT 1 FROM staff st WHERE st.staff_id=s.manager_staff_id)) AS store_mgr_orphan,\n(SELECT count(*) FROM store s WHERE NOT EXISTS (SELECT 1 FROM address a WHERE a.address_id=s.address_id)) AS store_addr_orphan"
+  },
+  {
+   "id": "q2",
+   "sql": "SELECT 'fa' AS src, x.actor_id AS bad_id, count(*) AS n FROM film_actor x WHERE NOT EXISTS (SELECT 1 FROM actor a WHERE a.actor_id=x.actor_id) GROUP BY x.actor_id UNION ALL SELECT 'pay_staff', p.staff_id, count(*) FROM payment p WHERE NOT EXISTS (SELECT 1 FROM staff s WHERE s.staff_id=p.staff_id) GROUP BY p.staff_id UNION ALL SELECT 'rent_inv', r.inventory_id, count(*) FROM rental r WHERE NOT EXISTS (SELECT 1 FROM inventory i WHERE i.inventory_id=r.inventory_id) GROUP BY r.inventory_id"
+  },
+  {
+   "id": "q3",
+   "sql": "SELECT 'p01' t, count(*) n, min(payment_date) mn, max(payment_date) mx, sum(CASE WHEN amount<0 THEN 1 ELSE 0 END) neg FROM payment_p2007_01 UNION ALL SELECT 'p02', count(*), min(payment_date), max(payment_date), sum(CASE WHEN amount<0 THEN 1 ELSE 0 END) FROM payment_p2007_02 UNION ALL SELECT 'p03', count(*), min(payment_date), max(payment_date), sum(CASE WHEN amount<0 THEN 1 ELSE 0 END) FROM payment_p2007_03 UNION ALL SELECT 'p04', count(*), min(payment_date), max(payment_date), sum(CASE WHEN amount<0 THEN 1 ELSE 0 END) FROM payment_p2007_04 UNION ALL SELECT 'p05', count(*), min(payment_date), max(payment_date), sum(CASE WHEN amount<0 THEN 1 ELSE 0 END) FROM payment_p2007_05 UNION ALL SELECT 'p06', count(*), min(payment_date), max(payment_date), sum(CASE WHEN amount<0 THEN 1 ELSE 0 END) FROM payment_p2007_06 UNION ALL SELECT 'payment', count(*), min(payment_date), max(payment_date), sum(CASE WHEN amount<0 THEN 1 ELSE 0 END) FROM payment"
+  },
+  {
+   "id": "q4",
+   "sql": "SELECT\n(SELECT count(*) FROM rental WHERE return_date IS NOT NULL AND return_date < rental_date) AS ret_before_rent,\n(SELECT count(*) FROM rental WHERE return_date IS NULL) AS open_rentals,\n(SELECT count(*) FROM payment WHERE amount < 0) AS neg_amt,\n(SELECT count(*) FROM payment WHERE amount = 0) AS zero_amt,\n(SELECT count(*) FROM film WHERE length <= 0) AS bad_len,\n(SELECT count(*) FROM film WHERE rental_rate <= 0 OR replacement_cost <= 0) AS bad_price,\n(SELECT count(*) FROM film WHERE rental_duration <= 0) AS bad_dur,\n(SELECT count(*) FROM actor a WHERE NOT EXISTS (SELECT 1 FROM film_actor f WHERE f.actor_id=a.actor_id)) AS actor_no_film,\n(SELECT count(*) FROM (SELECT first_name,last_name FROM actor GROUP BY 1,2 HAVING count(*)>1) d) AS dup_actor_names,\n(SELECT count(*) FROM (SELECT title,release_year FROM film GROUP BY 1,2 HAVING count(*)>1) d) AS dup_film,\n(SELECT count(*) FROM (SELECT inventory_id FROM rental GROUP BY 1 HAVING count(*)>1) d) AS dup_rent_inv,\n(SELECT count(*) FROM (SELECT rental_id FROM payment GROUP BY 1 HAVING count(*)>1) d) AS dup_pay_rental,\n(SELECT count(*) FROM (SELECT email FROM customer WHERE email IS NOT NULL GROUP BY 1 HAVING count(*)>1) d) AS dup_email,\n(SELECT count(*) FROM customer WHERE email IS NULL) AS null_email,\n(SELECT count(*) FROM film WHERE release_year NOT BETWEEN 1888 AND 2100) AS bad_year,\n(SELECT count(*) FROM rental WHERE rental_date > now()) AS future_rent,\n(SELECT count(*) FROM payment WHERE payment_date > now()) AS future_pay"
+  },
+  {
+   "id": "q5",
+   "sql": "SELECT\n(SELECT count(*) FROM inventory i WHERE NOT EXISTS (SELECT 1 FROM rental r WHERE r.inventory_id=i.inventory_id)) AS inv_never_rented,\n(SELECT count(*) FROM film f WHERE NOT EXISTS (SELECT 1 FROM inventory i WHERE i.film_id=f.film_id)) AS film_no_inventory,\n(SELECT count(*) FROM payment p JOIN rental r ON r.rental_id=p.rental_id WHERE p.customer_id<>r.customer_id) AS pay_cust_mismatch,\n(SELECT count(*) FROM payment p JOIN rental r ON r.rental_id=p.rental_id WHERE p.staff_id<>r.staff_id) AS pay_staff_mismatch,\n(SELECT count(*) FROM rental r JOIN inventory i ON i.inventory_id=r.inventory_id WHERE r.rental_date < i.last_update) AS rent_before_inv,\n(SELECT count(*) FROM film WHERE original_language_id = language_id) AS same_lang,\n(SELECT count(*) FROM staff WHERE store_id NOT IN (SELECT store_id FROM store)) AS staff_bad_store,\n(SELECT count(*) FROM customer c JOIN address a ON a.address_id=c.address_id JOIN city ci ON ci.city_id=a.city_id WHERE 1=0) AS placeholder,\n(SELECT count(*) FROM address WHERE postal_code IS NULL) AS null_postal,\n(SELECT count(*) FROM (SELECT city_id, address FROM address GROUP BY 1,2 HAVING count(*)>1) d) AS dup_addr,\n(SELECT count(*) FROM (SELECT city, country_id FROM city GROUP BY 1,2 HAVING count(*)>1) d) AS dup_city,\n(SELECT count(*) FROM (SELECT country FROM country GROUP BY 1 HAVING count(*)>1) d) AS dup_country,\n(SELECT count(*) FROM (SELECT name FROM category GROUP BY 1 HAVING count(*)>1) d) AS dup_cat,\n(SELECT count(*) FROM (SELECT title FROM film GROUP BY 1 HAVING count(*)>1) d) AS dup_title_any,\n(SELECT count(*) FROM customer WHERE create_date > current_date) AS future_create,\n(SELECT count(*) FROM customer WHERE activebool = false AND active = 1) AS active_mismatch,\n(SELECT count(*) FROM customer WHERE activebool = true AND (active IS NULL OR active<>1)) AS active_mismatch2"
+  },
+  {
+   "id": "q6",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"city\" WHERE \"city_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"city_id\") FROM \"city\") AS parent_distinct,\n               (SELECT count(*) FROM \"address\" WHERE \"city_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"city_id\") FROM \"address\") AS child_distinct,\n               (SELECT count(*) FROM \"address\" a\n                LEFT JOIN (SELECT DISTINCT \"city_id\" AS parent_key FROM \"city\") b\n                       ON b.parent_key = a.\"city_id\"\n                WHERE a.\"city_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q7",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"country\" WHERE \"country_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"country_id\") FROM \"country\") AS parent_distinct,\n               (SELECT count(*) FROM \"city\" WHERE \"country_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"country_id\") FROM \"city\") AS child_distinct,\n               (SELECT count(*) FROM \"city\" a\n                LEFT JOIN (SELECT DISTINCT \"country_id\" AS parent_key FROM \"country\") b\n                       ON b.parent_key = a.\"country_id\"\n                WHERE a.\"country_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q8",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"address\" WHERE \"address_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"address_id\") FROM \"address\") AS parent_distinct,\n               (SELECT count(*) FROM \"customer\" WHERE \"address_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"address_id\") FROM \"customer\") AS child_distinct,\n               (SELECT count(*) FROM \"customer\" a\n                LEFT JOIN (SELECT DISTINCT \"address_id\" AS parent_key FROM \"address\") b\n                       ON b.parent_key = a.\"address_id\"\n                WHERE a.\"address_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q9",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"store\" WHERE \"store_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"store_id\") FROM \"store\") AS parent_distinct,\n               (SELECT count(*) FROM \"customer\" WHERE \"store_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"store_id\") FROM \"customer\") AS child_distinct,\n               (SELECT count(*) FROM \"customer\" a\n                LEFT JOIN (SELECT DISTINCT \"store_id\" AS parent_key FROM \"store\") b\n                       ON b.parent_key = a.\"store_id\"\n                WHERE a.\"store_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q10",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"language\" WHERE \"language_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"language_id\") FROM \"language\") AS parent_distinct,\n               (SELECT count(*) FROM \"film\" WHERE \"language_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"language_id\") FROM \"film\") AS child_distinct,\n               (SELECT count(*) FROM \"film\" a\n                LEFT JOIN (SELECT DISTINCT \"language_id\" AS parent_key FROM \"language\") b\n                       ON b.parent_key = a.\"language_id\"\n                WHERE a.\"language_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q11",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"language\" WHERE \"language_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"language_id\") FROM \"language\") AS parent_distinct,\n               (SELECT count(*) FROM \"film\" WHERE \"original_language_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"original_language_id\") FROM \"film\") AS child_distinct,\n               (SELECT count(*) FROM \"film\" a\n                LEFT JOIN (SELECT DISTINCT \"language_id\" AS parent_key FROM \"language\") b\n                       ON b.parent_key = a.\"original_language_id\"\n                WHERE a.\"original_language_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q12",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"actor\" WHERE \"actor_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"actor_id\") FROM \"actor\") AS parent_distinct,\n               (SELECT count(*) FROM \"film_actor\" WHERE \"actor_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"actor_id\") FROM \"film_actor\") AS child_distinct,\n               (SELECT count(*) FROM \"film_actor\" a\n                LEFT JOIN (SELECT DISTINCT \"actor_id\" AS parent_key FROM \"actor\") b\n                       ON b.parent_key = a.\"actor_id\"\n                WHERE a.\"actor_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q13",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"film\" WHERE \"film_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"film_id\") FROM \"film\") AS parent_distinct,\n               (SELECT count(*) FROM \"film_actor\" WHERE \"film_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"film_id\") FROM \"film_actor\") AS child_distinct,\n               (SELECT count(*) FROM \"film_actor\" a\n                LEFT JOIN (SELECT DISTINCT \"film_id\" AS parent_key FROM \"film\") b\n                       ON b.parent_key = a.\"film_id\"\n                WHERE a.\"film_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q14",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"film\" WHERE \"film_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"film_id\") FROM \"film\") AS parent_distinct,\n               (SELECT count(*) FROM \"film_category\" WHERE \"film_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"film_id\") FROM \"film_category\") AS child_distinct,\n               (SELECT count(*) FROM \"film_category\" a\n                LEFT JOIN (SELECT DISTINCT \"film_id\" AS parent_key FROM \"film\") b\n                       ON b.parent_key = a.\"film_id\"\n                WHERE a.\"film_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q15",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"category\" WHERE \"category_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"category_id\") FROM \"category\") AS parent_distinct,\n               (SELECT count(*) FROM \"film_category\" WHERE \"category_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"category_id\") FROM \"film_category\") AS child_distinct,\n               (SELECT count(*) FROM \"film_category\" a\n                LEFT JOIN (SELECT DISTINCT \"category_id\" AS parent_key FROM \"category\") b\n                       ON b.parent_key = a.\"category_id\"\n                WHERE a.\"category_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q16",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"film\" WHERE \"film_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"film_id\") FROM \"film\") AS parent_distinct,\n               (SELECT count(*) FROM \"inventory\" WHERE \"film_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"film_id\") FROM \"inventory\") AS child_distinct,\n               (SELECT count(*) FROM \"inventory\" a\n                LEFT JOIN (SELECT DISTINCT \"film_id\" AS parent_key FROM \"film\") b\n                       ON b.parent_key = a.\"film_id\"\n                WHERE a.\"film_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q17",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"store\" WHERE \"store_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"store_id\") FROM \"store\") AS parent_distinct,\n               (SELECT count(*) FROM \"inventory\" WHERE \"store_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"store_id\") FROM \"inventory\") AS child_distinct,\n               (SELECT count(*) FROM \"inventory\" a\n                LEFT JOIN (SELECT DISTINCT \"store_id\" AS parent_key FROM \"store\") b\n                       ON b.parent_key = a.\"store_id\"\n                WHERE a.\"store_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q18",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"inventory\" WHERE \"inventory_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"inventory_id\") FROM \"inventory\") AS parent_distinct,\n               (SELECT count(*) FROM \"rental\" WHERE \"inventory_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"inventory_id\") FROM \"rental\") AS child_distinct,\n               (SELECT count(*) FROM \"rental\" a\n                LEFT JOIN (SELECT DISTINCT \"inventory_id\" AS parent_key FROM \"inventory\") b\n                       ON b.parent_key = a.\"inventory_id\"\n                WHERE a.\"inventory_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q19",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"customer\" WHERE \"customer_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"customer_id\") FROM \"customer\") AS parent_distinct,\n               (SELECT count(*) FROM \"rental\" WHERE \"customer_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"customer_id\") FROM \"rental\") AS child_distinct,\n               (SELECT count(*) FROM \"rental\" a\n                LEFT JOIN (SELECT DISTINCT \"customer_id\" AS parent_key FROM \"customer\") b\n                       ON b.parent_key = a.\"customer_id\"\n                WHERE a.\"customer_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q20",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"staff\" WHERE \"staff_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"staff_id\") FROM \"staff\") AS parent_distinct,\n               (SELECT count(*) FROM \"rental\" WHERE \"staff_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"staff_id\") FROM \"rental\") AS child_distinct,\n               (SELECT count(*) FROM \"rental\" a\n                LEFT JOIN (SELECT DISTINCT \"staff_id\" AS parent_key FROM \"staff\") b\n                       ON b.parent_key = a.\"staff_id\"\n                WHERE a.\"staff_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q21",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"rental\" WHERE \"rental_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"rental_id\") FROM \"rental\") AS parent_distinct,\n               (SELECT count(*) FROM \"payment\" WHERE \"rental_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"rental_id\") FROM \"payment\") AS child_distinct,\n               (SELECT count(*) FROM \"payment\" a\n                LEFT JOIN (SELECT DISTINCT \"rental_id\" AS parent_key FROM \"rental\") b\n                       ON b.parent_key = a.\"rental_id\"\n                WHERE a.\"rental_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q22",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"customer\" WHERE \"customer_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"customer_id\") FROM \"customer\") AS parent_distinct,\n               (SELECT count(*) FROM \"payment\" WHERE \"customer_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"customer_id\") FROM \"payment\") AS child_distinct,\n               (SELECT count(*) FROM \"payment\" a\n                LEFT JOIN (SELECT DISTINCT \"customer_id\" AS parent_key FROM \"customer\") b\n                       ON b.parent_key = a.\"customer_id\"\n                WHERE a.\"customer_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q23",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"staff\" WHERE \"staff_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"staff_id\") FROM \"staff\") AS parent_distinct,\n               (SELECT count(*) FROM \"payment\" WHERE \"staff_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"staff_id\") FROM \"payment\") AS child_distinct,\n               (SELECT count(*) FROM \"payment\" a\n                LEFT JOIN (SELECT DISTINCT \"staff_id\" AS parent_key FROM \"staff\") b\n                       ON b.parent_key = a.\"staff_id\"\n                WHERE a.\"staff_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q24",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"address\" WHERE \"address_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"address_id\") FROM \"address\") AS parent_distinct,\n               (SELECT count(*) FROM \"staff\" WHERE \"address_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"address_id\") FROM \"staff\") AS child_distinct,\n               (SELECT count(*) FROM \"staff\" a\n                LEFT JOIN (SELECT DISTINCT \"address_id\" AS parent_key FROM \"address\") b\n                       ON b.parent_key = a.\"address_id\"\n                WHERE a.\"address_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q25",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"store\" WHERE \"store_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"store_id\") FROM \"store\") AS parent_distinct,\n               (SELECT count(*) FROM \"staff\" WHERE \"store_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"store_id\") FROM \"staff\") AS child_distinct,\n               (SELECT count(*) FROM \"staff\" a\n                LEFT JOIN (SELECT DISTINCT \"store_id\" AS parent_key FROM \"store\") b\n                       ON b.parent_key = a.\"store_id\"\n                WHERE a.\"store_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q26",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"staff\" WHERE \"staff_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"staff_id\") FROM \"staff\") AS parent_distinct,\n               (SELECT count(*) FROM \"store\" WHERE \"manager_staff_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"manager_staff_id\") FROM \"store\") AS child_distinct,\n               (SELECT count(*) FROM \"store\" a\n                LEFT JOIN (SELECT DISTINCT \"staff_id\" AS parent_key FROM \"staff\") b\n                       ON b.parent_key = a.\"manager_staff_id\"\n                WHERE a.\"manager_staff_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q27",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"address\" WHERE \"address_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"address_id\") FROM \"address\") AS parent_distinct,\n               (SELECT count(*) FROM \"store\" WHERE \"address_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"address_id\") FROM \"store\") AS child_distinct,\n               (SELECT count(*) FROM \"store\" a\n                LEFT JOIN (SELECT DISTINCT \"address_id\" AS parent_key FROM \"address\") b\n                       ON b.parent_key = a.\"address_id\"\n                WHERE a.\"address_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q28",
+   "sql": "SELECT 'active' k, customer_id::text id, activebool::text a, active::text b FROM customer WHERE activebool = true AND (active IS NULL OR active<>1) UNION ALL SELECT 'dupemail', customer_id::text, email, NULL FROM customer WHERE email IN (SELECT email FROM customer WHERE email IS NOT NULL GROUP BY 1 HAVING count(*)>1) UNION ALL SELECT 'zeroamt', payment_id::text, amount::text, NULL FROM payment WHERE amount=0 UNION ALL SELECT 'custmis', p.payment_id::text, p.customer_id::text, r.customer_id::text FROM payment p JOIN rental r ON r.rental_id=p.rental_id WHERE p.customer_id<>r.customer_id"
+  },
+  {
+   "id": "q29",
+   "sql": "SELECT x.actor_id, x.film_id FROM film_actor x WHERE NOT EXISTS (SELECT 1 FROM actor a WHERE a.actor_id = x.actor_id)"
+  },
+  {
+   "id": "q30",
+   "sql": "SELECT p.payment_id FROM payment p WHERE NOT EXISTS (SELECT 1 FROM staff s WHERE s.staff_id = p.staff_id)"
+  },
+  {
+   "id": "q31",
+   "sql": "SELECT r.rental_id FROM rental r WHERE NOT EXISTS (SELECT 1 FROM inventory i WHERE i.inventory_id = r.inventory_id)"
+  },
+  {
+   "id": "q32",
+   "sql": "SELECT payment_id FROM payment WHERE amount < 0"
+  },
+  {
+   "id": "q33",
+   "sql": "SELECT rental_id FROM rental WHERE return_date IS NOT NULL AND return_date < rental_date"
+  },
+  {
+   "id": "q34",
+   "sql": "SELECT film_id FROM film WHERE length <= 0"
+  },
+  {
+   "id": "q35",
+   "sql": "SELECT payment_id FROM payment WHERE rental_id IN (SELECT rental_id FROM payment GROUP BY rental_id HAVING count(*) > 1)"
+  },
+  {
+   "id": "q36",
+   "sql": "SELECT customer_id FROM customer WHERE activebool = true AND (active IS NULL OR active <> 1)"
+  },
+  {
+   "id": "q37",
+   "sql": "SELECT customer_id FROM customer WHERE email IN (SELECT email FROM customer WHERE email IS NOT NULL GROUP BY email HAVING count(*) > 1)"
+  },
+  {
+   "id": "q38",
+   "sql": "SELECT p.payment_id FROM payment p JOIN rental r ON r.rental_id = p.rental_id WHERE p.customer_id <> r.customer_id"
+  }
+ ],
+ "relationships": [
+  {
+   "from": "address.city_id",
+   "to": "city.city_id",
+   "note": "Address belongs to a city; 0 orphans.",
+   "evidence": [
+    "q6"
+   ],
+   "stats": {
+    "parent_rows": 600,
+    "parent_distinct": 600,
+    "child_rows": 603,
+    "child_distinct": 599,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "city.country_id",
+   "to": "country.country_id",
+   "note": "City belongs to a country; 0 orphans.",
+   "evidence": [
+    "q7"
+   ],
+   "stats": {
+    "parent_rows": 109,
+    "parent_distinct": 109,
+    "child_rows": 600,
+    "child_distinct": 109,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "customer.address_id",
+   "to": "address.address_id",
+   "note": "Customer's address; 0 orphans.",
+   "evidence": [
+    "q8"
+   ],
+   "stats": {
+    "parent_rows": 603,
+    "parent_distinct": 603,
+    "child_rows": 602,
+    "child_distinct": 599,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "customer.store_id",
+   "to": "store.store_id",
+   "note": "Customer's home store; 0 orphans.",
+   "evidence": [
+    "q9"
+   ],
+   "stats": {
+    "parent_rows": 2,
+    "parent_distinct": 2,
+    "child_rows": 602,
+    "child_distinct": 2,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "film.language_id",
+   "to": "language.language_id",
+   "note": "Film's language; 0 orphans.",
+   "evidence": [
+    "q10"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 1000,
+    "child_distinct": 1,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "film.original_language_id",
+   "to": "language.language_id",
+   "note": "Film's original language (nullable); 0 orphans.",
+   "evidence": [
+    "q11"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 0,
+    "child_distinct": 0,
+    "orphans": 0
+   },
+   "would_reject": "film.original_language_id is null in every row"
+  },
+  {
+   "from": "film_actor.actor_id",
+   "to": "actor.actor_id",
+   "note": "Actor in a film; 29 rows point at missing actor ids (5 is one of them).",
+   "evidence": [
+    "q12"
+   ],
+   "stats": {
+    "parent_rows": 199,
+    "parent_distinct": 199,
+    "child_rows": 5462,
+    "child_distinct": 200,
+    "orphans": 29
+   }
+  },
+  {
+   "from": "film_actor.film_id",
+   "to": "film.film_id",
+   "note": "Film's cast link; 0 orphans.",
+   "evidence": [
+    "q13"
+   ],
+   "stats": {
+    "parent_rows": 1000,
+    "parent_distinct": 1000,
+    "child_rows": 5462,
+    "child_distinct": 997,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "film_category.film_id",
+   "to": "film.film_id",
+   "note": "Film's category link; 0 orphans.",
+   "evidence": [
+    "q14"
+   ],
+   "stats": {
+    "parent_rows": 1000,
+    "parent_distinct": 1000,
+    "child_rows": 1000,
+    "child_distinct": 1000,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "film_category.category_id",
+   "to": "category.category_id",
+   "note": "Category of a film; 0 orphans.",
+   "evidence": [
+    "q15"
+   ],
+   "stats": {
+    "parent_rows": 16,
+    "parent_distinct": 16,
+    "child_rows": 1000,
+    "child_distinct": 16,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "inventory.film_id",
+   "to": "film.film_id",
+   "note": "Physical copy's film; 0 orphans.",
+   "evidence": [
+    "q16"
+   ],
+   "stats": {
+    "parent_rows": 1000,
+    "parent_distinct": 1000,
+    "child_rows": 4578,
+    "child_distinct": 958,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "inventory.store_id",
+   "to": "store.store_id",
+   "note": "Store holding the copy; 0 orphans.",
+   "evidence": [
+    "q17"
+   ],
+   "stats": {
+    "parent_rows": 2,
+    "parent_distinct": 2,
+    "child_rows": 4578,
+    "child_distinct": 2,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "rental.inventory_id",
+   "to": "inventory.inventory_id",
+   "note": "Copy rented; 10 rentals point at missing inventory ids.",
+   "evidence": [
+    "q18"
+   ],
+   "stats": {
+    "parent_rows": 4578,
+    "parent_distinct": 4578,
+    "child_rows": 16044,
+    "child_distinct": 4580,
+    "orphans": 10
+   }
+  },
+  {
+   "from": "rental.customer_id",
+   "to": "customer.customer_id",
+   "note": "Renting customer; 0 orphans.",
+   "evidence": [
+    "q19"
+   ],
+   "stats": {
+    "parent_rows": 602,
+    "parent_distinct": 602,
+    "child_rows": 16044,
+    "child_distinct": 599,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "rental.staff_id",
+   "to": "staff.staff_id",
+   "note": "Staff who processed rental; 0 orphans.",
+   "evidence": [
+    "q20"
+   ],
+   "stats": {
+    "parent_rows": 2,
+    "parent_distinct": 2,
+    "child_rows": 16044,
+    "child_distinct": 2,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "payment.rental_id",
+   "to": "rental.rental_id",
+   "note": "Rental a payment settles; 0 orphans.",
+   "evidence": [
+    "q21"
+   ],
+   "stats": {
+    "parent_rows": 16044,
+    "parent_distinct": 16044,
+    "child_rows": 16049,
+    "child_distinct": 16044,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "payment.customer_id",
+   "to": "customer.customer_id",
+   "note": "Paying customer; 0 orphans.",
+   "evidence": [
+    "q22"
+   ],
+   "stats": {
+    "parent_rows": 602,
+    "parent_distinct": 602,
+    "child_rows": 16049,
+    "child_distinct": 599,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "payment.staff_id",
+   "to": "staff.staff_id",
+   "note": "Staff who took payment; 6 rows point at missing staff ids (3 is one).",
+   "evidence": [
+    "q23"
+   ],
+   "stats": {
+    "parent_rows": 2,
+    "parent_distinct": 2,
+    "child_rows": 16049,
+    "child_distinct": 3,
+    "orphans": 6
+   }
+  },
+  {
+   "from": "staff.address_id",
+   "to": "address.address_id",
+   "note": "Staff member's address; 0 orphans.",
+   "evidence": [
+    "q24"
+   ],
+   "stats": {
+    "parent_rows": 603,
+    "parent_distinct": 603,
+    "child_rows": 2,
+    "child_distinct": 2,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "staff.store_id",
+   "to": "store.store_id",
+   "note": "Staff member's store; 0 orphans.",
+   "evidence": [
+    "q25"
+   ],
+   "stats": {
+    "parent_rows": 2,
+    "parent_distinct": 2,
+    "child_rows": 2,
+    "child_distinct": 2,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "store.manager_staff_id",
+   "to": "staff.staff_id",
+   "note": "Store's manager; 0 orphans.",
+   "evidence": [
+    "q26"
+   ],
+   "stats": {
+    "parent_rows": 2,
+    "parent_distinct": 2,
+    "child_rows": 2,
+    "child_distinct": 2,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "store.address_id",
+   "to": "address.address_id",
+   "note": "Store's address; 0 orphans.",
+   "evidence": [
+    "q27"
+   ],
+   "stats": {
+    "parent_rows": 603,
+    "parent_distinct": 603,
+    "child_rows": 2,
+    "child_distinct": 2,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [
+  {
+   "table": "film_actor",
+   "kind": "orphan",
+   "description": "film_actor rows reference actor_ids that do not exist in actor (29 rows, e.g. actor_id 5).",
+   "evidence": "q29",
+   "rows": 29
+  },
+  {
+   "table": "payment",
+   "kind": "orphan",
+   "description": "payment rows reference staff_ids that do not exist in staff (6 rows, e.g. staff_id 3).",
+   "evidence": "q30",
+   "rows": 6
+  },
+  {
+   "table": "rental",
+   "kind": "orphan",
+   "description": "rental rows reference inventory_ids that do not exist in inventory (10 rows, e.g. inventory_id 4000, 2000, 100).",
+   "evidence": "q31",
+   "rows": 10
+  },
+  {
+   "table": "payment",
+   "kind": "bad_value",
+   "description": "Negative payment amounts (4 rows); a payment cannot be negative here.",
+   "evidence": "q32",
+   "rows": 4
+  },
+  {
+   "table": "rental",
+   "kind": "mismatch",
+   "description": "Return date is earlier than rental date (5 rows).",
+   "evidence": "q33",
+   "rows": 5
+  },
+  {
+   "table": "film",
+   "kind": "bad_value",
+   "description": "Film length is zero or negative (3 rows); a film cannot have a non-positive running time.",
+   "evidence": "q34",
+   "rows": 3
+  },
+  {
+   "table": "payment",
+   "kind": "duplicate",
+   "description": "Same rental_id is paid in more than one payment row (2 rentals, payments stored twice).",
+   "evidence": "q35",
+   "rows": 7
+  },
+  {
+   "table": "customer",
+   "kind": "mismatch",
+   "description": "activebool is true but the legacy active flag is 0 (15 rows).",
+   "evidence": "q36",
+   "rows": 15
+  },
+  {
+   "table": "customer",
+   "kind": "duplicate",
+   "description": "Same email address used by more than one customer (3 emails, 6 rows, e.g. MICHELLE.CLARK@sakilacustomer.org on ids 21 and 600).",
+   "evidence": "q37",
+   "rows": 6
+  },
+  {
+   "table": "payment",
+   "kind": "mismatch",
+   "description": "Payment's customer_id differs from the customer_id of the rental it settles (4 rows).",
+   "evidence": "q38",
+   "rows": 4
+  }
+ ],
+ "rejected": [],
+ "summary": "This is a Sakila-style DVD rental database (films, actors, categories, inventory, rentals, payments, customers, staff, stores, and addresses), with no declared foreign keys. I checked every likely reference column by counting values with no matching parent. 21 relationships are recorded. Most resolve cleanly, but three have orphans: film_actor.actor_id (29 rows), payment.staff_id (6 rows) and rental.inventory_id (10 rows).\n\nI recorded 10 issues: those three orphan sets; 4 negative payment amounts; 5 rentals returned before they were rented; 3 films with length <= 0; 2 rentals paid by duplicate payment rows; 15 customers with activebool=true but active=0; 3 duplicated customer emails (6 rows); and 4 payments whose customer differs from the rental's customer.\n\nThings I looked at but did not record, because the evidence was too weak or too broad: 24 zero-amount payments (could be legitimate free rentals); payment.staff_id differing from rental.staff_id on about 8,000 rows (too widespread to call an error); and the payment_p2007_* partition tables, which are all empty while payment holds all 16,049 rows.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 9,
+  "usage": {
+   "input": 36,
+   "output": 15220,
+   "cache_read": 86681,
+   "cache_write": 21340
+  },
+  "usd": 0.0111,
+  "seconds": 52.3
+ }
+}

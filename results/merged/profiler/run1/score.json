@@ -1,12 +1,12 @@
 {
- "f1": 0.5464480874316939,
- "precision": 0.5952380952380952,
- "recall": 0.5050505050505051,
- "correct": 50,
- "false": 34,
- "missed": 49,
+ "f1": 0.5608465608465608,
+ "precision": 0.5888888888888889,
+ "recall": 0.5353535353535354,
+ "correct": 53,
+ "false": 37,
+ "missed": 46,
  "relationships": {
-  "precision": 0.7076923076923077,
+  "precision": 0.696969696969697,
   "recall": 0.6666666666666666,
   "found": [
    "AR_CONT.CUST -> AR_CUST.CUST_ID",
@@ -86,6 +86,7 @@
    "CSHRCT.RINV -> SHPHED.SHP",
    "FRT_BILL.SHIP_REF -> SHPHED.SHP",
    "GL_LINE.LN -> IM_SITE.SITE_ID",
+   "HR_PERS.MGR_ID -> HR_DEPT.HEAD_ID",
    "IM_ITEM.VEND_ID -> HR_PERS.PERS_ID",
    "IM_ITEM.VEND_ID -> XREF_ITEM.XID",
    "IM_TXN.REF_ID -> AR_INV.INV_ID",
@@ -105,16 +106,18 @@
   "unsupported": []
  },
  "issues": {
-  "recall": 0.13333333333333333,
+  "recall": 0.23333333333333334,
   "found": [
+   "broken-emails",
    "delivered-before-shipped",
+   "duplicate-items",
    "freight-billed-twice",
    "lines-without-item",
-   "purchases-without-vendor"
+   "purchases-without-vendor",
+   "totals-in-cents"
   ],
   "missed": [
    "balance-is-not-the-movements",
-   "broken-emails",
    "budget-year-is-not-the-months",
    "cancelled-but-shipped",
    "commission-not-100",
@@ -122,7 +125,6 @@
    "discount-not-taken",
    "due-date-ignores-terms",
    "duplicate-customers",
-   "duplicate-items",
    "invoiced-twice",
    "item-xref-orphans",
    "left-before-joining",
@@ -134,7 +136,6 @@
    "posted-to-a-heading",
    "sold-before-hired",
    "supervisor-circle",
-   "totals-in-cents",
    "transfer-never-arrived",
    "unbalanced-journals",
    "wrong-period",
@@ -143,6 +144,7 @@
   "failed": [],
   "unmatched": [
    "CSHRCT: RINV points at rows missing from SHPHED",
+   "CUSMAS: CNAM has no & in a few rows",
    "CUSMAS: CTAX is nearly unique but some values repeat",
    "IM_TXN: REF_ID points at rows missing from AR_INV",
    "IM_TXN: REF_ID points at rows missing from SO_SHIP",
@@ -150,6 +152,7 @@
    "INVHED: IAMT is zero or negative in a few rows",
    "ITMBAL: BQOH points at rows missing from AR_CUST",
    "ITMMOV: MREF points at rows missing from INVHED",
+   "ORDHED: OTOT is the sum of LEXT in ORDLIN except in a few rows",
    "ORDLIN: LEXT is zero or negative in a few rows",
    "PO_LN: QTY_ORD points at rows missing from VNDMAS",
    "PO_LN: QTY_RCV points at rows missing from AP_VEND",
@@ -160,11 +163,12 @@
   ],
   "allowed": []
  },
- "hallucinated": 19,
- "queries": 84,
- "queries_per_fact": 1.68,
+ "hallucinated": 20,
+ "queries": 90,
+ "queries_per_fact": 1.6981132075471699,
  "traps": 18,
  "trapped": [
+  "cancelled-totals",
   "free-goods",
   "freight-reference",
   "movement-reference",

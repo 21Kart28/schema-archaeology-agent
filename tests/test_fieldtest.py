@@ -70,7 +70,7 @@ def fake_model(script):
     """Stands in for ClaudeLLM: plays the same script in every run."""
 
     class Fake(FakeLLM):
-        def __init__(self, model):
+        def __init__(self, model, effort):
             super().__init__(script)
 
     return Fake
@@ -89,19 +89,24 @@ def test_an_agent_run_is_scored_and_saved(small_field, monkeypatch):
         [("record_relationship", {"from_column": "ORDHDR.CUSTNO", "to_column": "CUSTMAST.CUSTNO"})],
         [("finish", {"summary": "orders"})],
     ]))
-    fieldtest.run(["heldout"], ["agent"], "some-model", 2, 1.0)
+    fieldtest.run(["heldout"], ["agent"], ["some-model"], 2, 1.0)
     folder = small_field / "field" / "heldout" / "agent@some-model"
     assert sorted(p.name for p in folder.iterdir()) == ["run1", "run2"]
     assert (folder / "run1" / "trace.jsonl").exists()
     score = json.loads((folder / "run1" / "score.json").read_text("utf-8"))
     assert score["found"] == ["ORDHDR.CUSTNO -> CUSTMAST.CUSTNO"]
-    assert "| heldout | agent@some-model | 2 | 1 of 20 | 0 | 0 | 0 |" in fieldtest.table()
+    rows = fieldtest.summary()
+    assert "| heldout | agent@some-model | 2 | 1 of 20 | 0 | 0 | 0 |" in fieldtest.table(rows)
+    # what the demo site reads
+    assert rows[1] == {"dataset": "heldout", "system": "agent", "model": "some-model", "run": 2,
+                       "documented": 20, "found": 1, "wrongly_rejected": 0, "to_check": 0,
+                       "issues_to_check": 0}
 
 
 def test_a_run_cut_off_by_the_budget_is_not_a_result(small_field, monkeypatch, capsys):
     monkeypatch.setattr(fieldtest, "ClaudeLLM", fake_model([[("list_tables", {})]] * 3))
     monkeypatch.setattr("schema_archaeology.agent.cost", lambda model, usage: 1.0)
-    fieldtest.run(["heldout"], ["agent"], "some-model", 2, 1.0)
+    fieldtest.run(["heldout"], ["agent"], ["some-model"], 2, 1.0)
     out = capsys.readouterr().out
     assert "run1 stopped on usd, not saved" in out
     assert "skipping heldout agent@some-model run2" in out

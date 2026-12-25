@@ -15,8 +15,9 @@ reference is found or missed, and that can be counted. Any other claim might be
 true, so it's listed for a person to check instead of being called false. The
 same goes for every data problem a system reports.
 
-Results go in results/field/<database>/<system>/run<n>/ and the table in
-results/FIELD.md is built from those files.
+Results go in results/field/<database>/<system>/run<n>/. The table in
+results/FIELD.md and results/field.json, which the demo site reads, are built
+from those files.
 """
 
 import argparse
@@ -24,7 +25,7 @@ import json
 
 from .agent import Limits, Trace
 from .db import connect
-from .evaluate import LLM, NO_LLM, RESULTS, ROOT, run_system, save
+from .evaluate import LLM, NO_LLM, PER_RUN_USD, RESULTS, ROOT, run_system, save
 from .llm import DEFAULT_MODEL, ClaudeLLM
 from .score import load_truth, norm
 
@@ -58,51 +59,67 @@ def compare(report, truth):
     }
 
 
-def run(datasets, systems, model, runs, max_usd, force=False):
+def run(datasets, systems, models, runs, max_usd, effort="medium", force=False):
     spent = 0.0
     for dataset in datasets:
         truth = load_truth(dataset)
-        for system in systems:
-            uses_llm = system in LLM
-            label = f"{system}@{model}" if uses_llm else system
-            for n in range(1, (runs if uses_llm else 1) + 1):
+        for system, model in [(s, m) for s in systems for m in (models if s in LLM else [None])]:
+            label = f"{system}@{model}" if model else system
+            for n in range(1, (runs if model else 1) + 1):
                 folder = RESULTS / "field" / dataset / label / f"run{n}"
                 if (folder / "score.json").exists() and not force:
                     continue
-                if uses_llm and spent >= max_usd:
+                if model and spent >= max_usd:
                     print(f"skipping {dataset} {label} run{n}: spending cap reached")
                     continue
                 folder.mkdir(parents=True, exist_ok=True)
                 db = connect(str(FIELD[dataset]))
-                llm = ClaudeLLM(model) if uses_llm else None
-                trace = Trace(folder / "trace.jsonl") if uses_llm else None
-                report = run_system(system, db, llm, trace, Limits(usd=max_usd - spent))
+                llm = ClaudeLLM(model, effort) if model else None
+                trace = Trace(folder / "trace.jsonl") if model else None
+                limits = Limits(usd=min(PER_RUN_USD, max_usd - spent))
+                report = run_system(system, db, llm, trace, limits)
                 db.close()
                 spent += report.get("run", {}).get("usd", 0)
                 stopped = report.get("run", {}).get("stopped")
                 if stopped in ("error", "usd"):
                     # an interrupted run would look like a system that found little
-                    print(f"{dataset} {label} run{n} stopped on {stopped}, not saved")
+                    print(f"{dataset} {label} run{n} stopped on {stopped}, not saved, "
+                          f"spent ${spent:.2f}")
                     continue
                 result = compare(report, truth)
                 save(folder / "report.json", report)
                 save(folder / "score.json", result)
                 print(f"{dataset:12} {label:30} run{n}  {len(result['found'])} of "
                       f"{result['documented']}  spent ${spent:.2f}")
+    return spent
 
 
-def table():
-    """One row per run. With this few runs a mean would hide more than it shows."""
+def summary():
+    """One row of counts per run. With this few runs a mean would hide more than it shows."""
+    rows = []
+    for path in sorted((RESULTS / "field").glob("*/*/run*/score.json")):
+        dataset, label, n = path.parts[-4:-1]
+        system, _, model = label.partition("@")
+        r = json.loads(path.read_text("utf-8"))
+        rows.append({
+            "dataset": dataset, "system": system, "model": model or None,
+            "run": int(n.removeprefix("run")), "documented": r["documented"],
+            **{key: len(r[key]) for key in ("found", "wrongly_rejected", "to_check",
+                                            "issues_to_check")},
+        })
+    return rows
+
+
+def table(rows):
     lines = ["| Database | System | Run | Documented references found | "
              "Rejected by our verifier although documented | Other relationships claimed | "
              "Issues claimed, not checked |",
              "|---|---|---|---|---|---|---|"]
-    for path in sorted((RESULTS / "field").glob("*/*/run*/score.json")):
-        dataset, system, n = path.parts[-4:-1]
-        r = json.loads(path.read_text("utf-8"))
-        lines.append(f"| {dataset} | {system} | {n.removeprefix('run')} | "
-                     f"{len(r['found'])} of {r['documented']} | {len(r['wrongly_rejected'])} | "
-                     f"{len(r['to_check'])} | {len(r['issues_to_check'])} |")
+    for r in rows:
+        label = f"{r['system']}@{r['model']}" if r["model"] else r["system"]
+        lines.append(f"| {r['dataset']} | {label} | {r['run']} | "
+                     f"{r['found']} of {r['documented']} | {r['wrongly_rejected']} | "
+                     f"{r['to_check']} | {r['issues_to_check']} |")
     return "\n".join(lines) + "\n"
 
 
@@ -110,16 +127,20 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m schema_archaeology.fieldtest")
     parser.add_argument("--datasets", default=",".join(FIELD))
     parser.add_argument("--systems", default=",".join(NO_LLM))
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--models", default=DEFAULT_MODEL)
     parser.add_argument("--runs", type=int, default=1, help="runs per LLM system")
+    parser.add_argument("--effort", default="medium")
     parser.add_argument("--max-usd", type=float, default=4.0,
                         help="stop starting LLM runs after this much is spent")
     parser.add_argument("--force", action="store_true", help="redo runs that exist")
     args = parser.parse_args(argv)
-    run(args.datasets.split(","), args.systems.split(","), args.model, args.runs,
-        args.max_usd, args.force)
-    (RESULTS / "FIELD.md").write_text(table(), "utf-8")
-    print(table())
+    spent = run(args.datasets.split(","), args.systems.split(","), args.models.split(","),
+                args.runs, args.max_usd, args.effort, args.force)
+    print(f"\nspent about ${spent:.2f}\n")
+    rows = summary()
+    save(RESULTS / "field.json", rows)
+    (RESULTS / "FIELD.md").write_text(table(rows), "utf-8")
+    print(table(rows))
 
 
 if __name__ == "__main__":

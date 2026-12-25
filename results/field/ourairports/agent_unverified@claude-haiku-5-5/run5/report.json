@@ -1,0 +1,329 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "SELECT (SELECT count(*) FROM airports) AS airports_n, (SELECT count(DISTINCT id) FROM airports) AS airports_id, (SELECT count(DISTINCT ident) FROM airports) AS airports_ident, (SELECT count(*) FROM countries) AS countries_n, (SELECT count(DISTINCT id) FROM countries) AS countries_id, (SELECT count(DISTINCT code) FROM countries) AS countries_code, (SELECT count(*) FROM regions) AS regions_n, (SELECT count(DISTINCT id) FROM regions) AS regions_id, (SELECT count(DISTINCT code) FROM regions) AS regions_code, (SELECT count(*) FROM runways) AS runways_n, (SELECT count(*) FROM airport_frequencies) AS freq_n, (SELECT count(*) FROM navaids) AS navaids_n"
+  },
+  {
+   "id": "q2",
+   "sql": "SELECT 'freq.airport_ref' AS col, count(*) AS total, sum(CASE WHEN airport_ref IS NULL THEN 1 ELSE 0 END) AS nulls, sum(CASE WHEN airport_ref NOT IN (SELECT id FROM airports) THEN 1 ELSE 0 END) AS orphans FROM airport_frequencies UNION ALL SELECT 'freq.airport_ident', count(*), sum(CASE WHEN airport_ident IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN airport_ident NOT IN (SELECT ident FROM airports) THEN 1 ELSE 0 END) FROM airport_frequencies UNION ALL SELECT 'runways.airport_ref', count(*), sum(CASE WHEN airport_ref IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN airport_ref NOT IN (SELECT id FROM airports) THEN 1 ELSE 0 END) FROM runways UNION ALL SELECT 'runways.airport_ident', count(*), sum(CASE WHEN airport_ident IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN airport_ident NOT IN (SELECT ident FROM airports) THEN 1 ELSE 0 END) FROM runways UNION ALL SELECT 'airports.iso_country', count(*), sum(CASE WHEN iso_country IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN iso_country NOT IN (SELECT code FROM countries) THEN 1 ELSE 0 END) FROM airports UNION ALL SELECT 'airports.iso_region', count(*), sum(CASE WHEN iso_region IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN iso_region NOT IN (SELECT code FROM regions) THEN 1 ELSE 0 END) FROM airports UNION ALL SELECT 'regions.iso_country', count(*), sum(CASE WHEN iso_country IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN iso_country NOT IN (SELECT code FROM countries) THEN 1 ELSE 0 END) FROM regions UNION ALL SELECT 'navaids.iso_country', count(*), sum(CASE WHEN iso_country IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN iso_country NOT IN (SELECT code FROM countries) THEN 1 ELSE 0 END) FROM navaids UNION ALL SELECT 'navaids.associated_airport', count(*), sum(CASE WHEN associated_airport IS NULL THEN 1 ELSE 0 END), sum(CASE WHEN associated_airport NOT IN (SELECT ident FROM airports) THEN 1 ELSE 0 END) FROM navaids"
+  },
+  {
+   "id": "q3",
+   "sql": "SELECT 'freq' AS t, count(*) AS mismatches FROM airport_frequencies f JOIN airports a ON a.id = f.airport_ref WHERE a.ident <> f.airport_ident UNION ALL SELECT 'runways', count(*) FROM runways r JOIN airports a ON a.id = r.airport_ref WHERE a.ident <> r.airport_ident UNION ALL SELECT 'airports.iso_region->region.iso_country mismatch', count(*) FROM airports a JOIN regions r ON r.code = a.iso_region WHERE r.iso_country <> a.iso_country UNION ALL SELECT 'airports.iso_country->countries.code (same as continent?)', count(*) FROM airports a JOIN countries c ON c.code = a.iso_country WHERE c.continent <> a.continent"
+  },
+  {
+   "id": "q4",
+   "sql": "SELECT 'navaids.associated_airport match airports.ident' AS check_name, count(*) AS n FROM navaids n JOIN airports a ON a.ident = n.associated_airport UNION ALL SELECT 'regions.code = iso_region pattern', count(*) FROM regions WHERE code LIKE '%-%' UNION ALL SELECT 'countries code length 2', count(*) FROM countries WHERE length(code)=2"
+  },
+  {
+   "id": "q5",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airports\" WHERE \"id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"id\") FROM \"airports\") AS parent_distinct,\n               (SELECT count(*) FROM \"airport_frequencies\" WHERE \"airport_ref\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"airport_ref\") FROM \"airport_frequencies\") AS child_distinct,\n               (SELECT count(*) FROM \"airport_frequencies\" a\n                LEFT JOIN (SELECT DISTINCT \"id\" AS parent_key FROM \"airports\") b\n                       ON b.parent_key = a.\"airport_ref\"\n                WHERE a.\"airport_ref\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q6",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airports\" WHERE \"ident\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ident\") FROM \"airports\") AS parent_distinct,\n               (SELECT count(*) FROM \"airport_frequencies\" WHERE \"airport_ident\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"airport_ident\") FROM \"airport_frequencies\") AS child_distinct,\n               (SELECT count(*) FROM \"airport_frequencies\" a\n                LEFT JOIN (SELECT DISTINCT \"ident\" AS parent_key FROM \"airports\") b\n                       ON b.parent_key = a.\"airport_ident\"\n                WHERE a.\"airport_ident\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q7",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airports\" WHERE \"id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"id\") FROM \"airports\") AS parent_distinct,\n               (SELECT count(*) FROM \"runways\" WHERE \"airport_ref\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"airport_ref\") FROM \"runways\") AS child_distinct,\n               (SELECT count(*) FROM \"runways\" a\n                LEFT JOIN (SELECT DISTINCT \"id\" AS parent_key FROM \"airports\") b\n                       ON b.parent_key = a.\"airport_ref\"\n                WHERE a.\"airport_ref\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q8",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airports\" WHERE \"ident\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ident\") FROM \"airports\") AS parent_distinct,\n               (SELECT count(*) FROM \"runways\" WHERE \"airport_ident\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"airport_ident\") FROM \"runways\") AS child_distinct,\n               (SELECT count(*) FROM \"runways\" a\n                LEFT JOIN (SELECT DISTINCT \"ident\" AS parent_key FROM \"airports\") b\n                       ON b.parent_key = a.\"airport_ident\"\n                WHERE a.\"airport_ident\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q9",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"countries\" WHERE \"code\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"code\") FROM \"countries\") AS parent_distinct,\n               (SELECT count(*) FROM \"airports\" WHERE \"iso_country\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"iso_country\") FROM \"airports\") AS child_distinct,\n               (SELECT count(*) FROM \"airports\" a\n                LEFT JOIN (SELECT DISTINCT \"code\" AS parent_key FROM \"countries\") b\n                       ON b.parent_key = a.\"iso_country\"\n                WHERE a.\"iso_country\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q10",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"regions\" WHERE \"code\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"code\") FROM \"regions\") AS parent_distinct,\n               (SELECT count(*) FROM \"airports\" WHERE \"iso_region\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"iso_region\") FROM \"airports\") AS child_distinct,\n               (SELECT count(*) FROM \"airports\" a\n                LEFT JOIN (SELECT DISTINCT \"code\" AS parent_key FROM \"regions\") b\n                       ON b.parent_key = a.\"iso_region\"\n                WHERE a.\"iso_region\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q11",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"countries\" WHERE \"code\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"code\") FROM \"countries\") AS parent_distinct,\n               (SELECT count(*) FROM \"regions\" WHERE \"iso_country\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"iso_country\") FROM \"regions\") AS child_distinct,\n               (SELECT count(*) FROM \"regions\" a\n                LEFT JOIN (SELECT DISTINCT \"code\" AS parent_key FROM \"countries\") b\n                       ON b.parent_key = a.\"iso_country\"\n                WHERE a.\"iso_country\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q12",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"countries\" WHERE \"code\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"code\") FROM \"countries\") AS parent_distinct,\n               (SELECT count(*) FROM \"navaids\" WHERE \"iso_country\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"iso_country\") FROM \"navaids\") AS child_distinct,\n               (SELECT count(*) FROM \"navaids\" a\n                LEFT JOIN (SELECT DISTINCT \"code\" AS parent_key FROM \"countries\") b\n                       ON b.parent_key = a.\"iso_country\"\n                WHERE a.\"iso_country\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q13",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airports\" WHERE \"ident\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ident\") FROM \"airports\") AS parent_distinct,\n               (SELECT count(*) FROM \"navaids\" WHERE \"associated_airport\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"associated_airport\") FROM \"navaids\") AS child_distinct,\n               (SELECT count(*) FROM \"navaids\" a\n                LEFT JOIN (SELECT DISTINCT \"ident\" AS parent_key FROM \"airports\") b\n                       ON b.parent_key = a.\"associated_airport\"\n                WHERE a.\"associated_airport\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q14",
+   "sql": "SELECT a.iso_country, a.continent AS airport_cont, c.continent AS country_cont, count(*) n FROM airports a JOIN countries c ON c.code = a.iso_country WHERE c.continent <> a.continent GROUP BY 1,2,3 ORDER BY n DESC LIMIT 40"
+  },
+  {
+   "id": "q15",
+   "sql": "SELECT min(latitude_deg), max(latitude_deg), min(longitude_deg), max(longitude_deg), min(elevation_ft), max(elevation_ft), sum(latitude_deg IS NULL), sum(longitude_deg IS NULL), sum(name IS NULL), sum(type IS NULL), sum(ident IS NULL) FROM airports"
+  },
+  {
+   "id": "q16",
+   "sql": "SELECT type, count(*) FROM airports GROUP BY type ORDER BY 2 DESC"
+  },
+  {
+   "id": "q17",
+   "sql": "SELECT min(length_ft), max(length_ft), min(width_ft), max(width_ft), sum(length_ft IS NULL), sum(length_ft<=0), sum(lighted NOT IN (0,1)), sum(closed NOT IN (0,1)), sum(closed=1), min(le_heading_degT), max(le_heading_degT), min(he_heading_degT), max(he_heading_degT) FROM runways"
+  },
+  {
+   "id": "q18",
+   "sql": "SELECT id, airport_ident, length_ft, width_ft, le_ident, he_ident, le_heading_degT, he_heading_degT FROM runways WHERE width_ft <= 0 OR length_ft <= 0 OR he_heading_degT > 360 OR le_heading_degT > 360 OR length_ft IS NULL LIMIT 100"
+  },
+  {
+   "id": "q19",
+   "sql": "SELECT id, airport_ident, length_ft, width_ft, le_ident, he_ident, le_heading_degT, he_heading_degT FROM runways WHERE width_ft < 0 OR he_heading_degT > 360 OR le_heading_degT > 360 OR length_ft = 0"
+  },
+  {
+   "id": "q20",
+   "sql": "SELECT id FROM runways WHERE he_heading_degT > 360 OR le_heading_degT > 360"
+  },
+  {
+   "id": "q21",
+   "sql": "SELECT id FROM runways WHERE width_ft < 0"
+  },
+  {
+   "id": "q22",
+   "sql": "SELECT id FROM runways WHERE length_ft = 0"
+  },
+  {
+   "id": "q23",
+   "sql": "SELECT min(frequency_mhz), max(frequency_mhz), sum(frequency_mhz IS NULL), (SELECT count(*) FROM (SELECT airport_ref, type, frequency_mhz FROM airport_frequencies GROUP BY 1,2,3 HAVING count(*)>1)) AS dup_groups FROM airport_frequencies"
+  },
+  {
+   "id": "q24",
+   "sql": "SELECT min(frequency_khz), max(frequency_khz), min(dme_frequency_khz), max(dme_frequency_khz), min(magnetic_variation_deg), max(magnetic_variation_deg), min(elevation_ft), max(elevation_ft), sum(ident IS NULL), (SELECT count(*) FROM (SELECT ident FROM navaids GROUP BY ident HAVING count(*)>1)) AS dup_idents FROM navaids"
+  },
+  {
+   "id": "q25",
+   "sql": "SELECT (SELECT count(*) FROM (SELECT icao_code FROM airports WHERE icao_code IS NOT NULL GROUP BY icao_code HAVING count(*)>1)) AS dup_icao, (SELECT count(*) FROM airports WHERE scheduled_service NOT IN ('yes','no')) AS bad_sched, (SELECT count(*) FROM airports WHERE type='closed' AND scheduled_service='yes') AS closed_sched, (SELECT count(*) FROM countries WHERE name IS NULL) AS null_country_names, (SELECT count(*) FROM (SELECT name FROM countries GROUP BY name HAVING count(*)>1)) AS dup_country_names"
+  },
+  {
+   "id": "q26",
+   "sql": "SELECT id, ident, name, type, frequency_khz, magnetic_variation_deg FROM navaids WHERE frequency_khz < 0 OR frequency_khz = 0"
+  },
+  {
+   "id": "q27",
+   "sql": "SELECT count(*) AS exact_dup_rows FROM (SELECT ident, name, type, frequency_khz, latitude_deg, longitude_deg, iso_country FROM navaids GROUP BY ident, name, type, frequency_khz, latitude_deg, longitude_deg, iso_country HAVING count(*)>1)"
+  },
+  {
+   "id": "q28",
+   "sql": "SELECT f.id, f.airport_ref, f.airport_ident, f.type, f.description, f.frequency_mhz FROM airport_frequencies f JOIN (SELECT airport_ref, type, frequency_mhz FROM airport_frequencies GROUP BY 1,2,3 HAVING count(*)>1) d ON d.airport_ref=f.airport_ref AND d.type=f.type AND d.frequency_mhz=f.frequency_mhz ORDER BY f.airport_ref, f.id LIMIT 30"
+  },
+  {
+   "id": "q29",
+   "sql": "SELECT id, ident, name, type, scheduled_service FROM airports WHERE type='closed' AND scheduled_service='yes'"
+  },
+  {
+   "id": "q30",
+   "sql": "SELECT count(*) AS exact_dup_groups, sum(c) AS extra_rows FROM (SELECT count(*) c FROM airport_frequencies GROUP BY airport_ref, airport_ident, type, description, frequency_mhz HAVING count(*)>1)"
+  },
+  {
+   "id": "q31",
+   "sql": "SELECT max(id) AS id FROM airport_frequencies GROUP BY airport_ref, airport_ident, type, description, frequency_mhz HAVING count(*)>1"
+  },
+  {
+   "id": "q32",
+   "sql": "SELECT max(id) AS id FROM airport_frequencies GROUP BY airport_ref, airport_ident, type, description, frequency_mhz HAVING count(*)>1"
+  },
+  {
+   "id": "q33",
+   "sql": "SELECT id FROM navaids WHERE frequency_khz < 0"
+  },
+  {
+   "id": "q34",
+   "sql": "SELECT n.id, n.ident, n.iso_country, a.iso_country AS airport_country, n.magnetic_variation_deg FROM navaids n JOIN airports a ON a.ident = n.associated_airport WHERE a.iso_country <> n.iso_country OR abs(n.magnetic_variation_deg) > 40"
+  }
+ ],
+ "relationships": [
+  {
+   "from": "airport_frequencies.airport_ref",
+   "to": "airports.id",
+   "note": "Frequency belongs to airport by numeric id; all 30427 rows resolve, none null.",
+   "evidence": [
+    "q5"
+   ],
+   "stats": {
+    "parent_rows": 86601,
+    "parent_distinct": 86601,
+    "child_rows": 30427,
+    "child_distinct": 11241,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "airport_frequencies.airport_ident",
+   "to": "airports.ident",
+   "note": "Airport code of the frequency; all rows resolve and agree with airport_ref.",
+   "evidence": [
+    "q6"
+   ],
+   "stats": {
+    "parent_rows": 86601,
+    "parent_distinct": 86601,
+    "child_rows": 30427,
+    "child_distinct": 11241,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "runways.airport_ref",
+   "to": "airports.id",
+   "note": "Runway belongs to airport by numeric id; all rows resolve, none null.",
+   "evidence": [
+    "q7"
+   ],
+   "stats": {
+    "parent_rows": 86601,
+    "parent_distinct": 86601,
+    "child_rows": 49959,
+    "child_distinct": 42504,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "runways.airport_ident",
+   "to": "airports.ident",
+   "note": "Airport code of the runway; all rows resolve and agree with airport_ref.",
+   "evidence": [
+    "q8"
+   ],
+   "stats": {
+    "parent_rows": 86601,
+    "parent_distinct": 86601,
+    "child_rows": 49959,
+    "child_distinct": 42504,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "airports.iso_country",
+   "to": "countries.code",
+   "note": "Country of each airport; all rows resolve.",
+   "evidence": [
+    "q9"
+   ],
+   "stats": {
+    "parent_rows": 249,
+    "parent_distinct": 249,
+    "child_rows": 86601,
+    "child_distinct": 247,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "airports.iso_region",
+   "to": "regions.code",
+   "note": "Region of each airport; all rows resolve, and region country matches airport country.",
+   "evidence": [
+    "q10"
+   ],
+   "stats": {
+    "parent_rows": 3989,
+    "parent_distinct": 3989,
+    "child_rows": 86601,
+    "child_distinct": 3022,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "regions.iso_country",
+   "to": "countries.code",
+   "note": "Country each region sits in; all rows resolve.",
+   "evidence": [
+    "q11"
+   ],
+   "stats": {
+    "parent_rows": 249,
+    "parent_distinct": 249,
+    "child_rows": 3989,
+    "child_distinct": 249,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "navaids.iso_country",
+   "to": "countries.code",
+   "note": "Country of each navaid; all rows resolve.",
+   "evidence": [
+    "q12"
+   ],
+   "stats": {
+    "parent_rows": 249,
+    "parent_distinct": 249,
+    "child_rows": 11008,
+    "child_distinct": 231,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "navaids.associated_airport",
+   "to": "airports.ident",
+   "note": "Airport a navaid is associated with, by ident; 3633 nulls, the rest all resolve.",
+   "evidence": [
+    "q13"
+   ],
+   "stats": {
+    "parent_rows": 86601,
+    "parent_distinct": 86601,
+    "child_rows": 7375,
+    "child_distinct": 4563,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [
+  {
+   "table": "runways",
+   "kind": "bad_value",
+   "description": "High-end runway heading he_heading_degT is 362 degrees, which is outside the valid 0-360 range for a magnetic/true heading.",
+   "evidence": "q20",
+   "rows": 1
+  },
+  {
+   "table": "runways",
+   "kind": "bad_value",
+   "description": "Runway width_ft is -1, which is a physically impossible width (placeholder value).",
+   "evidence": "q21",
+   "rows": 2
+  },
+  {
+   "table": "runways",
+   "kind": "bad_value",
+   "description": "Runway length_ft is 0, which is impossible for a real runway (often accompanied by width 0).",
+   "evidence": "q22",
+   "rows": 6
+  },
+  {
+   "table": "airport_frequencies",
+   "kind": "duplicate",
+   "description": "Frequency rows repeated exactly (same airport, type, description and frequency) under a different id. One repeat row per group is listed (the higher id).",
+   "evidence": "q32",
+   "rows": 8
+  },
+  {
+   "table": "navaids",
+   "kind": "bad_value",
+   "description": "Navaid frequency_khz is -1, a placeholder rather than a real frequency (all four are closed/retired stations).",
+   "evidence": "q33",
+   "rows": 4
+  }
+ ],
+ "rejected": [],
+ "summary": "This is an OurAirports-style aviation reference database with six tables: airports (86,601), countries (249), regions (3,989), runways (49,959), airport_frequencies (30,427) and navaids (11,008). No foreign keys are declared. I recorded nine relationships, all verified with zero orphans: frequencies and runways reference airports by id and by ident, airports reference countries and regions by ISO code, regions reference countries, navaids reference countries, and navaids reference airports by ident (blank for 3,633 rows).\n\nRecorded issues: 3 runway bad values (a heading of 362 degrees, width of -1, and length of 0), 8 exact duplicate frequency rows, and 4 navaids with frequency -1 kHz. Not recorded as errors: airport continent labels that differ from their country's continent (mostly Russia and US territories, likely source conventions), duplicate-looking frequency groups that are legitimately shared, cross-border navaid associations, and nine closed airports still flagged as scheduled service. The many NULL runway dimensions also looked like normal missing data rather than errors.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 17,
+  "usage": {
+   "input": 68,
+   "output": 11196,
+   "cache_read": 199651,
+   "cache_write": 15924
+  },
+  "usd": 0.0096,
+  "seconds": 67.6
+ }
+}

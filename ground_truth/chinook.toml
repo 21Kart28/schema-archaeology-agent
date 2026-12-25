@@ -112,3 +112,15 @@ SELECT track_id FROM track t WHERE EXISTS (
     WHERE o.name = t.name AND o.album_id = t.album_id AND o.track_id != t.track_id)
 """
 rows = 12
+
+[[allowed]]
+table = "artist"
+description = "Artists with no album"
+query = "SELECT artist_id FROM artist a WHERE NOT EXISTS (SELECT 1 FROM album b WHERE b.artist_id = a.artist_id)"
+rows = 71
+
+[[allowed]]
+table = "track"
+description = "Tracks with no composer"
+query = "SELECT track_id FROM track WHERE composer IS NULL"
+rows = 977

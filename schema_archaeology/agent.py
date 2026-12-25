@@ -19,7 +19,16 @@ from pathlib import Path
 from .llm import cost
 from .tools import TOOLS, Toolbox
 
-SYSTEM = """\
+# Shared with the one-call baseline in baselines.py, so that comparing the two
+# compares the loop and not the wording. It names the general kinds of problem
+# and gives no examples, because examples would be hints at what was planted.
+WHAT_COUNTS = """\
+An issue is a set of rows that are wrong: they point at something that isn't \
+there, repeat something already stored, hold a value that can't be right, or \
+contradict other data. Report one issue per problem, on the table whose rows \
+are wrong, with a query that returns exactly the bad rows."""
+
+SYSTEM = f"""\
 You are exploring a database nobody documented. Work out how its tables relate \
 and where its data is broken, and back every claim with the data.
 
@@ -27,10 +36,9 @@ You have read-only tools to look around, and two tools to record what you find:
 - record_relationship for every column that refers to another table's key. \
 Declared foreign keys are usually missing, so find them from the data. Column \
 names can be misleading or meaningless. Check the values.
-- record_issue for rows that are wrong: values pointing at rows that don't \
-exist, the same thing stored twice, values that can't be right (negative \
-lengths, dates in the future, malformed text), and values that contradict each \
-other (a total that isn't the sum of its lines, two columns that disagree).
+- record_issue for every problem in the data.
+
+{WHAT_COUNTS}
 
 Nothing you say in prose counts. Only recorded claims do, and the harness \
 re-checks each one against the database and rejects what doesn't hold. A wrong \
@@ -40,8 +48,7 @@ rejected, read the reason, then fix it or drop it.
 Be thorough about relationships: go through every table and every column that \
 could be a reference. For issues, look at each table's value ranges, null \
 counts, duplicates and cross-column and cross-table consistency instead of \
-reading sample rows. Report one issue per problem, on the table whose rows are \
-wrong, with a query that returns exactly the bad rows.
+reading sample rows.
 
 You have a limited number of steps. You can call several tools in one step. \
 When you've recorded everything you can back up, call finish."""

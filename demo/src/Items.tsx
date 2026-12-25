@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type Score, type Summary, fullName, label, loadRun, norm } from "./data.ts";
+import { type Score, type Summary, fullName, label, loadScore, norm } from "./data.ts";
 import { plural } from "./format.ts";
 
 // One row per thing in the answer key, one column per system. A filled square
@@ -32,7 +32,7 @@ export default function Items({ systems }: { systems: Summary[] }) {
   useEffect(() => {
     let current = true;
     const scoresOf = (s: Summary) =>
-      Promise.all(Array.from({ length: s.runs }, (_, i) => loadRun(s, i + 1).then((r) => r.score)));
+      Promise.all(Array.from({ length: s.runs }, (_, i) => loadScore(s, i + 1)));
     Promise.all(systems.map(scoresOf)).then((all) => {
       if (!current) return;
       const tallies = all.map(tally);

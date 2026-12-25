@@ -1,0 +1,19 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "missed": [
+  "navaids.iso_country -> countries.code"
+ ],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": []
+}

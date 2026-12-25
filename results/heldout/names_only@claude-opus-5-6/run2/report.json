@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "Judging by table names only, this looks like an order management / distribution database: customers (CUSTMAST), orders (ORDHDR, ORDDTL), payments (PMTS), shipments (SHPMT), items and categories (ITEMMAST, ITMCAT), inventory balances (INVBAL), warehouses (WHSE), vendors (VENDOR), employees (EMPL), regions (REGION) and an audit log (X_AUDIT_LOG). No columns or data were visible, so no relationships or issues were recorded: none could be backed up. This doesn't mean the database has no relationships or that its data is clean.",
+ "run": {
+  "model": "claude-opus-5-6",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 713,
+   "cache_read": 1276,
+   "cache_write": 0
+  },
+  "usd": 0.0145,
+  "seconds": 5.7
+ }
+}

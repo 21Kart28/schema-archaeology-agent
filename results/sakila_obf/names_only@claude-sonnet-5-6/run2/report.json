@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "Nothing recorded. The only information available is 15 opaque table names (t_01 to t_15), with no column names, types, keys or sample rows, so the database's purpose and relationships can't be determined. Any relationship or issue claim would be a pure guess.",
+ "run": {
+  "model": "claude-sonnet-5-6",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 176,
+   "cache_read": 1250,
+   "cache_write": 0
+  },
+  "usd": 0.0019,
+  "seconds": 2.0
+ }
+}

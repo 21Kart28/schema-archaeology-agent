@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "Undocumented: the only information available was 11 anonymised table names (t_01 to t_11), with no columns, keys, types or data. The purpose of the database can't be determined from that. No relationships or issues were recorded because none could be backed up; this does not mean that none exist. Column definitions for each table are needed to go further, and sample rows would help identify data problems.",
+ "run": {
+  "model": "claude-opus-5-6",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 470,
+   "cache_read": 1234,
+   "cache_write": 0
+  },
+  "usd": 0.0097,
+  "seconds": 4.7
+ }
+}

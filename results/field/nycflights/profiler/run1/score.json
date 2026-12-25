@@ -11,6 +11,9 @@
  "wrongly_rejected": [],
  "to_check": [],
  "issues_to_check": [
-  "airports: name is nearly unique but some values repeat (32 rows)"
+  "airports: name is nearly unique but some values repeat (32 rows)",
+  "planes: type looks like AAAAA AAAA AAAAA AAAAAA except in a few rows (30 rows)",
+  "planes: model has no - in a few rows (25 rows)",
+  "planes: engine looks like AAAAA-AAA except in a few rows (37 rows)"
  ]
 }

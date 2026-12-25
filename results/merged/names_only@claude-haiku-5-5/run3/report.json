@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "I only have the 40 table names, not their columns, types, or any rows, so I can't verify any relationship or data problem. I recorded no relationships and no issues, because each claim needs real column names and the harness checks them against the data.\n\nThe names suggest an ERP-style system with these areas:\n- Customers and sales: CUSMAS, AR_CUST, AR_INV, AR_CONT, AR_RCPT, INVHED, CSHRCT, XREF_CUST, SO_HDR, SO_LN, SO_SHIP, SHPHED, ORDHED, ORDLIN.\n- Vendors and purchasing: VNDMAS, AP_VEND, PO_HDR, PO_LN, PRCLST, FRT_BILL, CARRIER, TRMMAS.\n- Inventory: ITMMAS, ITEM/ITMBAL, ITMCLS, ITMMOV, IM_ITEM, IM_SITE, IM_STOCK, IM_TXN, WHSMAS, XREF_ITEM.\n- General ledger: GL_ACCT, GL_BUDGET, GL_JRNL, GL_LINE, COST_CTR, COMSPL.\n- HR: EMPMAS, HR_DEPT, HR_PERS.\n- Codes and housekeeping: SYSCOD, SY_CODE, MIG_NOTE.\n\nLikely links, unconfirmed: header/line pairs (SO_HDR to SO_LN, PO_HDR to PO_LN, ORDHED to ORDLIN, INVHED to its detail), customer and vendor numbers going into AR_INV, SO_HDR, PO_HDR and CUSMAS/VNDMAS, item numbers going into ITMBAL, IM_STOCK, ORDLIN, PO_LN and ITMMAS, and GL_LINE to GL_ACCT and GL_JRNL to GL_LINE. The XREF_ tables and the AR_/IM_ duplicates may be legacy or migration copies, and MIG_NOTE suggests a migration. To document this properly, I need the column lists for these tables.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 1131,
+   "cache_read": 1504,
+   "cache_write": 0
+  },
+  "usd": 0.0006,
+  "seconds": 5.5
+ }
+}

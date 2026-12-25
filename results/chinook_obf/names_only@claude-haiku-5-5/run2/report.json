@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "The database has 11 tables named t_01 through t_11. I was given only the table names, with no column names, data types, or sample values, so I could not identify foreign-key relationships or data problems. No relationships or issues were recorded because none could be verified. Documenting this database properly needs the column list for each table, or query access to inspect the schema and the data.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 459,
+   "cache_read": 1235,
+   "cache_write": 0
+  },
+  "usd": 0.0002,
+  "seconds": 2.7
+ }
+}

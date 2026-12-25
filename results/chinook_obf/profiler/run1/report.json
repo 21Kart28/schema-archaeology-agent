@@ -54,14 +54,22 @@
   },
   {
    "id": "q14",
-   "sql": "SELECT \"c_011\" FROM \"t_07\" WHERE \"c_030\" > now()"
+   "sql": "SELECT \"c_018\" FROM \"t_06\" WHERE trim(\"c_051\") != '' AND \"c_051\" = replace(\"c_051\", '@', '')"
   },
   {
    "id": "q15",
-   "sql": "SELECT \"c_004\" FROM \"t_08\" WHERE \"c_019\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"t_11\" p WHERE p.\"c_024\" = \"t_08\".\"c_019\")"
+   "sql": "SELECT \"c_011\" FROM \"t_07\" WHERE \"c_030\" > now()"
   },
   {
    "id": "q16",
+   "sql": "SELECT \"c_011\" FROM \"t_07\" WHERE \"c_011\" IN (SELECT p.\"c_011\" FROM \"t_07\" p JOIN (SELECT \"c_006\" AS k, count(*) AS n, sum(\"c_025\") AS total FROM \"t_01\" GROUP BY \"c_006\") s ON s.k = p.\"c_011\" WHERE abs(p.\"c_059\" - s.total) >= 0.006)"
+  },
+  {
+   "id": "q17",
+   "sql": "SELECT \"c_004\" FROM \"t_08\" WHERE \"c_019\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"t_11\" p WHERE p.\"c_024\" = \"t_08\".\"c_019\")"
+  },
+  {
+   "id": "q18",
    "sql": "SELECT \"c_008\" FROM \"t_09\" WHERE \"c_003\" <= 0"
   }
  ],
@@ -248,24 +256,38 @@
    "rows": 6
   },
   {
+   "table": "t_06",
+   "kind": "bad_value",
+   "description": "c_051 has no @ in a few rows",
+   "evidence": "q14",
+   "rows": 2
+  },
+  {
    "table": "t_07",
    "kind": "bad_value",
    "description": "c_030 is in the future",
-   "evidence": "q14",
+   "evidence": "q15",
    "rows": 3
+  },
+  {
+   "table": "t_07",
+   "kind": "mismatch",
+   "description": "c_059 is the sum of c_025 in t_01 except in a few rows",
+   "evidence": "q16",
+   "rows": 4
   },
   {
    "table": "t_08",
    "kind": "orphan",
    "description": "c_019 points at rows missing from t_11",
-   "evidence": "q15",
+   "evidence": "q17",
    "rows": 5
   },
   {
    "table": "t_09",
    "kind": "bad_value",
    "description": "c_003 is zero or negative in a few rows",
-   "evidence": "q16",
+   "evidence": "q18",
    "rows": 4
   }
  ],

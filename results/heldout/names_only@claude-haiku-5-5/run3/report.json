@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "I have only the names of 13 tables: CUSTMAST, EMPL, INVBAL, ITEMMAST, ITMCAT, ORDDTL, ORDHDR, PMTS, REGION, SHPMT, VENDOR, WHSE, and X_AUDIT_LOG. I could not see column names, keys, or data, so I recorded no relationships and no issues. From the names alone, this looks like a wholesale or distribution order-management system. Likely links are customers (CUSTMAST) to order headers (ORDHDR), order headers to order details (ORDDTL), items (ITEMMAST) to item categories (ITMCAT), inventory balances (INVBAL) to items and warehouses (WHSE), shipments (SHPMT) and payments (PMTS) to orders, employees (EMPL) and regions (REGION) to customers or warehouses, and vendors (VENDOR) to items. X_AUDIT_LOG is probably a standalone audit table. These are hypotheses, not verified. To document the relationships properly, I need the column lists for each table, or query access to check key uniqueness and value overlap.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 856,
+   "cache_read": 1277,
+   "cache_write": 0
+  },
+  "usd": 0.0004,
+  "seconds": 4.1
+ }
+}

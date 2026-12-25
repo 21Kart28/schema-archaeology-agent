@@ -11,16 +11,18 @@ single_shot     one LLM call that sees every table's columns and a few rows,
                 but can't run queries.
 """
 
-from .agent import Limits, run_agent
+from .agent import WHAT_COUNTS, Limits, run_agent
 from .tools import FINISH_TOOL, RECORD_TOOLS, Toolbox, to_text, cell
 from .verify import clean
 
-ONE_CALL = """\
+ONE_CALL = f"""\
 You are documenting a database you can't query. You get one reply. In it, \
 call record_relationship for every column that refers to another table's key \
 and record_issue for every data problem you can write a query for, then call \
 finish. Make all the calls in this one reply. The harness checks each claim \
-against the real data, and wrong claims count against you."""
+against the real data, and wrong claims count against you.
+
+{WHAT_COUNTS}"""
 
 
 def squash(name):

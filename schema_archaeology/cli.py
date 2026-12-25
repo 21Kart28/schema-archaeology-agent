@@ -78,6 +78,15 @@ def parse_args(argv):
     explore.add_argument("--hybrid", action="store_true",
                          help="give the agent the profiler's findings to start from")
 
+    checks = commands.add_parser(
+        "checks", help="turn a report's findings into SQL checks that can be run again")
+    checks.add_argument("report", help="report.json from profile or explore")
+    checks.add_argument("-o", "--out", default="checks", help="folder for the .sql files")
+
+    check = commands.add_parser(
+        "check", help="run the checks. Exits 1 on new bad rows, 2 if a check can't run")
+    check.add_argument("folder")
+
     commands.add_parser(
         "mcp", help="serve the tools to an MCP client such as Claude Code (stdio)")
 
@@ -132,6 +141,19 @@ def run_explore(db, args):
     save(args.out, run.report, db)
 
 
+def run_checks(db, args):
+    from .checks import write_checks
+
+    report = json.loads(Path(args.report).read_text("utf-8"))
+    print(f"wrote {write_checks(db, report, args.out)} checks to {args.out}")
+
+
+def run_check(db, args):
+    from .checks import run_checks
+
+    sys.exit(run_checks(db, args.folder))
+
+
 def run_mcp(db):
     try:
         from .mcp_server import run
@@ -159,10 +181,18 @@ def main(argv=None):
             run_profile(db, args)
         elif args.command == "explore":
             run_explore(db, args)
+        elif args.command == "checks":
+            run_checks(db, args)
+        elif args.command == "check":
+            run_check(db, args)
         elif args.command == "mcp":
             run_mcp(db)
         else:
             print_result(db.run_select(args.query, args.limit))
         db.close()
     except (QueryError, FileNotFoundError, psycopg.OperationalError) as e:
+        if args.command == "check":
+            # exit code 1 would say there are new bad rows, and it never got to look
+            print(f"error: {e}", file=sys.stderr)
+            sys.exit(2)
         sys.exit(f"error: {e}")

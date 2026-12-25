@@ -49,6 +49,7 @@ jobs:
         run: |
           python -m schema_archaeology.evaluate --force --systems name_heuristic,profiler
           python -m schema_archaeology.fieldtest --force
+          python -m schema_archaeology.injection --summary-only
           git diff --exit-code README.md results/
 
   demo:

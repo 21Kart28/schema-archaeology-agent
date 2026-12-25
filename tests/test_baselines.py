@@ -38,10 +38,10 @@ def test_profiler_issues(heldout):
     found = result["issues"]["found"]
     for id_ in ("lines-without-item", "orders-without-customer", "payments-without-order",
                 "duplicate-customers", "negative-costs", "future-orders",
-                "shipped-before-ordered"):
+                "shipped-before-ordered", "wrong-order-totals", "broken-emails"):
         assert id_ in found
     # these need to know what the columns mean
-    for id_ in ("wrong-order-totals", "broken-emails", "entered-after-leaving"):
+    for id_ in ("duplicate-vendors", "entered-after-leaving"):
         assert id_ in result["issues"]["missed"]
     assert 0.5 < result["f1"] < 0.9
 

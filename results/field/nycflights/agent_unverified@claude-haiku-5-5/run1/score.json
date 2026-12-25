@@ -1,0 +1,16 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier",
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa",
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "missed": [],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "flights: dest refers to airports that are not in the airports table (SJU, BQN, STT, PSE and similar), 7,602 rows. (7602 rows)",
+  "flights: tailnum is not found in planes for 50,094 rows (721 distinct tailnums). (50094 rows)"
+ ]
+}

@@ -1,16 +1,16 @@
 {
  "documented": 9,
  "found": [
-  "runways.airport_ref -> airports.id"
- ],
- "missed": [
   "airports.iso_country -> countries.code",
   "airports.iso_region -> regions.code",
   "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
   "runways.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code"
+ ],
+ "missed": [
   "airport_frequencies.airport_ref -> airports.id",
   "airport_frequencies.airport_ident -> airports.ident",
-  "navaids.iso_country -> countries.code",
   "navaids.associated_airport -> airports.ident"
  ],
  "wrongly_rejected": [],
@@ -27,6 +27,7 @@
   "navaids: elevation_ft is zero or negative in a few rows (23 rows)",
   "navaids: dme_latitude_deg is zero or negative in a few rows (49 rows)",
   "navaids: dme_longitude_deg is zero or negative in a few rows (103 rows)",
+  "navaids: associated_airport looks like AAAA except in a few rows (344 rows)",
   "regions: wikipedia_link is nearly unique but some values repeat (26 rows)",
   "runways: length_ft is zero or negative in a few rows (6 rows)",
   "runways: width_ft is zero or negative in a few rows (9 rows)",

@@ -85,6 +85,8 @@ def test_answer_key_scores_one(obf):
         pk = db.describe_table(issue["table"])["primary_key"]
         rows = ", ".join("(" + ", ".join(str(v) for v in k) + ")" for k in issue["keys"])
         sql = f"SELECT {', '.join(pk)} FROM {issue['table']} WHERE ({', '.join(pk)}) IN ({rows})"
-        report["issues"].append({"table": issue["table"], "evidence": query(sql)})
+        # the comment keeps two problems on the same rows two different queries
+        report["issues"].append({"table": issue["table"],
+                                 "evidence": query(f"{sql} -- {issue['id']}")})
     result = score(report, truth, db)
     assert result["f1"] == 1 and result["false"] == 0

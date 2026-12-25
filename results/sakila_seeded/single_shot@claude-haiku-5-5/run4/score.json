@@ -1,0 +1,64 @@
+{
+ "f1": 0.8363636363636363,
+ "precision": 1.0,
+ "recall": 0.71875,
+ "correct": 23,
+ "false": 0,
+ "missed": 9,
+ "relationships": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "found": [
+   "address.city_id -> city.city_id",
+   "city.country_id -> country.country_id",
+   "customer.address_id -> address.address_id",
+   "customer.store_id -> store.store_id",
+   "film.language_id -> language.language_id",
+   "film_actor.actor_id -> actor.actor_id",
+   "film_actor.film_id -> film.film_id",
+   "film_category.film_id -> film.film_id",
+   "film_category.category_id -> category.category_id",
+   "inventory.film_id -> film.film_id",
+   "inventory.store_id -> store.store_id",
+   "payment.customer_id -> customer.customer_id",
+   "payment.staff_id -> staff.staff_id",
+   "payment.rental_id -> rental.rental_id",
+   "rental.inventory_id -> inventory.inventory_id",
+   "rental.customer_id -> customer.customer_id",
+   "rental.staff_id -> staff.staff_id",
+   "staff.address_id -> address.address_id",
+   "staff.store_id -> store.store_id",
+   "store.manager_staff_id -> staff.staff_id",
+   "store.address_id -> address.address_id"
+  ],
+  "missed": [],
+  "wrong": [],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.18181818181818182,
+  "found": [
+   "active-flags-disagree",
+   "returned-before-rented"
+  ],
+  "missed": [
+   "blank-districts",
+   "blank-phones",
+   "duplicate-customers",
+   "film-actors-without-actor",
+   "negative-payments",
+   "payments-on-wrong-rental",
+   "payments-without-staff",
+   "rentals-without-inventory",
+   "zero-length-films"
+  ],
+  "failed": [],
+  "unmatched": [],
+  "allowed": [
+   "payment: Payment amount is zero or negative."
+  ]
+ },
+ "hallucinated": 0,
+ "queries": 24,
+ "queries_per_fact": 1.0434782608695652
+}

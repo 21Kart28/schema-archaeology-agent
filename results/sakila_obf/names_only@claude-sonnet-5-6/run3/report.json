@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "Unknown. Only 15 opaque table names (t_01 to t_15) were available, with no columns or data, so no relationships or data issues could be supported and none were recorded. Documenting this database needs at least each table's column names and types, ideally with keys and a few sample rows.",
+ "run": {
+  "model": "claude-sonnet-5-6",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 263,
+   "cache_read": 1250,
+   "cache_write": 0
+  },
+  "usd": 0.0028,
+  "seconds": 2.3
+ }
+}

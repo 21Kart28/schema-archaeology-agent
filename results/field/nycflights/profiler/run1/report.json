@@ -7,6 +7,18 @@
   {
    "id": "q2",
    "sql": "SELECT \"faa\" FROM \"airports\" WHERE \"name\" IN (SELECT \"name\" FROM \"airports\" GROUP BY \"name\" HAVING count(*) > 1)"
+  },
+  {
+   "id": "q3",
+   "sql": "SELECT \"tailnum\" FROM \"planes\" WHERE trim(\"type\") != '' AND NOT trim(\"type\") GLOB '[A-Za-z][A-Za-z][A-Za-z][A-Za-z][A-Za-z] [A-Za-z][A-Za-z][A-Za-z][A-Za-z] [A-Za-z][A-Za-z][A-Za-z][A-Za-z][A-Za-z] [A-Za-z][A-Za-z][A-Za-z][A-Za-z][A-Za-z][A-Za-z]'"
+  },
+  {
+   "id": "q4",
+   "sql": "SELECT \"tailnum\" FROM \"planes\" WHERE trim(\"model\") != '' AND \"model\" = replace(\"model\", '-', '')"
+  },
+  {
+   "id": "q5",
+   "sql": "SELECT \"tailnum\" FROM \"planes\" WHERE trim(\"engine\") != '' AND NOT trim(\"engine\") GLOB '[A-Za-z][A-Za-z][A-Za-z][A-Za-z][A-Za-z]-[A-Za-z][A-Za-z][A-Za-z]'"
   }
  ],
  "relationships": [
@@ -33,6 +45,27 @@
    "description": "name is nearly unique but some values repeat",
    "evidence": "q2",
    "rows": 32
+  },
+  {
+   "table": "planes",
+   "kind": "bad_value",
+   "description": "type looks like AAAAA AAAA AAAAA AAAAAA except in a few rows",
+   "evidence": "q3",
+   "rows": 30
+  },
+  {
+   "table": "planes",
+   "kind": "bad_value",
+   "description": "model has no - in a few rows",
+   "evidence": "q4",
+   "rows": 25
+  },
+  {
+   "table": "planes",
+   "kind": "bad_value",
+   "description": "engine looks like AAAAA-AAA except in a few rows",
+   "evidence": "q5",
+   "rows": 37
   }
  ],
  "rejected": [],

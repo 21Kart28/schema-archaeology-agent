@@ -1,0 +1,18 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier",
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa"
+ ],
+ "missed": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "airports: Longitude has the wrong sign: continental US airports must have negative longitude (DVT in Arizona, MYF in San Diego show positive values). (2 rows)",
+  "airports: EEN (Dillant Hopkins, Keene NH) has latitude 72.27 and longitude 42.90: the values are swapped and the longitude sign is wrong. Real position is about 42.9N, 72.27W. (1 rows)",
+  "flights: dest code has no matching airport in airports.faa (e.g. BQN, SJU, which are real Puerto Rico airports missing from the airports table). 7602 flights affected. Identified by rowid since flights has no primary key. (7602 rows)"
+ ]
+}

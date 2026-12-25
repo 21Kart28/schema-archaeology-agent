@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "I recorded no relationships and no issues. The only information I have is the list of 15 table names (t_01 through t_15). I don't have their column names, types, keys, or any data, and I can't run queries. A foreign key claim needs a specific referring column and a specific target key, so any claim I made would be a guess and could be wrong. To document the relationships, I need each table's column names and primary keys, or query access to check value overlap between candidate columns.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 382,
+   "cache_read": 1251,
+   "cache_write": 0
+  },
+  "usd": 0.0002,
+  "seconds": 2.8
+ }
+}

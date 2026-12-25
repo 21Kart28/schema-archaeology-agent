@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "I could not record any relationships, and I did not record any data issues. I only have the table names, not their columns, and this session gives me no way to query the data. Recording a relationship needs exact table.column names, and any I guessed would likely be wrong and count against me.\n\nFrom the names alone, these pairings look plausible, but none is verified:\n- CUSTMAST: customer master, probably the target of ORDHDR and PMTS customer references.\n- ORDHDR / ORDDTL: order header and order detail. ORDDTL likely refers to ORDHDR by an order number, and ORDHDR likely refers to CUSTMAST.\n- ITEMMAST: item master. ORDDTL, INVBAL and SHPMT may refer to it by an item number.\n- ITMCAT: item categories. ITEMMAST may refer to it by a category code.\n- INVBAL: inventory balances, probably keyed by item and warehouse (WHSE).\n- WHSE: warehouses. INVBAL, SHPMT and EMPL may refer to it.\n- REGION: regions. CUSTMAST or WHSE may refer to it.\n- EMPL: employees. ORDHDR or SHPMT may refer to an employee or sales rep.\n- VENDOR: suppliers. ITEMMAST may refer to it as a default vendor.\n- PMTS: payments, probably referring to ORDHDR or CUSTMAST.\n- SHPMT: shipments, probably referring to ORDHDR or ORDDTL and to WHSE.\n- X_AUDIT_LOG: an audit log, probably standalone with no foreign keys.\n\nTo document this properly, I need the column list for each table, or access to query the data so I can check these guesses.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 1011,
+   "cache_read": 1277,
+   "cache_write": 0
+  },
+  "usd": 0.0005,
+  "seconds": 4.7
+ }
+}

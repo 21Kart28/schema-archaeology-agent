@@ -1,0 +1,25 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code"
+ ],
+ "missed": [
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "airport_frequencies: Exact duplicate frequency rows (same airport, type, description and frequency); the later id is the extra copy. (8 rows)",
+  "airport_frequencies: Frequency of 0 MHz is a placeholder, not a real radio frequency. (8 rows)",
+  "runways: Runway with zero or negative length or width, which is physically impossible. (10 rows)",
+  "navaids: Navaid frequency stored as -1 kHz, a sentinel for closed stations, not a real frequency. (4 rows)",
+  "runways: High-end heading of 362 degrees is outside the valid 0-360 compass range. (1 rows)"
+ ]
+}

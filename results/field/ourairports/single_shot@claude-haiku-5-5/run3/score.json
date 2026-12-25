@@ -1,0 +1,23 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "airport_frequencies.airport_ref -> airports.id",
+  "navaids.iso_country -> countries.code"
+ ],
+ "missed": [
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "runways: Runway with zero or negative length or width. (10 rows)",
+  "airport_frequencies: Radio frequency outside any plausible aviation band (zero, negative or above 1000 MHz). (38 rows)",
+  "airport_frequencies: Same frequency for the same airport, type, description and value stored more than once; extra copies listed. (8 rows)"
+ ]
+}

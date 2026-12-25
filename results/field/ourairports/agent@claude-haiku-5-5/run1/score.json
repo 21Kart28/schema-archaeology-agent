@@ -1,0 +1,23 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "missed": [],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "regions: Region code KS-U-A has country prefix KS, but iso_country is XK; name is \"(unassigned)\". (1 rows)",
+  "airport_frequencies: frequency_mhz is 0.0, which is not a usable radio frequency; the type/description suggests a frequency was entered as text or missing. (8 rows)",
+  "runways: Runway has a non-positive length or width (0 or -1), which is physically impossible. (10 rows)",
+  "runways: True heading outside the 0\u2013360 degree range (he_heading_degT = 362 for runway 18/36). (1 rows)"
+ ]
+}

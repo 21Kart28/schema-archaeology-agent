@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "I recorded no relationships and no issues. The only information I have is the names of 15 tables (t_01 through t_15). I don't have their column names, keys, or any sample data, and the tools here can't list schemas or run queries. Any foreign key claim would be a guess, and wrong claims count against the result. The table names carry no meaning, so nothing about what these tables hold can be inferred. To document the relationships, I need the column definitions for each table, or a way to query them, so I can check which columns refer to another table's key.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 377,
+   "cache_read": 1251,
+   "cache_write": 0
+  },
+  "usd": 0.0002,
+  "seconds": 2.8
+ }
+}

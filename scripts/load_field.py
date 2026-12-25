@@ -15,6 +15,11 @@ hash, so everyone gets the same rows.
 
 OurAirports also publishes user comments. They're left out because they hold
 people's nicknames.
+
+    python scripts/load_field.py --november    # OurAirports as it was a month earlier
+
+That one goes in data/ourairports_nov.sqlite. Nothing is scored on it. It's there
+to show what `schema-archaeology check` says when real data has moved on.
 """
 
 import csv
@@ -22,16 +27,18 @@ import hashlib
 import io
 import re
 import sqlite3
+import sys
 import tarfile
-import urllib.request
 import zipfile
 from pathlib import Path
+
+from load_samples import fetch
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
 # the repo gets a new commit every day, this is the one from 2026-12-25
-AIRPORTS_URL = ("https://raw.githubusercontent.com/davidmegginson/ourairports-data/"
-                "0923161ce2b82aa6eb3f6342c404ecd1ea5d0874")
+AIRPORTS_URL = "https://raw.githubusercontent.com/davidmegginson/ourairports-data"
+AIRPORTS_COMMIT = "0923161ce2b82aa6eb3f6342c404ecd1ea5d0874"
 AIRPORTS = {
     "airports": "6580b6598505f8965c96f48dd2409a5891d18250860ab2b519ca6466d7b2dc5b",
     "runways": "1c3d2d12f96784f2efd2b749d8134af9f2a4142c908f68bf28ccc9bb9a3e2e7f",
@@ -39,6 +46,15 @@ AIRPORTS = {
     "navaids": "d7292380662c33a95214945023ec0a5b13189599305fd18be739e167a97a9bd1",
     "countries": "2a9dbee691125b0cdb8ceb5fe227c48c903f99c488963b8e53e2ab366521c639",
     "regions": "bc2847233583793e987545674407e44bf898d7b1baaeea798cb07dd37da4a503",
+}
+
+# 2026-11-21. Navaids and countries haven't changed since
+NOVEMBER_COMMIT = "e850302d9e66c2209edaa94a3b36bf8baf4312a1"
+NOVEMBER = AIRPORTS | {
+    "airports": "eeb71bb033c440c9f542837f374ec460abdca649fb473f6c61dc9814ddf32ddf",
+    "runways": "9cb3b0b1f6793636626f6c3e293db14412bdc1667eec852df253bd71eb718893",
+    "airport-frequencies": "910718536bbe60ec3ab300bed8208367d4e4165dd5ab0f606ede52b9a86be623",
+    "regions": "9220d6582b804cfdec8432e5bb21456699c9df8969bf5d8886beb62ff0b1318b",
 }
 
 FLIGHTS_URL = ("https://files.pythonhosted.org/packages/a1/6a/"
@@ -53,7 +69,7 @@ def download(url, sha256, dest):
     if not dest.exists():
         print(f"downloading {dest.name}")
         dest.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(url, dest)
+        fetch(url, dest)
     data = dest.read_bytes()
     if hashlib.sha256(data).hexdigest() != sha256:
         raise SystemExit(f"{dest} isn't the file this was written for, delete it and try again")
@@ -89,12 +105,13 @@ def fresh(name):
     return sqlite3.connect(path)
 
 
-def load_airports():
-    files = {name: download(f"{AIRPORTS_URL}/{name}.csv", sha256, DATA / "field" / f"{name}.csv")
-             for name, sha256 in AIRPORTS.items()}
-    with fresh("ourairports.sqlite") as conn:
-        for name, data in files.items():
-            load_csv(conn, name.replace("-", "_"), data.decode("utf-8"), "id")
+def load_airports(commit=AIRPORTS_COMMIT, hashes=AIRPORTS, name="ourairports", folder="field"):
+    files = {table: download(f"{AIRPORTS_URL}/{commit}/{table}.csv", sha256,
+                             DATA / folder / f"{table}.csv")
+             for table, sha256 in hashes.items()}
+    with fresh(f"{name}.sqlite") as conn:
+        for table, data in files.items():
+            load_csv(conn, table.replace("-", "_"), data.decode("utf-8"), "id")
     conn.close()
 
 
@@ -113,5 +130,8 @@ def load_flights():
 
 
 if __name__ == "__main__":
-    load_airports()
-    load_flights()
+    if "--november" in sys.argv:
+        load_airports(NOVEMBER_COMMIT, NOVEMBER, "ourairports_nov", "field_nov")
+    else:
+        load_airports()
+        load_flights()

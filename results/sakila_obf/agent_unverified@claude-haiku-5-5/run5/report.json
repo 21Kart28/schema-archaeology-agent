@@ -1,0 +1,324 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "SELECT 't_01' t, count(*) n, min(c_070) mn, max(c_070) mx FROM t_01 UNION ALL SELECT 't_02', count(*), min(c_006), max(c_006) FROM t_02 UNION ALL SELECT 't_03', count(*), min(c_069), max(c_069) FROM t_03 UNION ALL SELECT 't_04', count(*), min(c_004), max(c_004) FROM t_04 UNION ALL SELECT 't_05', count(*), min(c_021), max(c_021) FROM t_05 UNION ALL SELECT 't_06', count(*), min(c_077), max(c_077) FROM t_06 UNION ALL SELECT 't_07', count(*), min(c_064), max(c_064) FROM t_07 UNION ALL SELECT 't_08', count(*), min(c_060), max(c_060) FROM t_08 UNION ALL SELECT 't_09', count(*), min(c_080), max(c_080) FROM t_09 UNION ALL SELECT 't_10', count(*), min(c_012), max(c_012) FROM t_10 UNION ALL SELECT 't_11', count(*), min(c_059), max(c_059) FROM t_11 UNION ALL SELECT 't_12', count(*), min(c_022), max(c_022) FROM t_12 UNION ALL SELECT 't_13', count(*), min(c_074), max(c_074) FROM t_13 UNION ALL SELECT 't_14', count(*), min(c_016), max(c_016) FROM t_14 UNION ALL SELECT 't_15', count(*), min(c_042), max(c_042) FROM t_15"
+  },
+  {
+   "id": "q2",
+   "sql": "SELECT 't_01.c_020' c, count(c_020) nn, count(distinct c_020) d, min(c_020) mn, max(c_020) mx FROM t_01 UNION ALL SELECT 't_01.c_031', count(c_031), count(distinct c_031), min(c_031), max(c_031) FROM t_01 UNION ALL SELECT 't_01.c_067', count(c_067), count(distinct c_067), min(c_067), max(c_067) FROM t_01 UNION ALL SELECT 't_03.c_063', count(c_063), count(distinct c_063), min(c_063), max(c_063) FROM t_03 UNION ALL SELECT 't_04.c_017', count(c_017), count(distinct c_017), min(c_017), max(c_017) FROM t_04 UNION ALL SELECT 't_04.c_026', count(c_026), count(distinct c_026), min(c_026), max(c_026) FROM t_04 UNION ALL SELECT 't_05.c_011', count(c_011), count(distinct c_011), min(c_011), max(c_011) FROM t_05 UNION ALL SELECT 't_05.c_068', count(c_068), count(distinct c_068), min(c_068), max(c_068) FROM t_05 UNION ALL SELECT 't_06.c_003', count(c_003), count(distinct c_003), min(c_003), max(c_003) FROM t_06 UNION ALL SELECT 't_06.c_028', count(c_028), count(distinct c_028), min(c_028), max(c_028) FROM t_06 UNION ALL SELECT 't_06.c_056', count(c_056), count(distinct c_056), min(c_056), max(c_056) FROM t_06 UNION ALL SELECT 't_07.c_051', count(c_051), count(distinct c_051), min(c_051), max(c_051) FROM t_07 UNION ALL SELECT 't_09.c_043', count(c_043), count(distinct c_043), min(c_043), max(c_043) FROM t_09 UNION ALL SELECT 't_09.c_047', count(c_047), count(distinct c_047), min(c_047), max(c_047) FROM t_09 UNION ALL SELECT 't_09.c_065', count(c_065), count(distinct c_065), min(c_065), max(c_065) FROM t_09 UNION ALL SELECT 't_09.c_082', count(c_082), count(distinct c_082), min(c_082), max(c_082) FROM t_09 UNION ALL SELECT 't_10.c_008', count(c_008), count(distinct c_008), min(c_008), max(c_008) FROM t_10 UNION ALL SELECT 't_10.c_015', count(c_015), count(distinct c_015), min(c_015), max(c_015) FROM t_10 UNION ALL SELECT 't_10.c_035', count(c_035), count(distinct c_035), min(c_035), max(c_035) FROM t_10 UNION ALL SELECT 't_13.c_019', count(c_019), count(distinct c_019), min(c_019), max(c_019) FROM t_13 UNION ALL SELECT 't_13.c_030', count(c_030), count(distinct c_030), min(c_030), max(c_030) FROM t_13 UNION ALL SELECT 't_14.c_016', count(c_016), count(distinct c_016), min(c_016), max(c_016) FROM t_14 UNION ALL SELECT 't_14.c_041', count(c_041), count(distinct c_041), min(c_041), max(c_041) FROM t_14 UNION ALL SELECT 't_15.c_081', count(c_081), count(distinct c_081), min(c_081), max(c_081) FROM t_15"
+  },
+  {
+   "id": "q3",
+   "sql": "SELECT 't_01.c_020->t_01.c_070' k, count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_01 x WHERE x.c_070=s.v)) orphans, count(s.v) nn FROM (SELECT c_020 v FROM t_01) s UNION ALL SELECT 't_10.c_012 min/max/n', (SELECT min(c_012) FROM t_10), (SELECT max(c_012) FROM t_10) UNION ALL SELECT 't_06.c_077->t_01? ', count(*), 0 FROM t_06 s WHERE false"
+  },
+  {
+   "id": "q4",
+   "sql": "SELECT 't_01.c_067->t_10.c_012' k, count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_10 x WHERE x.c_012=s.v)) orphans, count(s.v) nn FROM (SELECT c_067 v FROM t_01) s UNION ALL SELECT 't_03.c_063->t_08.c_060', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_08 x WHERE x.c_060=s.v)), count(s.v) FROM (SELECT c_063 v FROM t_03) s UNION ALL SELECT 't_03.c_069->t_09.c_080', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_09 x WHERE x.c_080=s.v)), count(s.v) FROM (SELECT c_069 v FROM t_03) s UNION ALL SELECT 't_04.c_017->t_09.c_080', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_09 x WHERE x.c_080=s.v)), count(s.v) FROM (SELECT c_017 v FROM t_04) s UNION ALL SELECT 't_06.c_003->t_04.c_004', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_04 x WHERE x.c_004=s.v)), count(s.v) FROM (SELECT c_003 v FROM t_06) s UNION ALL SELECT 't_06.c_056->t_10.c_012', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_10 x WHERE x.c_012=s.v)), count(s.v) FROM (SELECT c_056 v FROM t_06) s UNION ALL SELECT 't_07.c_051->t_02.c_006', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_02 x WHERE x.c_006=s.v)), count(s.v) FROM (SELECT c_051 v FROM t_07) s UNION ALL SELECT 't_10.c_008->t_15.c_042', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_15 x WHERE x.c_042=s.v)), count(s.v) FROM (SELECT c_008 v FROM t_10) s UNION ALL SELECT 't_14.c_016->t_09.c_080', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_09 x WHERE x.c_080=s.v)), count(s.v) FROM (SELECT c_016 v FROM t_14) s UNION ALL SELECT 't_14.c_041->t_12.c_022', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_12 x WHERE x.c_022=s.v)), count(s.v) FROM (SELECT c_041 v FROM t_14) s UNION ALL SELECT 't_15.c_081->t_07.c_064', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_07 x WHERE x.c_064=s.v)), count(s.v) FROM (SELECT c_081 v FROM t_15) s UNION ALL SELECT 't_13.c_019->t_05.c_021', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_05 x WHERE x.c_021=s.v)), count(s.v) FROM (SELECT c_019 v FROM t_13) s UNION ALL SELECT 't_13.c_030->t_05.c_021', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_05 x WHERE x.c_021=s.v)), count(s.v) FROM (SELECT c_030 v FROM t_13) s UNION ALL SELECT 't_06.c_028->t_05.c_021', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_05 x WHERE x.c_021=s.v)), count(s.v) FROM (SELECT c_028 v FROM t_06) s UNION ALL SELECT 't_10.c_015->t_05.c_021', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_05 x WHERE x.c_021=s.v)), count(s.v) FROM (SELECT c_015 v FROM t_10) s UNION ALL SELECT 't_05.c_068->t_11.c_059', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_11 x WHERE x.c_059=s.v)), count(s.v) FROM (SELECT c_068 v FROM t_05) s UNION ALL SELECT 't_09.c_082->t_11.c_059', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_11 x WHERE x.c_059=s.v)), count(s.v) FROM (SELECT c_082 v FROM t_09) s UNION ALL SELECT 't_04.c_026->t_05.c_021', count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM t_05 x WHERE x.c_021=s.v)), count(s.v) FROM (SELECT c_026 v FROM t_04) s"
+  },
+  {
+   "id": "q5",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_08\" WHERE \"c_060\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_060\") FROM \"t_08\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_03\" WHERE \"c_063\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_063\") FROM \"t_03\") AS child_distinct,\n               (SELECT count(*) FROM \"t_03\" a\n                LEFT JOIN (SELECT DISTINCT \"c_060\" AS parent_key FROM \"t_08\") b\n                       ON b.parent_key = a.\"c_063\"\n                WHERE a.\"c_063\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q6",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_09\" WHERE \"c_080\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_080\") FROM \"t_09\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_03\" WHERE \"c_069\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_069\") FROM \"t_03\") AS child_distinct,\n               (SELECT count(*) FROM \"t_03\" a\n                LEFT JOIN (SELECT DISTINCT \"c_080\" AS parent_key FROM \"t_09\") b\n                       ON b.parent_key = a.\"c_069\"\n                WHERE a.\"c_069\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q7",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_09\" WHERE \"c_080\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_080\") FROM \"t_09\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_04\" WHERE \"c_017\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_017\") FROM \"t_04\") AS child_distinct,\n               (SELECT count(*) FROM \"t_04\" a\n                LEFT JOIN (SELECT DISTINCT \"c_080\" AS parent_key FROM \"t_09\") b\n                       ON b.parent_key = a.\"c_017\"\n                WHERE a.\"c_017\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q8",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_04\" WHERE \"c_004\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_004\") FROM \"t_04\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_06\" WHERE \"c_003\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_003\") FROM \"t_06\") AS child_distinct,\n               (SELECT count(*) FROM \"t_06\" a\n                LEFT JOIN (SELECT DISTINCT \"c_004\" AS parent_key FROM \"t_04\") b\n                       ON b.parent_key = a.\"c_003\"\n                WHERE a.\"c_003\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q9",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_10\" WHERE \"c_012\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_012\") FROM \"t_10\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_06\" WHERE \"c_056\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_056\") FROM \"t_06\") AS child_distinct,\n               (SELECT count(*) FROM \"t_06\" a\n                LEFT JOIN (SELECT DISTINCT \"c_012\" AS parent_key FROM \"t_10\") b\n                       ON b.parent_key = a.\"c_056\"\n                WHERE a.\"c_056\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q10",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_02\" WHERE \"c_006\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_006\") FROM \"t_02\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_07\" WHERE \"c_051\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_051\") FROM \"t_07\") AS child_distinct,\n               (SELECT count(*) FROM \"t_07\" a\n                LEFT JOIN (SELECT DISTINCT \"c_006\" AS parent_key FROM \"t_02\") b\n                       ON b.parent_key = a.\"c_051\"\n                WHERE a.\"c_051\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q11",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_15\" WHERE \"c_042\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_042\") FROM \"t_15\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_10\" WHERE \"c_008\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_008\") FROM \"t_10\") AS child_distinct,\n               (SELECT count(*) FROM \"t_10\" a\n                LEFT JOIN (SELECT DISTINCT \"c_042\" AS parent_key FROM \"t_15\") b\n                       ON b.parent_key = a.\"c_008\"\n                WHERE a.\"c_008\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q12",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_09\" WHERE \"c_080\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_080\") FROM \"t_09\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_14\" WHERE \"c_016\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_016\") FROM \"t_14\") AS child_distinct,\n               (SELECT count(*) FROM \"t_14\" a\n                LEFT JOIN (SELECT DISTINCT \"c_080\" AS parent_key FROM \"t_09\") b\n                       ON b.parent_key = a.\"c_016\"\n                WHERE a.\"c_016\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q13",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_12\" WHERE \"c_022\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_022\") FROM \"t_12\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_14\" WHERE \"c_041\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_041\") FROM \"t_14\") AS child_distinct,\n               (SELECT count(*) FROM \"t_14\" a\n                LEFT JOIN (SELECT DISTINCT \"c_022\" AS parent_key FROM \"t_12\") b\n                       ON b.parent_key = a.\"c_041\"\n                WHERE a.\"c_041\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q14",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_07\" WHERE \"c_064\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_064\") FROM \"t_07\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_15\" WHERE \"c_081\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_081\") FROM \"t_15\") AS child_distinct,\n               (SELECT count(*) FROM \"t_15\" a\n                LEFT JOIN (SELECT DISTINCT \"c_064\" AS parent_key FROM \"t_07\") b\n                       ON b.parent_key = a.\"c_081\"\n                WHERE a.\"c_081\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q15",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_10\" WHERE \"c_012\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_012\") FROM \"t_10\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_01\" WHERE \"c_067\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_067\") FROM \"t_01\") AS child_distinct,\n               (SELECT count(*) FROM \"t_01\" a\n                LEFT JOIN (SELECT DISTINCT \"c_012\" AS parent_key FROM \"t_10\") b\n                       ON b.parent_key = a.\"c_067\"\n                WHERE a.\"c_067\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q16",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_11\" WHERE \"c_059\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_059\") FROM \"t_11\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_05\" WHERE \"c_068\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_068\") FROM \"t_05\") AS child_distinct,\n               (SELECT count(*) FROM \"t_05\" a\n                LEFT JOIN (SELECT DISTINCT \"c_059\" AS parent_key FROM \"t_11\") b\n                       ON b.parent_key = a.\"c_068\"\n                WHERE a.\"c_068\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q17",
+   "sql": "SELECT s.c_077 AS id, s.c_003 AS bad_ref FROM t_06 s WHERE s.c_003 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM t_04 x WHERE x.c_004 = s.c_003) ORDER BY 1"
+  },
+  {
+   "id": "q18",
+   "sql": "SELECT s.c_041, s.c_016 FROM t_14 s WHERE NOT EXISTS (SELECT 1 FROM t_12 x WHERE x.c_022 = s.c_041) ORDER BY 1,2"
+  },
+  {
+   "id": "q19",
+   "sql": "SELECT c_020, count(*) n, array_agg(c_070 ORDER BY c_070) ids FROM t_01 GROUP BY c_020 HAVING count(*) > 1 ORDER BY 1"
+  },
+  {
+   "id": "q20",
+   "sql": "SELECT c_008, count(*) n, array_agg(c_012 ORDER BY c_012) ids FROM t_10 GROUP BY c_008 HAVING count(*) > 1 ORDER BY 1"
+  },
+  {
+   "id": "q21",
+   "sql": "SELECT * FROM t_10 WHERE c_012 IN (21,600,148,601,305,602) ORDER BY c_012"
+  },
+  {
+   "id": "q22",
+   "sql": "SELECT 't_01.c_014' c, min(c_014)::text mn, max(c_014)::text mx, count(*) FILTER (WHERE c_014 IS NULL) nulls FROM t_01 UNION ALL SELECT 't_02.c_025', min(c_025)::text, max(c_025)::text, count(*) FILTER (WHERE c_025 IS NULL) FROM t_02 UNION ALL SELECT 't_03.c_071', min(c_071)::text, max(c_071)::text, count(*) FILTER (WHERE c_071 IS NULL) FROM t_03 UNION ALL SELECT 't_04.c_078', min(c_078)::text, max(c_078)::text, count(*) FILTER (WHERE c_078 IS NULL) FROM t_04 UNION ALL SELECT 't_05.c_009', min(c_009)::text, max(c_009)::text, count(*) FILTER (WHERE c_009 IS NULL) FROM t_05 UNION ALL SELECT 't_06.c_027', min(c_027)::text, max(c_027)::text, count(*) FILTER (WHERE c_027 IS NULL) FROM t_06 UNION ALL SELECT 't_06.c_044', min(c_044)::text, max(c_044)::text, count(*) FILTER (WHERE c_044 IS NULL) FROM t_06 UNION ALL SELECT 't_06.c_050', min(c_050)::text, max(c_050)::text, count(*) FILTER (WHERE c_050 IS NULL) FROM t_06 UNION ALL SELECT 't_07.c_029', min(c_029)::text, max(c_029)::text, count(*) FILTER (WHERE c_029 IS NULL) FROM t_07 UNION ALL SELECT 't_08.c_034', min(c_034)::text, max(c_034)::text, count(*) FILTER (WHERE c_034 IS NULL) FROM t_08 UNION ALL SELECT 't_09.c_083', min(c_083)::text, max(c_083)::text, count(*) FILTER (WHERE c_083 IS NULL) FROM t_09 UNION ALL SELECT 't_10.c_055', min(c_055)::text, max(c_055)::text, count(*) FILTER (WHERE c_055 IS NULL) FROM t_10 UNION ALL SELECT 't_10.c_076', min(c_076)::text, max(c_076)::text, count(*) FILTER (WHERE c_076 IS NULL) FROM t_10 UNION ALL SELECT 't_11.c_037', min(c_037)::text, max(c_037)::text, count(*) FILTER (WHERE c_037 IS NULL) FROM t_11 UNION ALL SELECT 't_12.c_057', min(c_057)::text, max(c_057)::text, count(*) FILTER (WHERE c_057 IS NULL) FROM t_12 UNION ALL SELECT 't_13.c_038', min(c_038)::text, max(c_038)::text, count(*) FILTER (WHERE c_038 IS NULL) FROM t_13 UNION ALL SELECT 't_14.c_066', min(c_066)::text, max(c_066)::text, count(*) FILTER (WHERE c_066 IS NULL) FROM t_14 UNION ALL SELECT 't_15.c_045', min(c_045)::text, max(c_045)::text, count(*) FILTER (WHERE c_045 IS NULL) FROM t_15"
+  },
+  {
+   "id": "q23",
+   "sql": "SELECT s.c_077 FROM t_06 s WHERE s.c_003 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM t_04 x WHERE x.c_004 = s.c_003)"
+  },
+  {
+   "id": "q24",
+   "sql": "SELECT s.c_041, s.c_016 FROM t_14 s WHERE NOT EXISTS (SELECT 1 FROM t_12 x WHERE x.c_022 = s.c_041)"
+  },
+  {
+   "id": "q25",
+   "sql": "SELECT b.c_012 FROM t_10 b JOIN t_10 a ON a.c_008 = b.c_008 AND a.c_001 = b.c_001 AND a.c_012 < b.c_012"
+  }
+ ],
+ "relationships": [
+  {
+   "from": "t_03.c_063",
+   "to": "t_08.c_060",
+   "note": "Links to t_08 row ids 1..16; zero orphans across 1000 non-null values.",
+   "evidence": [
+    "q5"
+   ],
+   "stats": {
+    "parent_rows": 16,
+    "parent_distinct": 16,
+    "child_rows": 1000,
+    "child_distinct": 16,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_03.c_069",
+   "to": "t_09.c_080",
+   "note": "Links to t_09 row ids 1..1000; zero orphans across 1000 non-null values.",
+   "evidence": [
+    "q6"
+   ],
+   "stats": {
+    "parent_rows": 1000,
+    "parent_distinct": 1000,
+    "child_rows": 1000,
+    "child_distinct": 1000,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_04.c_017",
+   "to": "t_09.c_080",
+   "note": "Links to t_09 row ids; zero orphans across 4578 non-null values, 958 distinct.",
+   "evidence": [
+    "q7"
+   ],
+   "stats": {
+    "parent_rows": 1000,
+    "parent_distinct": 1000,
+    "child_rows": 4578,
+    "child_distinct": 958,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_06.c_003",
+   "to": "t_04.c_004",
+   "note": "Links to t_04 row ids; 10 of 16044 non-null values have no matching t_04 row.",
+   "evidence": [
+    "q8"
+   ],
+   "stats": {
+    "parent_rows": 4578,
+    "parent_distinct": 4578,
+    "child_rows": 16044,
+    "child_distinct": 4580,
+    "orphans": 10
+   }
+  },
+  {
+   "from": "t_06.c_056",
+   "to": "t_10.c_012",
+   "note": "Links to t_10 row ids 1..602; zero orphans across 16044 non-null values.",
+   "evidence": [
+    "q9"
+   ],
+   "stats": {
+    "parent_rows": 602,
+    "parent_distinct": 602,
+    "child_rows": 16044,
+    "child_distinct": 599,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_07.c_051",
+   "to": "t_02.c_006",
+   "note": "Links to t_02 row ids 1..109; zero orphans across 600 non-null values.",
+   "evidence": [
+    "q10"
+   ],
+   "stats": {
+    "parent_rows": 109,
+    "parent_distinct": 109,
+    "child_rows": 600,
+    "child_distinct": 109,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_10.c_008",
+   "to": "t_15.c_042",
+   "note": "Links to t_15 row ids; zero orphans across 602 non-null values.",
+   "evidence": [
+    "q11"
+   ],
+   "stats": {
+    "parent_rows": 603,
+    "parent_distinct": 603,
+    "child_rows": 602,
+    "child_distinct": 599,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_14.c_016",
+   "to": "t_09.c_080",
+   "note": "Links to t_09 row ids; zero orphans across 5462 non-null values.",
+   "evidence": [
+    "q12"
+   ],
+   "stats": {
+    "parent_rows": 1000,
+    "parent_distinct": 1000,
+    "child_rows": 5462,
+    "child_distinct": 997,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_14.c_041",
+   "to": "t_12.c_022",
+   "note": "Links to t_12 row ids 1..200; 29 of 5462 values have no matching t_12 row.",
+   "evidence": [
+    "q13"
+   ],
+   "stats": {
+    "parent_rows": 199,
+    "parent_distinct": 199,
+    "child_rows": 5462,
+    "child_distinct": 200,
+    "orphans": 29
+   }
+  },
+  {
+   "from": "t_15.c_081",
+   "to": "t_07.c_064",
+   "note": "Links to t_07 row ids 1..600; zero orphans across 603 non-null values.",
+   "evidence": [
+    "q14"
+   ],
+   "stats": {
+    "parent_rows": 600,
+    "parent_distinct": 600,
+    "child_rows": 603,
+    "child_distinct": 599,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_01.c_067",
+   "to": "t_10.c_012",
+   "note": "Links to t_10 row ids; zero orphans across 16049 non-null values, 599 distinct.",
+   "evidence": [
+    "q15"
+   ],
+   "stats": {
+    "parent_rows": 602,
+    "parent_distinct": 602,
+    "child_rows": 16049,
+    "child_distinct": 599,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_05.c_068",
+   "to": "t_11.c_059",
+   "note": "Links to t_11 row ids 1..6; both non-null values (3,4) match. Only 2 rows, so weakly supported.",
+   "evidence": [
+    "q16"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 2,
+    "child_distinct": 2,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [
+  {
+   "table": "t_06",
+   "kind": "orphan",
+   "description": "c_003 points at t_04.c_004 ids that don't exist (4000, 2000, 100 among others). 10 rows.",
+   "evidence": "q23",
+   "rows": 10
+  },
+  {
+   "table": "t_14",
+   "kind": "orphan",
+   "description": "c_041 = 5 has no matching t_12.c_022 row (t_12 skips id 5). 29 rows affected.",
+   "evidence": "q24",
+   "rows": 29
+  },
+  {
+   "table": "t_10",
+   "kind": "duplicate",
+   "description": "Rows 600, 601, 602 repeat rows 21, 148, 305 (same customer id, name, email, dates). Duplicated customer records.",
+   "evidence": "q25",
+   "rows": 3
+  }
+ ],
+ "rejected": [],
+ "summary": "This is a 15-table rental/customer database (the sakila-style data is visible in names and emails) with opaque table and column names and no declared foreign keys. I recorded 12 relationships from value overlap: 10 strong, with zero or near-zero orphans, and 2 weakly supported links (t_05.c_068 to t_11, and t_01.c_067 to t_10 with many distinct values). I recorded 3 issues. t_06.c_003 has 10 references to t_04 ids that don't exist, mostly round numbers like 100, 2000 and 4000. t_14.c_041 has 29 rows pointing at id 5, which is missing from t_12. t_10 has 3 duplicate customer rows (ids 600-602) that repeat earlier rows (21, 148, 305). I left out several candidates: t_09.c_082 against t_11 (191 orphans, so not a reference), t_01.c_020 (a few repeated values, not clearly wrong), and t_06.c_050 (183 nulls, which may be legitimate). I did not check every column for value-range problems, so there may be further issues.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 11,
+  "usage": {
+   "input": 44,
+   "output": 19323,
+   "cache_read": 141205,
+   "cache_write": 26105
+  },
+  "usd": 0.0143,
+  "seconds": 66.5
+ }
+}

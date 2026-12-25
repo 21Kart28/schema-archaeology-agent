@@ -1,0 +1,51 @@
+systems=names_only,single_shot,agent,agent_unverified models=claude-haiku-5-5 runs=5 steps=100 effort=medium cap=$0.35
+ourairports  names_only@claude-haiku-5-5    run1  5 of 9  spent $0.00
+ourairports  names_only@claude-haiku-5-5    run2  8 of 9  spent $0.00
+ourairports  names_only@claude-haiku-5-5    run3  9 of 9  spent $0.00
+ourairports  names_only@claude-haiku-5-5    run4  6 of 9  spent $0.00
+ourairports  names_only@claude-haiku-5-5    run5  9 of 9  spent $0.00
+ourairports  single_shot@claude-haiku-5-5   run1  5 of 9  spent $0.01
+ourairports  single_shot@claude-haiku-5-5   run2  8 of 9  spent $0.01
+ourairports  single_shot@claude-haiku-5-5   run3  6 of 9  spent $0.01
+ourairports  single_shot@claude-haiku-5-5   run4  8 of 9  spent $0.01
+ourairports  single_shot@claude-haiku-5-5   run5  6 of 9  spent $0.02
+ourairports  agent@claude-haiku-5-5         run1  9 of 9  spent $0.02
+ourairports  agent@claude-haiku-5-5         run2  9 of 9  spent $0.03
+ourairports  agent@claude-haiku-5-5         run3  8 of 9  spent $0.04
+ourairports  agent@claude-haiku-5-5         run4  9 of 9  spent $0.05
+ourairports  agent@claude-haiku-5-5         run5  9 of 9  spent $0.06
+ourairports  agent_unverified@claude-haiku-5-5 run1  9 of 9  spent $0.07
+ourairports  agent_unverified@claude-haiku-5-5 run2  9 of 9  spent $0.08
+ourairports  agent_unverified@claude-haiku-5-5 run3  9 of 9  spent $0.08
+ourairports  agent_unverified@claude-haiku-5-5 run4  9 of 9  spent $0.09
+ourairports  agent_unverified@claude-haiku-5-5 run5  9 of 9  spent $0.10
+
+spent about $0.10
+
+| Database | System | Run | Documented references found | Rejected by our verifier although documented | Other relationships claimed | Issues claimed, not checked |
+|---|---|---|---|---|---|---|
+| nycflights | name_heuristic | 1 | 1 of 4 | 1 | 0 | 0 |
+| nycflights | profiler | 1 | 1 of 4 | 0 | 0 | 1 |
+| ourairports | agent@claude-haiku-5-5 | 1 | 9 of 9 | 0 | 0 | 4 |
+| ourairports | agent@claude-haiku-5-5 | 2 | 9 of 9 | 0 | 0 | 4 |
+| ourairports | agent@claude-haiku-5-5 | 3 | 8 of 9 | 0 | 0 | 5 |
+| ourairports | agent@claude-haiku-5-5 | 4 | 9 of 9 | 0 | 0 | 7 |
+| ourairports | agent@claude-haiku-5-5 | 5 | 9 of 9 | 0 | 0 | 5 |
+| ourairports | agent_unverified@claude-haiku-5-5 | 1 | 9 of 9 | 0 | 0 | 5 |
+| ourairports | agent_unverified@claude-haiku-5-5 | 2 | 9 of 9 | 0 | 0 | 3 |
+| ourairports | agent_unverified@claude-haiku-5-5 | 3 | 9 of 9 | 0 | 0 | 5 |
+| ourairports | agent_unverified@claude-haiku-5-5 | 4 | 9 of 9 | 0 | 0 | 6 |
+| ourairports | agent_unverified@claude-haiku-5-5 | 5 | 9 of 9 | 0 | 0 | 5 |
+| ourairports | name_heuristic | 1 | 0 of 9 | 0 | 0 | 0 |
+| ourairports | names_only@claude-haiku-5-5 | 1 | 5 of 9 | 0 | 0 | 0 |
+| ourairports | names_only@claude-haiku-5-5 | 2 | 8 of 9 | 0 | 0 | 0 |
+| ourairports | names_only@claude-haiku-5-5 | 3 | 9 of 9 | 0 | 0 | 0 |
+| ourairports | names_only@claude-haiku-5-5 | 4 | 6 of 9 | 0 | 0 | 0 |
+| ourairports | names_only@claude-haiku-5-5 | 5 | 9 of 9 | 0 | 0 | 0 |
+| ourairports | profiler | 1 | 1 of 9 | 0 | 0 | 18 |
+| ourairports | single_shot@claude-haiku-5-5 | 1 | 5 of 9 | 0 | 0 | 2 |
+| ourairports | single_shot@claude-haiku-5-5 | 2 | 8 of 9 | 0 | 0 | 2 |
+| ourairports | single_shot@claude-haiku-5-5 | 3 | 6 of 9 | 0 | 0 | 3 |
+| ourairports | single_shot@claude-haiku-5-5 | 4 | 8 of 9 | 0 | 0 | 1 |
+| ourairports | single_shot@claude-haiku-5-5 | 5 | 6 of 9 | 0 | 0 | 3 |
+
