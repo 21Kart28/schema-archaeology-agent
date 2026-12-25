@@ -91,9 +91,20 @@ def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=Fals
                             print("three runs failed, stopping")
                             return spent
                         continue
+                    run = report.get("run", {})
+                    spent += run.get("usd", 0)
+                    if run.get("stopped") == "error":
+                        # spent money, but an interrupted run isn't a result
+                        failures += 1
+                        print(f"{dataset} {label} run{n} hit an API error, spent ${spent:.2f}. "
+                              f"{trace.events[-2].get('error')}")
+                        db.close()
+                        if failures >= 3:
+                            print("three runs failed, stopping")
+                            return spent
+                        continue
                     result = score(report, truth, db)
                     db.close()
-                    spent += report.get("run", {}).get("usd", 0)
                     save(folder / "report.json", report)
                     save(folder / "score.json", result)
                     print(f"{dataset:15} {label:32} run{n}  F1 {result['f1']:.2f}  "

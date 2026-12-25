@@ -105,7 +105,8 @@ def test_a_failed_run_does_not_stop_the_others(sandbox, monkeypatch, capsys):
 
     monkeypatch.setattr(evaluate, "ClaudeLLM", Flaky)
     evaluate.evaluate(["heldout"], ["agent"], ["m"], 2, 5.0, 60, "medium")
-    assert "run1 failed: RuntimeError: rate limited" in capsys.readouterr().out
+    assert "run1 hit an API error, spent $0.00. RuntimeError: rate limited" in (
+        capsys.readouterr().out)
     folder = sandbox / "results/heldout/agent@m"
     assert not (folder / "run1/score.json").exists()
     assert (folder / "run2/score.json").exists()

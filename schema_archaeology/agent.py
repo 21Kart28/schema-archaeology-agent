@@ -60,7 +60,7 @@ class Limits:
 @dataclass
 class Run:
     report: dict
-    stopped: str  # finish, end_turn, steps, tokens, seconds, usd, or a stop reason
+    stopped: str  # finish, end_turn, error, a limit's name, or a stop reason
     steps: int = 0
     usage: dict = field(default_factory=dict)
     usd: float = 0.0
@@ -129,13 +129,20 @@ def run_agent(db, llm, limits=None, trace=None, hints=None, tools=TOOLS, task=TA
         if stopped:
             break
 
-        reply = llm.complete(system, messages, tools)
+        try:
+            reply = llm.complete(system, messages, tools)
+        except Exception as e:
+            # The SDK already retried. Stop here, but keep the findings and the
+            # money spent so far on the books.
+            trace.add(type="error", step=steps + 1, error=f"{type(e).__name__}: {e}")
+            stopped = "error"
+            break
         steps += 1
         for name, count in reply.usage.items():
             usage[name] = usage.get(name, 0) + count
         usd += cost(llm.model, reply.usage)
-        trace.add(type="model", step=steps, text=reply.text, calls=reply.tool_calls,
-                  stop_reason=reply.stop_reason, usage=reply.usage,
+        trace.add(type="model", step=steps, thinking=reply.thinking, text=reply.text,
+                  calls=reply.tool_calls, stop_reason=reply.stop_reason, usage=reply.usage,
                   seconds=round(reply.seconds, 2), usd=round(usd, 4))
 
         # Tool calls only count when the model stopped in order to make them.

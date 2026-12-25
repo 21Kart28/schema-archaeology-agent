@@ -167,3 +167,22 @@ def test_claude_request_and_reply(monkeypatch):
     assert len(reply.content) == 3  # the thinking block goes back too
     assert reply.usage == {"input": 12, "output": 34, "cache_read": 0, "cache_write": 56}
     assert llm_module.DEFAULT_MODEL in llm_module.PRICES
+
+
+def test_an_api_error_keeps_the_findings_and_the_bill(shop):
+    class Drops(FakeLLM):
+        def complete(self, *args):
+            if len(self.requests) == 1:
+                raise RuntimeError("connection lost")
+            return super().complete(*args)
+
+    trace = Trace()
+    run = run_agent(shop, Drops([[REL]]), trace=trace)
+    assert run.stopped == "error" and run.steps == 1
+    assert len(run.report["relationships"]) == 1
+    assert trace.events[-2]["error"] == "RuntimeError: connection lost"
+
+
+def test_haiku_costs_more_past_100k_tokens():
+    short = cost("claude-haiku-5-5", {"input": 100_000})
+    assert cost("claude-haiku-5-5", {"input": 200_000}) == pytest.approx(10 * short)

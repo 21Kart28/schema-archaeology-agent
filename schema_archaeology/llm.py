@@ -22,6 +22,8 @@ PRICES = {
     "claude-haiku-5-5": (0.10, 0.50, 0.01),
 }
 CACHE_WRITE = 1.25
+# Haiku costs five times as much once the prompt is longer than this.
+LONG_PROMPT = {"claude-haiku-5-5": (100_000, 5)}
 
 
 @dataclass
@@ -39,6 +41,7 @@ class Reply:
     stop_reason: str
     usage: dict = field(default_factory=dict)
     seconds: float = 0.0
+    thinking: str = ""  # the API's summary of the model's reasoning, for the trace
 
 
 def cost(model, usage):
@@ -46,7 +49,9 @@ def cost(model, usage):
     if model not in PRICES:
         return 0.0
     price_in, price_out, price_read = PRICES[model]
-    return (
+    prompt = sum(usage.get(k, 0) for k in ("input", "cache_read", "cache_write"))
+    limit, factor = LONG_PROMPT.get(model, (float("inf"), 1))
+    return (factor if prompt > limit else 1) * (
         usage.get("input", 0) * price_in
         + usage.get("cache_write", 0) * price_in * CACHE_WRITE
         + usage.get("cache_read", 0) * price_read
@@ -55,7 +60,7 @@ def cost(model, usage):
 
 
 class ClaudeLLM:
-    def __init__(self, model=DEFAULT_MODEL, effort="medium", max_tokens=16000):
+    def __init__(self, model=DEFAULT_MODEL, effort="medium", max_tokens=32000):
         # imported here so the tests and the no-LLM baselines don't need the SDK
         import anthropic
 
@@ -68,18 +73,24 @@ class ClaudeLLM:
 
     def complete(self, system, messages, tools):
         start = time.monotonic()
-        response = self.client.messages.create(
+        # Streamed only because the SDK refuses long answers any other way. The
+        # loop still gets one complete message.
+        with self.client.messages.stream(
             model=self.model,
             max_tokens=self.max_tokens,
             system=system,
             messages=messages,
             tools=tools,
             output_config={"effort": self.effort},
+            # these models always think first. "summarized" sends back a short
+            # version of it, which goes in the trace so a run can be understood
+            thinking={"type": "adaptive", "display": "summarized"},
             # Every request repeats the whole conversation so far. This marks
             # the end of it as cacheable, so the next request pays about a
             # tenth of the price for the part it has in common with this one.
             cache_control={"type": "ephemeral"},
-        )
+        ) as stream:
+            response = stream.get_final_message()
         u = response.usage
         return Reply(
             # The SDK's own objects go back as they came. They can include
@@ -102,6 +113,8 @@ class ClaudeLLM:
                 "cache_write": u.cache_creation_input_tokens or 0,
             },
             seconds=time.monotonic() - start,
+            thinking="\n\n".join(b.thinking for b in response.content
+                                 if b.type == "thinking" and b.thinking),
         )
 
 
