@@ -234,6 +234,16 @@ def test_the_page_says_how_often_the_verifier_was_wrong(explain, page):
             "1 of the 2 was true.") in page(**truth)
 
 
+def test_a_true_claim_whose_query_was_too_slow_counts_as_wrongly_turned_down(explain, page, shop):
+    truth = {"relationships": [CUSTOMER], "issues": [NEGATIVE]}
+    slow = ("SELECT id FROM orders WHERE total < 0 AND 5000 = (WITH RECURSIVE n(i) AS "
+            "(SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5000) SELECT count(*) FROM n)")
+    shop.timeout = 0  # no computer is fast enough for that
+    _, _, refused = explain([report_issue(slow)], **truth)
+    assert "took longer than 0s" in refused[0]["detail"]
+    assert "1 of the 1 was true." in page(**truth)
+
+
 def test_a_page_about_version_2_only(explain, page):
     explain([], [CUSTOMER], system="agent_v2")
     text = page(relationships=[CUSTOMER], issues=[])

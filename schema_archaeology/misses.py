@@ -50,6 +50,9 @@ VERDICTS = {
 # find by itself.
 EXPLORE = {"agent": ("agent", "agent_unverified"), "hybrid": ("hybrid",),
            "agent_v2": ("agent_v2",), "agent_notes": ("agent_notes",)}
+# A claim can be turned down because its query ran into the 5 second limit. Judged under
+# the same limit, the answer would depend on how fast the computer is.
+PATIENCE = 60  # seconds
 LIMITS = ("steps", "tokens", "seconds", "usd", "max_tokens")
 
 
@@ -401,6 +404,7 @@ def write():
         if not folders:
             continue
         db = connect(str(target))
+        db.timeout = PATIENCE
         truth = settle(load_truth(dataset), db)
         for folder in folders:
             system, _, model = folder.parent.name.partition("@")

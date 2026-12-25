@@ -33,7 +33,7 @@ A hard question is only fair if it has an answer. So for every column that fits 
 
 ## The one built last
 
-[`scripts/make_fresh.py`](../scripts/make_fresh.py) builds the back office of a made-up town: permits and inspections, water meters and bills, citations, bookings, vendor payments and staff, in the tables two software vendors left behind. 28 tables and 106,000 rows. It was made after everything else had been measured, by a separate Claude session that was not told what would be tested on it. So nothing in the agent, the prompts or the profiler can have been fitted to it. That session had read this page, and it used the profiler to look for oddities it had made by accident.
+[`scripts/make_fresh.py`](../scripts/make_fresh.py) builds the back office of a made-up town: permits and inspections, water meters and bills, citations, bookings, vendor payments and staff, in the tables two software vendors left behind. 28 tables and 106,000 rows. It was made after everything else had been measured, by a separate Claude session that was not told what would be tested on it. So nothing in version 1, the first prompts or the profiler can have been fitted to it. Two later things aren't that clean: whoever made the last fixes to version 2 had seen it, and the paragraph of `agent_notes` came from runs on it. The session that made it had read this page, and it used the profiler to look for oddities it had made by accident.
 
 It is hard for the same kinds of reasons as `merged`, with none of its stories. 32 of the 48 reference columns fit five or more primary keys without a single orphan. `pmts` holds permits, and `tRead.MtrRef` is the number of a meter's radio, not the meter's key. 11 of the 20 problems only show across two or more tables, and most of them break a rule that is written down in the database (`memo` and `cds`): a bill priced at last year's rate, a permit closed although its final inspection failed, a void check that the bank paid. The answer key says for each one why it is wrong and not merely odd, and [`tests/test_fresh.py`](../tests/test_fresh.py) checks the rest.
 
@@ -45,7 +45,7 @@ It is hard for the same kinds of reasons as `merged`, with none of its stories. 
 | `profiler` | 0 | The data only, never a name. Tests every column against every key, plus generic checks. [`profiler.py`](../schema_archaeology/profiler.py) |
 | `names_only` | 1 | The table names and nothing else. Whatever it gets right is memory. |
 | `single_shot` | 1 | Every table's columns and five rows. No queries. |
-| `agent` | up to 60, up to 100 on `merged` and `fresh` | The tools. |
+| `agent` | up to 60 or 100 | The tools. No committed run reached its limit, the longest took 58 steps. |
 | `agent_unverified` | the same | The same tools, but every claim is recorded without the check. The difference to `agent` is what the verifier is worth. |
 | `hybrid` | the same | The tools, starting from the profiler's candidates. |
 | `agent_v2` | up to 100 | Version 2 of the tools: a claim can be taken back, a relationship can have a condition, and the verifier names other keys that the values fit. The prompt is the agent's plus one paragraph. [`tools_v2.py`](../schema_archaeology/tools_v2.py) |
@@ -63,7 +63,7 @@ It is hard for the same kinds of reasons as `merged`, with none of its stories. 
 
 **Verified F1** is the headline: relationships and issues in one pool, precision punishing false claims and recall punishing misses. Every system, including the baselines, submits its claims through the same record tools and the same verifier.
 
-**What was changed after the first runs.** The agent's prompt used to name kinds of problems that the benchmark plants (negative lengths, totals that don't add up), and the one-call baseline's didn't. Now both get the same paragraph: four general kinds, no examples. At the same time, true findings that the first runs had made on Chinook and Sakila went on the `[[allowed]]` list. 66 runs from before that, 60 of them with the cheapest model, aren't in the results. The answer keys haven't changed since.
+**What was changed after the first runs.** The agent's prompt used to name kinds of problems that the benchmark plants (negative lengths, totals that don't add up), and the one-call baseline's didn't. Now both get the same paragraph: four general kinds, no examples. At the same time, true findings that the first runs had made on Chinook and Sakila went on the `[[allowed]]` list. 66 runs from before that, 60 of them with the cheapest model, aren't in the results. Since then the keys of Chinook, Sakila, the held-out and the merged database have changed once: the merged one got a list of `[[conditional]]` entries for version 2. Version 1 can't make such a claim, so none of its scores moved.
 
 **What is known to be unfair, and stays.** The profiler's check of text shapes also reads date columns. That was added knowing that the held-out database has mixed date formats. A few true findings still count as false: a postal code in Chinook that lost its leading zero, and four held-out audit entries about deleted records. Two store references in the renamed Sakila can't be told apart from the data, so claiming them is a guess that the key rewards. Changing the key after seeing the results would be worse than leaving it.
 

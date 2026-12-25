@@ -15,7 +15,7 @@ const DATABASES: Record<string, Database> = {
   merged: {
     title: "Merged companies",
     text: "The systems of two made-up distributors, dumped into one database after a merger. Both numbered everything from 1, so many columns fit the wrong company's table too. No model has seen it.",
-    on: "On a database merged from two companies, which no model has seen",
+    on: "On a made-up database of two merged companies, which no model has seen",
   },
   fresh: {
     title: "Town hall",

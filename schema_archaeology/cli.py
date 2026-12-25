@@ -1,5 +1,6 @@
 import argparse
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -220,7 +221,7 @@ def main(argv=None):
         else:
             print_result(db.run_select(args.query, args.limit))
         db.close()
-    except (QueryError, FileNotFoundError, psycopg.OperationalError) as e:
+    except (QueryError, FileNotFoundError, psycopg.OperationalError, sqlite3.DatabaseError) as e:
         if args.command == "check":
             # exit code 1 would say there are new bad rows, and it never got to look
             print(f"error: {e}", file=sys.stderr)

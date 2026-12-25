@@ -68,8 +68,8 @@ def test_row_limit(db):
     assert len(db.run_select(query, limit=10_000)["rows"]) == MAX_ROWS
 
 
-def test_timeout(db, monkeypatch):
-    monkeypatch.setattr(db_module, "TIMEOUT", 1)
+def test_timeout(db):
+    db.timeout = 1
     with pytest.raises(QueryError, match="longer than"):
         db.run_select(COUNT_TO.format(10**12) + "SELECT count(*) FROM n")
     assert db.run_select("SELECT 1")["rows"] == [(1,)]
@@ -139,9 +139,25 @@ def test_sqlite_refuses_huge_values(sqlite_path, query):
     db.close()
 
 
+def test_the_reader_role_cannot_read_files_on_the_server(pg):
+    # read-only connections allow this, only the role's missing rights stop it
+    with pytest.raises(QueryError, match="permission denied"):
+        pg.run_select("SELECT pg_read_file('/etc/passwd')")
+
+
 def test_sqlite_authorizer_is_on_during_a_query(sqlite_path):
     # this passes the SELECT check and only reads, but it isn't a table
     db = db_module.connect(sqlite_path)
     with pytest.raises(QueryError, match="not authorized"):
         db.run_select("SELECT * FROM pragma_database_list")
+    db.close()
+
+
+def test_text_in_another_encoding_does_not_break_the_query(tmp_path):
+    path = tmp_path / "old.sqlite"
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE city (name TEXT)")
+        conn.execute("INSERT INTO city VALUES (CAST(x'4DFC6E6368656E' AS TEXT)), ('Köln')")  # Latin-1
+    db = db_module.connect(str(path))
+    assert db.run_select("SELECT name FROM city")["rows"] == [("M\ufffdnchen",), ("Köln",)]
     db.close()

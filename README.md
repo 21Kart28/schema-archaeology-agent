@@ -2,9 +2,9 @@
 
 **Point it at a database nobody documented. It works out how the tables connect and which rows are broken, and gives you the query behind every claim.**
 
-[All results](results/RESULTS.md) · [How the benchmark works](docs/benchmark.md) · [Three tested changes](docs/exam-plan.md) · [Limits](#limits)
+[All results](results/RESULTS.md) · [How the benchmark works](docs/benchmark.md) · [Three planned tests](docs/exam-plan.md) · [Limits](#limits)
 
-**On 44 tables it had never seen, the agent found all 69 relationships and 29 of the 30 planted problems, in three runs out of three with Opus 5.6.** It made one false claim per run on average. Without tools, in one call, the same model finds about 5 of the problems and makes 7 false claims.
+**On 44 tables it had never seen, the agent found all 69 relationships and 29 of the 30 planted problems, in three runs out of three with Opus 5.6.** It made three false claims, all in one of the runs. Without tools, in one call, the same model finds about 5 of the problems and makes 7 false claims.
 
 | Two companies' systems merged, 44 tables | Score | Relationships, of 69 | Problems, of 30 | False claims | $ per run |
 |---|---|---|---|---|---|
@@ -15,7 +15,7 @@
 | One call, no tools, Sonnet 5.6 | 0.80 | 65 | 6.3 | 7.0 | 0.16 |
 | Data profiler, no LLM | 0.56 | 46 | 7 | 37 | - |
 
-The database was made for this repo and exists nowhere else, so no model can remember it. It was made with Claude's help, and every model tested is a Claude model ([limits](#limits)). Each LLM row is the mean of 3 runs, 5 for Haiku ([ranges](#what-the-results-say)). The score is Verified F1: how much of the truth a system found, marked down for what it made up. 1.00 is everything found and nothing invented.
+The database was made for this repo and is newer than the models, so none of them can remember it. It was made with Claude's help, and every model tested is a Claude model ([limits](#limits)). Each LLM row is the mean of 3 runs, 5 for Haiku ([ranges](#what-the-results-say)). The score is Verified F1: how much of the truth a system found, marked down for what it made up. 1.00 is everything found and nothing invented.
 
 On a second made-up database (28 tables) that it had never seen, the agent with Sonnet 5.6 found 203 of 204 relationships and problems over three runs and made no false claim (F1 0.993 to 1.000).
 
@@ -60,9 +60,9 @@ flowchart LR
 
 It's a plain loop on the Anthropic SDK, no agent framework ([`agent.py`](schema_archaeology/agent.py)). The model asks for tool calls, the loop runs them, and it stops when the model calls `finish` or a limit on steps, tokens, seconds or dollars is reached. Only claims made through the two record tools count. Nothing is parsed out of prose.
 
-The database can't be changed: connections are read-only, SQLite has an authorizer on top, Postgres a role without write rights, and every query has a 5 second limit ([`db.py`](schema_archaeology/db.py)).
+The agent can't change the data: connections are read-only, SQLite has an authorizer on top, the benchmark's Postgres role has no write rights, and every query has a 5 second limit ([`db.py`](schema_archaeology/db.py)).
 
-Every claim goes through a verifier ([`verify.py`](schema_archaeology/verify.py)). For a relationship it runs its own query. For a problem it runs the model's query again and checks that it returns real rows of that table, which shows that the rows exist and not that they're wrong. **So an accepted claim is possible, not proven.** Of the 770 ways to pair a column with a key in the held-out database, it accepts 48, and 20 are real ([measured](results/VERIFIER.md)).
+Every claim goes through a verifier ([`verify.py`](schema_archaeology/verify.py)). For a relationship it runs its own query. For a problem it runs the model's query again and checks that it returns real rows of that table, which shows that the rows exist and not that they're wrong. If the table has no declared primary key, it only checks that the query returns something. **So an accepted claim is possible, not proven.** Of the 770 ways to pair a column with a key in the held-out database, it accepts 48, and 20 are real ([measured](results/VERIFIER.md)).
 
 ## What the results say
 
@@ -129,7 +129,7 @@ schema-archaeology postgresql://user:password@host/db explore -o run   # or a SQ
 schema-archaeology data/heldout.sqlite describe ORDHDR                 # also: tables, sample, select
 ```
 
-Give it a role that can only read. **What the agent reads goes to the model's provider**, and nothing here masks it.
+Give it a role that can only read. A Postgres superuser's SELECT can also read files on the server and change its settings, and a read-only connection doesn't stop that. **What the agent reads goes to the model's provider**, and nothing here masks it.
 
 **In Claude Code or Claude Desktop:** the same tools and the same verifier run as an MCP server. [Setup](docs/mcp.md)
 

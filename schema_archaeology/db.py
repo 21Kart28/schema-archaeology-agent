@@ -53,6 +53,8 @@ def connect(target):
 
 
 class SQLiteDB:
+    timeout = TIMEOUT
+
     def __init__(self, path):
         path = Path(path).resolve()
         if not path.is_file():
@@ -61,6 +63,9 @@ class SQLiteDB:
         # The timeout is only checked between steps of a query, so one function
         # call on a huge string can outlast it, and zeroblob(1e9) fills the memory
         self.conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE)
+        # Old files hold text in other encodings. Without this, one such value
+        # makes every query that touches it fail
+        self.conn.text_factory = lambda raw: raw.decode("utf-8", "replace")
 
     def close(self):
         self.conn.close()
@@ -97,14 +102,14 @@ class SQLiteDB:
 
     def run_select(self, query, limit=MAX_ROWS, cap=MAX_ROWS):
         check_select(query)
-        deadline = time.monotonic() + TIMEOUT
+        deadline = time.monotonic() + self.timeout
         self.conn.set_authorizer(self._authorize)
         self.conn.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
         try:
             return fetch(self.conn.execute(query), limit, cap)
         except (sqlite3.Error, sqlite3.Warning) as e:
             if time.monotonic() > deadline:
-                raise QueryError(f"query took longer than {TIMEOUT}s") from e
+                raise QueryError(f"query took longer than {self.timeout}s") from e
             raise QueryError(str(e)) from e
         finally:
             self.conn.set_authorizer(None)
@@ -164,6 +169,8 @@ PG_TABLES = """
 
 
 class PostgresDB:
+    timeout = TIMEOUT
+
     def __init__(self, url):
         self.conn = psycopg.connect(url, autocommit=True)
         self.conn.read_only = True
@@ -236,7 +243,7 @@ class PostgresDB:
         try:
             with self.conn.transaction(force_rollback=True):
                 self.conn.execute(
-                    "SELECT set_config('statement_timeout', %s, true)", (f"{TIMEOUT}s",)
+                    "SELECT set_config('statement_timeout', %s, true)", (f"{self.timeout}s",)
                 )
                 # a named cursor only accepts a single query and doesn't pull
                 # the whole result into memory
@@ -244,7 +251,7 @@ class PostgresDB:
                     cur.execute(query)
                     return fetch(cur, limit, cap)
         except psycopg.errors.QueryCanceled as e:
-            raise QueryError(f"query took longer than {TIMEOUT}s") from e
+            raise QueryError(f"query took longer than {self.timeout}s") from e
         except psycopg.Error as e:
             raise QueryError(str(e)) from e
 

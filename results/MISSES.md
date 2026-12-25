@@ -1,7 +1,7 @@
 # What the LLM systems got wrong, and why
 
 - In 95 runs the agent missed 663 data problems and 334 relationships. Haiku 5.5 missed 955 of the 997, in 65 runs. The most common cause, for 797, is *table read, not reported*: the run read the table and left this out of its report.
-- The verifier turned down 49 claims by the agent, 9 of them on the field databases. 7 of the 49 were true.
+- The verifier turned down 49 claims by the agent, 9 of them on the field databases. 9 of the 49 were true.
 - With Haiku 5.5 (153 of 249) its false claims are most often *coincidence*: the values fit, but the column belongs to another key. With Opus 5.6 (3 of 3) and Sonnet 5.6 (12 of 14) its false claims are most often *trap*: it looks wrong and the database says why it isn't.
 - Of the things in the last table, 3 were missed in every run of the agent, with the verifier or without it, like "phone is a single space in every row" (sakila, 26 runs). `hybrid`, which starts from the profiler's list, found 2 of those at least once.
 - `agent_v2` can take a claim back. In 18 runs it missed 371 things, 0 of them because it took back a claim that was right.
@@ -75,7 +75,7 @@ The two field databases aren't in this table, because nobody has a full answer k
 | single_shot | claude-haiku-5-5 | 8 | 40 | 217 | 156 | 5 | 8 | 48 |
 | single_shot | claude-opus-5-6 | 4 | 12 | 18 | 16 | 0 | 2 | 0 |
 | single_shot | claude-sonnet-5-6 | 4 | 12 | 26 | 26 | 0 | 0 | 0 |
-| agent | claude-haiku-5-5 | 9 | 65 | 36 | 22 | 5 | 7 | 2 |
+| agent | claude-haiku-5-5 | 9 | 65 | 36 | 20 | 7 | 7 | 2 |
 | agent | claude-opus-5-6 | 6 | 14 | 3 | 2 | 1 | 0 | 0 |
 | agent | claude-sonnet-5-6 | 6 | 16 | 10 | 9 | 1 | 0 | 0 |
 | agent_unverified | claude-haiku-5-5 | 8 | 40 | 14 | 6 | 2 | 5 | 1 |

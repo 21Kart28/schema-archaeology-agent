@@ -65,6 +65,8 @@ test("prefers the merged database once the agent ran on it", () => {
   const merged = row({ dataset: "merged", f1: 0.4 });
   assert.equal(headline([row({}), agent(), merged])!.dataset, "heldout");
   assert.equal(headline([row({}), agent(), merged, agent({ dataset: "merged", f1: 0.8 })])!.dataset, "merged");
+  // the first sentence on the page must not sound like two real companies
+  assert.match(say([merged, agent({ dataset: "merged", f1: 0.8 })]), /^On a made-up database of two merged companies/);
 });
 
 test("version 2 gets no praise for the database it was improved on", () => {
