@@ -1,38 +1,46 @@
 // Version 1 of the agent against version 2, on the one database that was made to
-// compare them. No verdict in here. When a difference counts as real was written
-// down before the first run, in docs/exam-plan.md.
+// compare them. There were two tests, each with a plan written before its first
+// run (docs/exam-plan.md). Each is shown with its own runs only, as planned, and
+// the verdicts are the ones in that file.
 
 import { sortRows, type Summary } from "./data.ts";
 
 export const EXAM = "fresh";
 
-/** Runs of each version that the plan asks for. Other models are not part of it. */
-const PLANNED: Record<string, number> = { "claude-haiku-5-5": 5, "claude-sonnet-5-6": 3 };
+interface Test { model: string; name: string; from: number; to: number; verdict: string }
 
-export interface Comparison { model: string; one: Summary; two: Summary }
+const TESTS: Test[] = [
+  {
+    model: "claude-haiku-5-5", name: "first test", from: 1, to: 5,
+    verdict: "F1 was the planned test: no measurable difference. The false claims were not part of it, so they got a test of their own.",
+  },
+  {
+    model: "claude-haiku-5-5", name: "second test", from: 6, to: 15,
+    verdict: "Ten new runs of each, to test the false claims alone. No measurable difference, in false claims or in F1. The gap from the first test didn't come back.",
+  },
+  {
+    model: "claude-sonnet-5-6", name: "first test", from: 1, to: 3,
+    verdict: "False claims were the planned test: none to begin with, so version 2 had nothing to improve.",
+  },
+];
 
-/** One entry per model that both versions ran on. Empty until there are results. */
-export function comparisons(rows: Summary[]): Comparison[] {
-  const mine = sortRows(rows.filter((r) => r.dataset === EXAM && r.model !== null));
-  return mine.filter((r) => r.system === "agent").flatMap((one) => {
-    const two = mine.find((r) => r.system === "agent_v2" && r.model === one.model);
-    return two ? [{ model: one.model!, one, two }] : [];
-  });
+/** One version's runs in one test. */
+export interface Side { f1: number[]; falseClaims: number[] }
+export interface Comparison { model: string; name: string; verdict: string; one: Side; two: Side }
+
+function side(row: Summary | undefined, test: Test): Side {
+  const mine = (row?.run_ids ?? []).flatMap((id, i) => (id >= test.from && id <= test.to ? [i] : []));
+  return { f1: mine.map((i) => row!.f1_runs[i]), falseClaims: mine.map((i) => row!.false_runs[i]) };
 }
 
-/** Whether every run of one version is on the same side of every run of the
- *  other. A tie between the nearest two is an overlap, as in the plan. */
-export const overlap = (a: number[], b: number[]) =>
-  Math.min(...a) <= Math.max(...b) && Math.min(...b) <= Math.max(...a);
-
-const say = (a: number[], b: number[]) => (overlap(a, b) ? "the runs overlap" : "no overlap between the runs");
-
-export function overlapText({ model, one, two }: Comparison): string {
-  const fewest = Math.min(one.runs, two.runs);
-  const both = `Verified F1: ${say(one.f1_runs, two.f1_runs)}. False claims: ${say(one.false_runs, two.false_runs)}.`;
-  if (!PLANNED[model]) return `${both} This model is not part of the plan.`;
-  if (fewest < PLANNED[model]) {
-    return `The plan asks for ${PLANNED[model]} runs of each version, and one has ${fewest}. That is too few to compare them.`;
-  }
-  return both;
+/** The tests that have all their runs. */
+export function comparisons(rows: Summary[]): Comparison[] {
+  const mine = sortRows(rows.filter((r) => r.dataset === EXAM));
+  return TESTS.flatMap((test) => {
+    const [one, two] = ["agent", "agent_v2"].map((system) =>
+      side(mine.find((r) => r.system === system && r.model === test.model), test));
+    const planned = test.to - test.from + 1;
+    if (one.f1.length < planned || two.f1.length < planned) return [];
+    return [{ model: test.model, name: test.name, verdict: test.verdict, one, two }];
+  });
 }

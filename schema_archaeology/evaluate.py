@@ -189,6 +189,14 @@ def summarize():
     return rows
 
 
+# printed under a database's table in RESULTS.md
+NOTES = {
+    "fresh": "Haiku 5.5 ran on this one for two tests of `agent_v2` against `agent`: runs 1 to 5 are "
+             "the first, 6 to 15 the second. The rows above hold both. Each test is judged with its own "
+             "runs only, in [exam-plan.md](../docs/exam-plan.md).",
+}
+
+
 def table(rows):
     """The results as a Markdown table, one block per database."""
     order = {name: i for i, name in enumerate(NO_LLM + LLM)}
@@ -217,6 +225,8 @@ def table(rows):
                 + (f" {r['trapped']:.1f} of {r['traps']} |" if traps else "")
             )
         out.append("")
+        if dataset in NOTES:
+            out += [NOTES[dataset], ""]
     return "\n".join(out)
 
 

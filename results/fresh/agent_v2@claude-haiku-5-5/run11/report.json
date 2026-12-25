@@ -1,0 +1,1506 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tCust\" WHERE \"CustKey\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CustKey\") FROM \"tCust\") AS parent_distinct,\n               (SELECT count(*) FROM \"tAcct\" WHERE \"CustKey\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CustKey\") FROM \"tAcct\") AS child_distinct,\n               (SELECT count(*) FROM \"tAcct\" a\n                LEFT JOIN (SELECT DISTINCT \"CustKey\" AS parent_key FROM \"tCust\") b\n                       ON b.parent_key = a.\"CustKey\"\n                WHERE a.\"CustKey\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q2",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tAcct\" WHERE \"AcctNo\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"AcctNo\") FROM \"tAcct\") AS parent_distinct,\n               (SELECT count(*) FROM \"tBill\" WHERE \"AcctNo\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"AcctNo\") FROM \"tBill\") AS child_distinct,\n               (SELECT count(*) FROM \"tBill\" a\n                LEFT JOIN (SELECT DISTINCT \"AcctNo\" AS parent_key FROM \"tAcct\") b\n                       ON b.parent_key = a.\"AcctNo\"\n                WHERE a.\"AcctNo\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q3",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tMtr\" WHERE \"MtrKey\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"MtrKey\") FROM \"tMtr\") AS parent_distinct,\n               (SELECT count(*) FROM \"tRead\" WHERE \"MtrRef\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"MtrRef\") FROM \"tRead\") AS child_distinct,\n               (SELECT count(*) FROM \"tRead\" a\n                LEFT JOIN (SELECT DISTINCT \"MtrKey\" AS parent_key FROM \"tMtr\") b\n                       ON b.parent_key = a.\"MtrRef\"\n                WHERE a.\"MtrRef\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q4",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tMtr\" WHERE \"MtrKey\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"MtrKey\") FROM \"tMtr\") AS parent_distinct,\n               (SELECT count(*) FROM \"tBill\" WHERE \"MtrKey\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"MtrKey\") FROM \"tBill\") AS child_distinct,\n               (SELECT count(*) FROM \"tBill\" a\n                LEFT JOIN (SELECT DISTINCT \"MtrKey\" AS parent_key FROM \"tMtr\") b\n                       ON b.parent_key = a.\"MtrKey\"\n                WHERE a.\"MtrKey\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q5",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"names\" WHERE \"nid\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"nid\") FROM \"names\") AS parent_distinct,\n               (SELECT count(*) FROM \"tCust\" WHERE \"NameRef\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"NameRef\") FROM \"tCust\") AS child_distinct,\n               (SELECT count(*) FROM \"tCust\" a\n                LEFT JOIN (SELECT DISTINCT \"nid\" AS parent_key FROM \"names\") b\n                       ON b.parent_key = a.\"NameRef\"\n                WHERE a.\"NameRef\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q6",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tCust\" WHERE \"CustKey\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CustKey\") FROM \"tCust\") AS parent_distinct,\n               (SELECT count(*) FROM \"tBkg\" WHERE \"CustKey\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CustKey\") FROM \"tBkg\") AS child_distinct,\n               (SELECT count(*) FROM \"tBkg\" a\n                LEFT JOIN (SELECT DISTINCT \"CustKey\" AS parent_key FROM \"tCust\") b\n                       ON b.parent_key = a.\"CustKey\"\n                WHERE a.\"CustKey\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q7",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tFac\" WHERE \"FacKey\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"FacKey\") FROM \"tFac\") AS parent_distinct,\n               (SELECT count(*) FROM \"tBkg\" WHERE \"FacKey\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"FacKey\") FROM \"tBkg\") AS child_distinct,\n               (SELECT count(*) FROM \"tBkg\" a\n                LEFT JOIN (SELECT DISTINCT \"FacKey\" AS parent_key FROM \"tFac\") b\n                       ON b.parent_key = a.\"FacKey\"\n                WHERE a.\"FacKey\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q8",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tOffense\" WHERE \"OffCd\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"OffCd\") FROM \"tOffense\") AS parent_distinct,\n               (SELECT count(*) FROM \"tCite\" WHERE \"OffCd\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"OffCd\") FROM \"tCite\") AS child_distinct,\n               (SELECT count(*) FROM \"tCite\" a\n                LEFT JOIN (SELECT DISTINCT \"OffCd\" AS parent_key FROM \"tOffense\") b\n                       ON b.parent_key = a.\"OffCd\"\n                WHERE a.\"OffCd\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q9",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"vend\" WHERE \"vno\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"vno\") FROM \"vend\") AS parent_distinct,\n               (SELECT count(*) FROM \"vchr\" WHERE \"vno\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"vno\") FROM \"vchr\") AS child_distinct,\n               (SELECT count(*) FROM \"vchr\" a\n                LEFT JOIN (SELECT DISTINCT \"vno\" AS parent_key FROM \"vend\") b\n                       ON b.parent_key = a.\"vno\"\n                WHERE a.\"vno\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q10",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"vchr\" WHERE \"vch\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"vch\") FROM \"vchr\") AS parent_distinct,\n               (SELECT count(*) FROM \"vchrln\" WHERE \"vch\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"vch\") FROM \"vchrln\") AS child_distinct,\n               (SELECT count(*) FROM \"vchrln\" a\n                LEFT JOIN (SELECT DISTINCT \"vch\" AS parent_key FROM \"vchr\") b\n                       ON b.parent_key = a.\"vch\"\n                WHERE a.\"vch\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q11",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"vchr\" WHERE \"vch\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"vch\") FROM \"vchr\") AS parent_distinct,\n               (SELECT count(*) FROM \"chk\" WHERE \"vch\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"vch\") FROM \"chk\") AS child_distinct,\n               (SELECT count(*) FROM \"chk\" a\n                LEFT JOIN (SELECT DISTINCT \"vch\" AS parent_key FROM \"vchr\") b\n                       ON b.parent_key = a.\"vch\"\n                WHERE a.\"vch\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q12",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"pmts\" WHERE \"pno\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"pno\") FROM \"pmts\") AS parent_distinct,\n               (SELECT count(*) FROM \"pmtfee\" WHERE \"pno\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"pno\") FROM \"pmtfee\") AS child_distinct,\n               (SELECT count(*) FROM \"pmtfee\" a\n                LEFT JOIN (SELECT DISTINCT \"pno\" AS parent_key FROM \"pmts\") b\n                       ON b.parent_key = a.\"pno\"\n                WHERE a.\"pno\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q13",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"feesch\" WHERE \"fcd\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"fcd\") FROM \"feesch\") AS parent_distinct,\n               (SELECT count(*) FROM \"pmtfee\" WHERE \"fcd\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"fcd\") FROM \"pmtfee\") AS child_distinct,\n               (SELECT count(*) FROM \"pmtfee\" a\n                LEFT JOIN (SELECT DISTINCT \"fcd\" AS parent_key FROM \"feesch\") b\n                       ON b.parent_key = a.\"fcd\"\n                WHERE a.\"fcd\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q14",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"glac\" WHERE \"gl\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"gl\") FROM \"glac\") AS parent_distinct,\n               (SELECT count(*) FROM \"feesch\" WHERE \"gl\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"gl\") FROM \"feesch\") AS child_distinct,\n               (SELECT count(*) FROM \"feesch\" a\n                LEFT JOIN (SELECT DISTINCT \"gl\" AS parent_key FROM \"glac\") b\n                       ON b.parent_key = a.\"gl\"\n                WHERE a.\"gl\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q15",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"glac\" WHERE \"gl\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"gl\") FROM \"glac\") AS parent_distinct,\n               (SELECT count(*) FROM \"tOffense\" WHERE \"GlAcct\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"GlAcct\") FROM \"tOffense\") AS child_distinct,\n               (SELECT count(*) FROM \"tOffense\" a\n                LEFT JOIN (SELECT DISTINCT \"gl\" AS parent_key FROM \"glac\") b\n                       ON b.parent_key = a.\"GlAcct\"\n                WHERE a.\"GlAcct\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q16",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"glac\" WHERE \"gl\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"gl\") FROM \"glac\") AS parent_distinct,\n               (SELECT count(*) FROM \"vchrln\" WHERE \"gl\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"gl\") FROM \"vchrln\") AS child_distinct,\n               (SELECT count(*) FROM \"vchrln\" a\n                LEFT JOIN (SELECT DISTINCT \"gl\" AS parent_key FROM \"glac\") b\n                       ON b.parent_key = a.\"gl\"\n                WHERE a.\"gl\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q17",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"glac\" WHERE \"gl\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"gl\") FROM \"glac\") AS parent_distinct,\n               (SELECT count(*) FROM \"tFac\" WHERE \"GlAcct\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"GlAcct\") FROM \"tFac\") AS child_distinct,\n               (SELECT count(*) FROM \"tFac\" a\n                LEFT JOIN (SELECT DISTINCT \"gl\" AS parent_key FROM \"glac\") b\n                       ON b.parent_key = a.\"GlAcct\"\n                WHERE a.\"GlAcct\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q18",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"dept\" WHERE \"dno\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"dno\") FROM \"dept\") AS parent_distinct,\n               (SELECT count(*) FROM \"pers\" WHERE \"dno\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"dno\") FROM \"pers\") AS child_distinct,\n               (SELECT count(*) FROM \"pers\" a\n                LEFT JOIN (SELECT DISTINCT \"dno\" AS parent_key FROM \"dept\") b\n                       ON b.parent_key = a.\"dno\"\n                WHERE a.\"dno\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q19",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"dept\" WHERE \"dno\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"dno\") FROM \"dept\") AS parent_distinct,\n               (SELECT count(*) FROM \"vchrln\" WHERE \"dno\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"dno\") FROM \"vchrln\") AS child_distinct,\n               (SELECT count(*) FROM \"vchrln\" a\n                LEFT JOIN (SELECT DISTINCT \"dno\" AS parent_key FROM \"dept\") b\n                       ON b.parent_key = a.\"dno\"\n                WHERE a.\"dno\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q20",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"dept\" WHERE \"dno\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"dno\") FROM \"dept\") AS parent_distinct,\n               (SELECT count(*) FROM \"feesch\" WHERE \"dno\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"dno\") FROM \"feesch\") AS child_distinct,\n               (SELECT count(*) FROM \"feesch\" a\n                LEFT JOIN (SELECT DISTINCT \"dno\" AS parent_key FROM \"dept\") b\n                       ON b.parent_key = a.\"dno\"\n                WHERE a.\"dno\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q21",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"pers\" WHERE \"eno\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"eno\") FROM \"pers\") AS parent_distinct,\n               (SELECT count(*) FROM \"tUser\" WHERE \"EmpNo\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"EmpNo\") FROM \"tUser\") AS child_distinct,\n               (SELECT count(*) FROM \"tUser\" a\n                LEFT JOIN (SELECT DISTINCT \"eno\" AS parent_key FROM \"pers\") b\n                       ON b.parent_key = a.\"EmpNo\"\n                WHERE a.\"EmpNo\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q22",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tUser\" WHERE \"UserKey\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"UserKey\") FROM \"tUser\") AS parent_distinct,\n               (SELECT count(*) FROM \"tRcpt\" WHERE \"Cashier\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"Cashier\") FROM \"tRcpt\") AS child_distinct,\n               (SELECT count(*) FROM \"tRcpt\" a\n                LEFT JOIN (SELECT DISTINCT \"UserKey\" AS parent_key FROM \"tUser\") b\n                       ON b.parent_key = a.\"Cashier\"\n                WHERE a.\"Cashier\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q23",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tUser\" WHERE \"UserKey\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"UserKey\") FROM \"tUser\") AS parent_distinct,\n               (SELECT count(*) FROM \"tFac\" WHERE \"MgrUser\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"MgrUser\") FROM \"tFac\") AS child_distinct,\n               (SELECT count(*) FROM \"tFac\" a\n                LEFT JOIN (SELECT DISTINCT \"UserKey\" AS parent_key FROM \"tUser\") b\n                       ON b.parent_key = a.\"MgrUser\"\n                WHERE a.\"MgrUser\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q24",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tSvcLoc\" WHERE \"LocKey\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"LocKey\") FROM \"tSvcLoc\") AS parent_distinct,\n               (SELECT count(*) FROM \"tAcct\" WHERE \"LocKey\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"LocKey\") FROM \"tAcct\") AS child_distinct,\n               (SELECT count(*) FROM \"tAcct\" a\n                LEFT JOIN (SELECT DISTINCT \"LocKey\" AS parent_key FROM \"tSvcLoc\") b\n                       ON b.parent_key = a.\"LocKey\"\n                WHERE a.\"LocKey\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q25",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tSvcLoc\" WHERE \"LocKey\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"LocKey\") FROM \"tSvcLoc\") AS parent_distinct,\n               (SELECT count(*) FROM \"tMtr\" WHERE \"LocKey\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"LocKey\") FROM \"tMtr\") AS child_distinct,\n               (SELECT count(*) FROM \"tMtr\" a\n                LEFT JOIN (SELECT DISTINCT \"LocKey\" AS parent_key FROM \"tSvcLoc\") b\n                       ON b.parent_key = a.\"LocKey\"\n                WHERE a.\"LocKey\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q26",
+   "sql": "SELECT (SELECT count(*) FROM tRead) AS reads, (SELECT count(*) FROM tRead WHERE MtrRef NOT IN (SELECT MtrKey FROM tMtr)) AS orphan_mtr, (SELECT count(*) FROM tRead WHERE MtrRef IN (SELECT RadioNo FROM tMtr)) AS matches_radio, (SELECT count(*) FROM tMtr) AS mtrs, (SELECT count(*) FROM tMtr WHERE RadioNo IS NULL) AS null_radio, (SELECT min(MtrKey)||'-'||max(MtrKey) FROM tMtr) AS mtr_range, (SELECT min(RadioNo)||'-'||max(RadioNo) FROM tMtr) AS radio_range"
+  },
+  {
+   "id": "q27",
+   "sql": "SELECT (SELECT count(*) FROM tAcct) AS accts, (SELECT count(*) FROM tAcct WHERE BillToRef IS NULL) AS null_billto, (SELECT count(*) FROM tAcct WHERE BillToRef IN (SELECT AcctNo FROM tAcct)) AS billto_is_acct, (SELECT count(*) FROM tAcct WHERE BillToRef IN (SELECT CustKey FROM tCust)) AS billto_is_cust, (SELECT count(*) FROM tAcct WHERE CustKey NOT IN (SELECT CustKey FROM tCust)) AS orphan_cust, (SELECT count(*) FROM tAcct WHERE LocKey NOT IN (SELECT LocKey FROM tSvcLoc)) AS orphan_loc"
+  },
+  {
+   "id": "q28",
+   "sql": "SELECT (SELECT count(*) FROM tBkg) AS bkgs, (SELECT count(*) FROM tBkg WHERE ApprBy IN (SELECT UserKey FROM tUser)) AS appr_user, (SELECT count(*) FROM tBkg WHERE ApprBy IN (SELECT eno FROM pers)) AS appr_pers, (SELECT count(*) FROM tBkg WHERE SeriesOf IN (SELECT BkgNo FROM tBkg)) AS series_ok, (SELECT count(*) FROM tBill WHERE RebillOf IN (SELECT BillNo FROM tBill)) AS rebill_ok, (SELECT count(*) FROM tCite WHERE Officer IN (SELECT UserKey FROM tUser)) AS officer_user, (SELECT count(*) FROM tCite WHERE Officer IN (SELECT eno FROM pers)) AS officer_pers, (SELECT count(*) FROM tCite WHERE LocNo IN (SELECT LocKey FROM tSvcLoc)) AS loc_ok, (SELECT count(*) FROM tFac WHERE ParentFac IN (SELECT FacKey FROM tFac)) AS parent_ok"
+  },
+  {
+   "id": "q29",
+   "sql": "SELECT (SELECT count(*) FROM parcl) AS parcels, (SELECT count(*) FROM parcl WHERE own IN (SELECT nid FROM names)) AS own_names, (SELECT count(*) FROM parcl WHERE split IN (SELECT pid FROM parcl)) AS split_ok, (SELECT count(*) FROM tSvcLoc WHERE ParcelNo IN (SELECT apn FROM parcl)) AS svcloc_parcel_ok, (SELECT count(*) FROM tSvcLoc) AS svcloc_n, (SELECT count(*) FROM tFac WHERE ParcelNo IN (SELECT apn FROM parcl)) AS fac_parcel_ok, (SELECT count(*) FROM tFac) AS fac_n, (SELECT count(*) FROM pmts WHERE pid IN (SELECT pid FROM parcl)) AS pmts_pid_parcl, (SELECT count(*) FROM pmts) AS pmts_n"
+  },
+  {
+   "id": "q30",
+   "sql": "SELECT (SELECT count(*) FROM pers) AS pers_n, (SELECT count(*) FROM pers WHERE sup IN (SELECT eno FROM pers)) AS sup_ok, (SELECT count(*) FROM dept WHERE head IN (SELECT eno FROM pers)) AS head_ok, (SELECT count(*) FROM dept) AS dept_n, (SELECT count(*) FROM insp WHERE insr IN (SELECT eno FROM pers)) AS insr_ok, (SELECT count(*) FROM insp) AS insp_n, (SELECT count(*) FROM insp WHERE pno IN (SELECT pid FROM parcl)) AS insp_pno_parcl, (SELECT count(*) FROM insp WHERE prev IN (SELECT ino FROM insp)) AS prev_ok, (SELECT count(*) FROM glac WHERE hdr IN (SELECT gl FROM glac)) AS hdr_ok, (SELECT count(*) FROM glac) AS gl_n"
+  },
+  {
+   "id": "q31",
+   "sql": "SELECT 'by_mtrkey' AS interp, count(*) AS reads_in_install_window FROM tRead r JOIN tMtr m ON m.MtrKey = r.MtrRef WHERE r.ReadDt >= m.InstallDt AND (m.RemoveDt IS NULL OR r.ReadDt <= m.RemoveDt) UNION ALL SELECT 'by_radio', count(*) FROM tRead r JOIN tMtr m ON m.RadioNo = r.MtrRef WHERE r.ReadDt >= m.InstallDt AND (m.RemoveDt IS NULL OR r.ReadDt <= m.RemoveDt) UNION ALL SELECT 'total_joined_mtrkey', count(*) FROM tRead r JOIN tMtr m ON m.MtrKey = r.MtrRef"
+  },
+  {
+   "id": "q32",
+   "sql": "SELECT 'billto_cust' AS interp, count(*) AS n FROM tAcct a JOIN tCust c ON c.CustKey = a.BillToRef WHERE a.BillToRef IS NOT NULL AND a.BillToRef = a.CustKey UNION ALL SELECT 'billto_acct_self_or_other', count(*) FROM tAcct a JOIN tAcct b ON b.AcctNo = a.BillToRef WHERE a.BillToRef IS NOT NULL UNION ALL SELECT 'billto_cust_same_cust', count(*) FROM tAcct a JOIN tCust c ON c.CustKey = a.BillToRef WHERE a.CustKey = a.BillToRef"
+  },
+  {
+   "id": "q33",
+   "sql": "SELECT (SELECT count(*) - count(DISTINCT RadioNo) FROM tMtr) AS radio_dupes, (SELECT count(*) FROM tRead r JOIN tMtr m ON m.RadioNo = r.MtrRef) AS joined_by_radio, (SELECT count(*) FROM tRead WHERE MtrRef NOT IN (SELECT RadioNo FROM tMtr)) AS orphan_radio"
+  },
+  {
+   "id": "q34",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tMtr\" WHERE \"RadioNo\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"RadioNo\") FROM \"tMtr\") AS parent_distinct,\n               (SELECT count(*) FROM \"tRead\" WHERE \"MtrRef\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"MtrRef\") FROM \"tRead\") AS child_distinct,\n               (SELECT count(*) FROM \"tRead\" a\n                LEFT JOIN (SELECT DISTINCT \"RadioNo\" AS parent_key FROM \"tMtr\") b\n                       ON b.parent_key = a.\"MtrRef\"\n                WHERE a.\"MtrRef\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q35",
+   "sql": "SELECT (SELECT count(*) FROM tBill WHERE MtrKey NOT IN (SELECT MtrKey FROM tMtr)) AS bill_mtr_orphan, (SELECT count(*) FROM tBill WHERE MtrKey NOT IN (SELECT RadioNo FROM tMtr)) AS bill_radio_orphan, (SELECT count(*) FROM tBill) AS bills, (SELECT count(*) FROM tBill WHERE AcctNo NOT IN (SELECT AcctNo FROM tAcct)) AS bill_acct_orphan, (SELECT count(*) FROM tCust WHERE NameRef NOT IN (SELECT nid FROM names)) AS cust_name_orphan, (SELECT count(*) FROM tCust) AS custs, (SELECT count(*) FROM tBkg WHERE CustKey NOT IN (SELECT CustKey FROM tCust)) AS bkg_cust_orphan, (SELECT count(*) FROM tBkg WHERE FacKey NOT IN (SELECT FacKey FROM tFac)) AS bkg_fac_orphan, (SELECT count(*) FROM tCite WHERE OffCd NOT IN (SELECT OffCd FROM tOffense)) AS cite_off_orphan, (SELECT count(*) FROM tCite) AS cites"
+  },
+  {
+   "id": "q36",
+   "sql": "SELECT (SELECT count(*) FROM pmtfee WHERE pno NOT IN (SELECT pno FROM pmts)) AS pf_pno, (SELECT count(*) FROM pmtfee WHERE fcd NOT IN (SELECT fcd FROM feesch)) AS pf_fcd, (SELECT count(*) FROM feesch WHERE gl NOT IN (SELECT gl FROM glac)) AS fs_gl, (SELECT count(*) FROM vchrln WHERE vch NOT IN (SELECT vch FROM vchr)) AS vl_vch, (SELECT count(*) FROM chk WHERE vch NOT IN (SELECT vch FROM vchr)) AS chk_vch, (SELECT count(*) FROM vchr WHERE vno NOT IN (SELECT vno FROM vend)) AS vchr_vno, (SELECT count(*) FROM vchrln WHERE gl NOT IN (SELECT gl FROM glac)) AS vl_gl, (SELECT count(*) FROM vchrln WHERE dno NOT IN (SELECT dno FROM dept)) AS vl_dno, (SELECT count(*) FROM tRcpt WHERE Cashier NOT IN (SELECT UserKey FROM tUser)) AS rc_cash, (SELECT count(*) FROM tUser WHERE EmpNo NOT IN (SELECT eno FROM pers)) AS user_emp, (SELECT count(*) FROM pers WHERE dno NOT IN (SELECT dno FROM dept)) AS pers_dno, (SELECT count(*) FROM tFac WHERE MgrUser NOT IN (SELECT UserKey FROM tUser)) AS fac_mgr, (SELECT count(*) FROM tAcct WHERE LocKey NOT IN (SELECT LocKey FROM tSvcLoc)) AS acct_loc, (SELECT count(*) FROM tMtr WHERE LocKey NOT IN (SELECT LocKey FROM tSvcLoc)) AS mtr_loc, (SELECT count(*) FROM tOffense WHERE GlAcct NOT IN (SELECT gl FROM glac)) AS off_gl, (SELECT count(*) FROM tFac WHERE GlAcct NOT IN (SELECT gl FROM glac)) AS fac_gl, (SELECT count(*) FROM pmts WHERE pid NOT IN (SELECT pid FROM parcl)) AS pmts_pid"
+  },
+  {
+   "id": "q37",
+   "sql": "SELECT ptyp, count(*) AS n, sum(CASE WHEN pid IN (SELECT pid FROM parcl) THEN 1 ELSE 0 END) AS pid_in_parcl, sum(CASE WHEN pid IS NULL THEN 1 ELSE 0 END) AS pid_null, sum(CASE WHEN pid NOT IN (SELECT pid FROM parcl) THEN 1 ELSE 0 END) AS pid_orphan FROM pmts GROUP BY ptyp"
+  },
+  {
+   "id": "q38",
+   "sql": "SELECT eno, nm, ttl, sup FROM pers WHERE sup IS NULL OR sup NOT IN (SELECT eno FROM pers)"
+  },
+  {
+   "id": "q39",
+   "sql": "SELECT r.ReadKey, r.MtrRef, r.ReadDt FROM tRead r WHERE r.MtrRef NOT IN (SELECT RadioNo FROM tMtr)"
+  },
+  {
+   "id": "q40",
+   "sql": "SELECT ReadKey FROM tRead WHERE MtrRef NOT IN (SELECT RadioNo FROM tMtr)"
+  },
+  {
+   "id": "q41",
+   "sql": "SELECT (SELECT count(*) FROM tBill WHERE Usage <> CurrRead - PrevRead) AS usage_mismatch, (SELECT count(*) FROM tBill WHERE CurrRead < PrevRead) AS read_backwards, (SELECT count(*) FROM tBill WHERE Charge < 0) AS neg_charge, (SELECT count(*) FROM tAcct WHERE CloseDt < OpenDt) AS close_before_open, (SELECT count(*) FROM pers WHERE lft < hired) AS left_before_hired, (SELECT count(*) FROM tMtr WHERE RemoveDt < InstallDt) AS remove_before_install, (SELECT count(*) FROM tCite WHERE FineAmt <> (SELECT Fine FROM tOffense o WHERE o.OffCd = tCite.OffCd)) AS fine_mismatch, (SELECT count(*) FROM tBkg WHERE Fee < 0) AS neg_fee, (SELECT count(*) FROM chk WHERE cst NOT IN ('C','V','O') OR cst IS NULL) AS odd_chk_status"
+  },
+  {
+   "id": "q42",
+   "sql": "SELECT BillNo, MtrKey, BillCd, PrevRead, CurrRead, Usage, Charge, BillSt FROM tBill WHERE Usage <> CurrRead - PrevRead LIMIT 20"
+  },
+  {
+   "id": "q43",
+   "sql": "SELECT c.CiteNo, c.OffCd, c.FineAmt, o.Fine, c.CiteSt FROM tCite c JOIN tOffense o ON o.OffCd = c.OffCd WHERE c.FineAmt <> o.Fine LIMIT 20"
+  },
+  {
+   "id": "q44",
+   "sql": "SELECT (SELECT count(*) FROM vchr v WHERE v.amt <> (SELECT coalesce(sum(amt),0) FROM vchrln l WHERE l.vch = v.vch)) AS vchr_vs_lines, (SELECT count(*) FROM pmts p WHERE p.fee <> (SELECT coalesce(sum(amt),0) FROM pmtfee f WHERE f.pno = p.pno)) AS pmt_fee_vs_lines, (SELECT count(*) FROM (SELECT LoginNm FROM tUser GROUP BY LoginNm HAVING count(*)>1)) AS dup_login, (SELECT count(*) FROM (SELECT nm, addr FROM names GROUP BY nm, addr HAVING count(*)>1)) AS dup_names, (SELECT count(*) FROM (SELECT ParcelNo, SvcAddr FROM tSvcLoc GROUP BY ParcelNo, SvcAddr HAVING count(*)>1)) AS dup_loc, (SELECT count(*) FROM (SELECT apn FROM parcl GROUP BY apn HAVING count(*)>1)) AS dup_apn, (SELECT count(*) FROM tRcpt WHERE Amt <= 0) AS nonpos_rcpt, (SELECT count(*) FROM tBkg WHERE EndTs < StartTs) AS bkg_end_before_start"
+  },
+  {
+   "id": "q45",
+   "sql": "SELECT pno, ptyp, pid, appl, ctr, fee, pst FROM pmts WHERE pid NOT IN (SELECT pid FROM parcl)"
+  },
+  {
+   "id": "q46",
+   "sql": "SELECT ptyp, count(*) AS n, sum(CASE WHEN pid IN (SELECT CustKey FROM tCust) THEN 1 ELSE 0 END) AS in_cust, sum(CASE WHEN pid IN (SELECT AcctNo FROM tAcct) THEN 1 ELSE 0 END) AS in_acct, sum(CASE WHEN pid IN (SELECT FacKey FROM tFac) THEN 1 ELSE 0 END) AS in_fac, sum(CASE WHEN pid IN (SELECT pid FROM parcl) THEN 1 ELSE 0 END) AS in_parcl FROM pmts WHERE ptyp IN ('FN','GR') GROUP BY ptyp"
+  },
+  {
+   "id": "q47",
+   "sql": "WITH chosen_rows AS (SELECT * FROM \"pmts\" WHERE (ptyp IN ('FN','GR')))\n        SELECT (SELECT count(*) FROM \"tCust\" WHERE \"CustKey\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CustKey\") FROM \"tCust\") AS parent_distinct,\n               (SELECT count(*) FROM chosen_rows WHERE \"pid\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"pid\") FROM chosen_rows) AS child_distinct,\n               (SELECT count(*) FROM chosen_rows a\n                LEFT JOIN (SELECT DISTINCT \"CustKey\" AS parent_key FROM \"tCust\") b\n                       ON b.parent_key = a.\"pid\"\n                WHERE a.\"pid\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q48",
+   "sql": "WITH chosen_rows AS (SELECT * FROM \"pmts\" WHERE (ptyp NOT IN ('FN','GR')))\n        SELECT (SELECT count(*) FROM \"parcl\" WHERE \"pid\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"pid\") FROM \"parcl\") AS parent_distinct,\n               (SELECT count(*) FROM chosen_rows WHERE \"pid\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"pid\") FROM chosen_rows) AS child_distinct,\n               (SELECT count(*) FROM chosen_rows a\n                LEFT JOIN (SELECT DISTINCT \"pid\" AS parent_key FROM \"parcl\") b\n                       ON b.parent_key = a.\"pid\"\n                WHERE a.\"pid\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q49",
+   "sql": "SELECT (SELECT count(*) FROM pmts WHERE issby IN (SELECT eno FROM pers)) AS issby_pers, (SELECT count(*) FROM pmts WHERE issby IS NOT NULL) AS issby_nn, (SELECT count(*) FROM pmts WHERE appl IN (SELECT AcctNo FROM tAcct)) AS appl_acct, (SELECT count(*) FROM pmts WHERE appl IN (SELECT BkgNo FROM tBkg)) AS appl_bkg, (SELECT count(*) FROM pmts WHERE appl IS NOT NULL) AS appl_nn, (SELECT count(*) FROM pmts WHERE ctr IN (SELECT RcptNo FROM tRcpt)) AS ctr_rcpt, (SELECT count(*) FROM pmts WHERE ctr IS NOT NULL) AS ctr_nn, (SELECT count(*) FROM tRcpt WHERE RefNo IN (SELECT pno FROM pmts)) AS refno_pmts, (SELECT count(*) FROM tRcpt WHERE RefNo IS NOT NULL) AS refno_nn, (SELECT count(*) FROM glac WHERE hdr IS NOT NULL) AS hdr_nn, (SELECT count(*) FROM insp WHERE prev IS NOT NULL) AS prev_nn, (SELECT count(*) FROM insp WHERE pno IN (SELECT MtrKey FROM tMtr)) AS insp_pno_mtr"
+  },
+  {
+   "id": "q50",
+   "sql": "SELECT ptyp, count(*) AS n, sum(CASE WHEN appl IN (SELECT AcctNo FROM tAcct) THEN 1 ELSE 0 END) AS in_acct, sum(CASE WHEN appl IN (SELECT BkgNo FROM tBkg) THEN 1 ELSE 0 END) AS in_bkg, sum(CASE WHEN appl IN (SELECT BillNo FROM tBill) THEN 1 ELSE 0 END) AS in_bill, sum(CASE WHEN appl IN (SELECT CiteNo FROM tCite) THEN 1 ELSE 0 END) AS in_cite FROM pmts WHERE appl IS NOT NULL GROUP BY ptyp"
+  },
+  {
+   "id": "q51",
+   "sql": "SELECT ityp, count(*) AS n, sum(CASE WHEN pno IN (SELECT pid FROM parcl) THEN 1 ELSE 0 END) AS in_parcl, sum(CASE WHEN pno IN (SELECT MtrKey FROM tMtr) THEN 1 ELSE 0 END) AS in_mtr, sum(CASE WHEN pno IN (SELECT FacKey FROM tFac) THEN 1 ELSE 0 END) AS in_fac, sum(CASE WHEN pno IN (SELECT CustKey FROM tCust) THEN 1 ELSE 0 END) AS in_cust FROM insp GROUP BY ityp"
+  },
+  {
+   "id": "q52",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"pers\" WHERE \"eno\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"eno\") FROM \"pers\") AS parent_distinct,\n               (SELECT count(*) FROM \"dept\" WHERE \"head\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"head\") FROM \"dept\") AS child_distinct,\n               (SELECT count(*) FROM \"dept\" a\n                LEFT JOIN (SELECT DISTINCT \"eno\" AS parent_key FROM \"pers\") b\n                       ON b.parent_key = a.\"head\"\n                WHERE a.\"head\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q53",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"pers\" WHERE \"eno\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"eno\") FROM \"pers\") AS parent_distinct,\n               (SELECT count(*) FROM \"pers\" WHERE \"sup\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"sup\") FROM \"pers\") AS child_distinct,\n               (SELECT count(*) FROM \"pers\" a\n                LEFT JOIN (SELECT DISTINCT \"eno\" AS parent_key FROM \"pers\") b\n                       ON b.parent_key = a.\"sup\"\n                WHERE a.\"sup\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q54",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"insp\" WHERE \"ino\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ino\") FROM \"insp\") AS parent_distinct,\n               (SELECT count(*) FROM \"insp\" WHERE \"prev\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"prev\") FROM \"insp\") AS child_distinct,\n               (SELECT count(*) FROM \"insp\" a\n                LEFT JOIN (SELECT DISTINCT \"ino\" AS parent_key FROM \"insp\") b\n                       ON b.parent_key = a.\"prev\"\n                WHERE a.\"prev\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q55",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"glac\" WHERE \"gl\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"gl\") FROM \"glac\") AS parent_distinct,\n               (SELECT count(*) FROM \"glac\" WHERE \"hdr\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"hdr\") FROM \"glac\") AS child_distinct,\n               (SELECT count(*) FROM \"glac\" a\n                LEFT JOIN (SELECT DISTINCT \"gl\" AS parent_key FROM \"glac\") b\n                       ON b.parent_key = a.\"hdr\"\n                WHERE a.\"hdr\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q56",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"names\" WHERE \"nid\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"nid\") FROM \"names\") AS parent_distinct,\n               (SELECT count(*) FROM \"parcl\" WHERE \"own\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"own\") FROM \"parcl\") AS child_distinct,\n               (SELECT count(*) FROM \"parcl\" a\n                LEFT JOIN (SELECT DISTINCT \"nid\" AS parent_key FROM \"names\") b\n                       ON b.parent_key = a.\"own\"\n                WHERE a.\"own\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q57",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"parcl\" WHERE \"pid\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"pid\") FROM \"parcl\") AS parent_distinct,\n               (SELECT count(*) FROM \"parcl\" WHERE \"split\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"split\") FROM \"parcl\") AS child_distinct,\n               (SELECT count(*) FROM \"parcl\" a\n                LEFT JOIN (SELECT DISTINCT \"pid\" AS parent_key FROM \"parcl\") b\n                       ON b.parent_key = a.\"split\"\n                WHERE a.\"split\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q58",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tFac\" WHERE \"FacKey\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"FacKey\") FROM \"tFac\") AS parent_distinct,\n               (SELECT count(*) FROM \"tFac\" WHERE \"ParentFac\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ParentFac\") FROM \"tFac\") AS child_distinct,\n               (SELECT count(*) FROM \"tFac\" a\n                LEFT JOIN (SELECT DISTINCT \"FacKey\" AS parent_key FROM \"tFac\") b\n                       ON b.parent_key = a.\"ParentFac\"\n                WHERE a.\"ParentFac\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q59",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tBill\" WHERE \"BillNo\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"BillNo\") FROM \"tBill\") AS parent_distinct,\n               (SELECT count(*) FROM \"tBill\" WHERE \"RebillOf\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"RebillOf\") FROM \"tBill\") AS child_distinct,\n               (SELECT count(*) FROM \"tBill\" a\n                LEFT JOIN (SELECT DISTINCT \"BillNo\" AS parent_key FROM \"tBill\") b\n                       ON b.parent_key = a.\"RebillOf\"\n                WHERE a.\"RebillOf\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q60",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"tBkg\" WHERE \"BkgNo\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"BkgNo\") FROM \"tBkg\") AS parent_distinct,\n               (SELECT count(*) FROM \"tBkg\" WHERE \"SeriesOf\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SeriesOf\") FROM \"tBkg\") AS child_distinct,\n               (SELECT count(*) FROM \"tBkg\" a\n                LEFT JOIN (SELECT DISTINCT \"BkgNo\" AS parent_key FROM \"tBkg\") b\n                       ON b.parent_key = a.\"SeriesOf\"\n                WHERE a.\"SeriesOf\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q61",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"pers\" WHERE \"eno\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"eno\") FROM \"pers\") AS parent_distinct,\n               (SELECT count(*) FROM \"insp\" WHERE \"insr\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"insr\") FROM \"insp\") AS child_distinct,\n               (SELECT count(*) FROM \"insp\" a\n                LEFT JOIN (SELECT DISTINCT \"eno\" AS parent_key FROM \"pers\") b\n                       ON b.parent_key = a.\"insr\"\n                WHERE a.\"insr\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q62",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"pers\" WHERE \"eno\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"eno\") FROM \"pers\") AS parent_distinct,\n               (SELECT count(*) FROM \"pmts\" WHERE \"issby\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"issby\") FROM \"pmts\") AS child_distinct,\n               (SELECT count(*) FROM \"pmts\" a\n                LEFT JOIN (SELECT DISTINCT \"eno\" AS parent_key FROM \"pers\") b\n                       ON b.parent_key = a.\"issby\"\n                WHERE a.\"issby\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q63",
+   "sql": "SELECT 'chk.cst' AS col, cst AS v, count(*) AS n FROM chk GROUP BY cst UNION ALL SELECT 'pmts.pst', pst, count(*) FROM pmts GROUP BY pst UNION ALL SELECT 'tBill.BillSt', BillSt, count(*) FROM tBill GROUP BY BillSt UNION ALL SELECT 'tBkg.BkgSt', BkgSt, count(*) FROM tBkg GROUP BY BkgSt UNION ALL SELECT 'tCite.CiteSt', CiteSt, count(*) FROM tCite GROUP BY CiteSt UNION ALL SELECT 'vchr.vst', vst, count(*) FROM vchr GROUP BY vst UNION ALL SELECT 'parcl.st', st, count(*) FROM parcl GROUP BY st UNION ALL SELECT 'tRcpt.Src', Src, count(*) FROM tRcpt GROUP BY Src UNION ALL SELECT 'tRead.ReadCd', ReadCd, count(*) FROM tRead GROUP BY ReadCd UNION ALL SELECT 'tBill.BillCd', BillCd, count(*) FROM tBill GROUP BY BillCd UNION ALL SELECT 'tCite.Rep', Rep, count(*) FROM tCite GROUP BY Rep"
+  },
+  {
+   "id": "q64",
+   "sql": "SELECT 'pers.hired' AS c, min(hired) AS mn, max(hired) AS mx, sum(CASE WHEN hired > date('now') THEN 1 ELSE 0 END) AS future FROM pers UNION ALL SELECT 'tRead.ReadDt', min(ReadDt), max(ReadDt), sum(CASE WHEN ReadDt > date('now') THEN 1 ELSE 0 END) FROM tRead UNION ALL SELECT 'tBill.BillDt', min(BillDt), max(BillDt), sum(CASE WHEN BillDt > date('now') THEN 1 ELSE 0 END) FROM tBill UNION ALL SELECT 'vchr.vdt', min(vdt), max(vdt), sum(CASE WHEN vdt > date('now') THEN 1 ELSE 0 END) FROM vchr UNION ALL SELECT 'pmts.appdt', min(appdt), max(appdt), sum(CASE WHEN appdt > issdt THEN 1 ELSE 0 END) FROM pmts UNION ALL SELECT 'chk.ckdt', min(ckdt), max(ckdt), sum(CASE WHEN clrdt < ckdt THEN 1 ELSE 0 END) FROM chk UNION ALL SELECT 'tAcct.OpenDt', min(OpenDt), max(OpenDt), sum(CASE WHEN OpenDt > date('now') THEN 1 ELSE 0 END) FROM tAcct"
+  },
+  {
+   "id": "q65",
+   "sql": "SELECT (SELECT count(*) FROM (SELECT CustNm, Phone FROM tCust GROUP BY CustNm, Phone HAVING count(*)>1)) AS dup_cust, (SELECT count(*) FROM (SELECT AcctNo FROM tBill GROUP BY MtrKey, BillDt HAVING count(*)>1)) AS dup_bill_mtr_dt, (SELECT count(*) FROM (SELECT MtrRef, ReadDt FROM tRead GROUP BY MtrRef, ReadDt HAVING count(*)>1)) AS dup_read, (SELECT count(*) FROM (SELECT FacKey, StartTs FROM tBkg GROUP BY FacKey, StartTs HAVING count(*)>1)) AS dup_bkg_slot, (SELECT count(*) FROM (SELECT nm FROM pers GROUP BY nm HAVING count(*)>1)) AS dup_pers_nm, (SELECT count(*) FROM (SELECT pno, ptyp, appl, fee FROM pmts GROUP BY pno, ptyp, appl, fee HAVING count(*)>1)) AS dup_pmt, (SELECT count(*) FROM (SELECT vinv, vno FROM vchr GROUP BY vinv, vno HAVING count(*)>1)) AS dup_inv, (SELECT count(*) FROM (SELECT nm, addr FROM names GROUP BY nm, addr HAVING count(*)>1)) AS dup_name_addr"
+  },
+  {
+   "id": "q66",
+   "sql": "SELECT b.BillNo, b.AcctNo, b.MtrKey, b.BillDt, b.PrevRead, b.CurrRead, b.Charge, b.BillSt FROM tBill b JOIN (SELECT MtrKey, BillDt FROM tBill GROUP BY MtrKey, BillDt HAVING count(*)>1) d ON d.MtrKey = b.MtrKey AND d.BillDt = b.BillDt ORDER BY b.MtrKey, b.BillDt"
+  },
+  {
+   "id": "q67",
+   "sql": "SELECT b.BkgNo, b.FacKey, b.CustKey, b.StartTs, b.EndTs, b.Fee, b.BkgSt FROM tBkg b JOIN (SELECT FacKey, StartTs FROM tBkg GROUP BY FacKey, StartTs HAVING count(*)>1) d ON d.FacKey = b.FacKey AND d.StartTs = b.StartTs ORDER BY b.FacKey, b.StartTs LIMIT 30"
+  },
+  {
+   "id": "q68",
+   "sql": "SELECT v.vch, v.vno, v.vinv, v.vdt, v.amt, v.vst FROM vchr v JOIN (SELECT vinv, vno FROM vchr GROUP BY vinv, vno HAVING count(*)>1) d ON d.vinv = v.vinv AND d.vno = v.vno ORDER BY v.vinv"
+  },
+  {
+   "id": "q69",
+   "sql": "SELECT b.BillNo FROM tBill b JOIN (SELECT MtrKey, BillDt FROM tBill GROUP BY MtrKey, BillDt HAVING count(*)>1) d ON d.MtrKey = b.MtrKey AND d.BillDt = b.BillDt"
+  },
+  {
+   "id": "q70",
+   "sql": "SELECT (SELECT min(yrblt)||'-'||max(yrblt) FROM parcl) AS yrblt_rng, (SELECT count(*) FROM parcl WHERE yrblt > 2024 OR yrblt < 1800) AS yrblt_bad, (SELECT min(acres)||'-'||max(acres) FROM parcl) AS acres_rng, (SELECT count(*) FROM parcl WHERE acres <= 0) AS acres_bad, (SELECT min(Charge)||'-'||max(Charge) FROM tBill) AS charge_rng, (SELECT min(rate)||'-'||max(rate) FROM feesch) AS feerate_rng, (SELECT min(HrRate)||'-'||max(HrRate) FROM tFac) AS hr_rng, (SELECT count(*) FROM pers WHERE aplim < 0) AS aplim_bad, (SELECT min(amt)||'-'||max(amt) FROM vchr) AS vchr_rng, (SELECT count(*) FROM vchr WHERE ret > amt) AS ret_gt_amt, (SELECT count(*) FROM chk WHERE amt <= 0) AS chk_nonpos, (SELECT count(*) FROM tCite WHERE CiteDt > date('now')) AS cite_future, (SELECT min(CiteDt)||' '||max(CiteDt) FROM tCite) AS cite_rng"
+  },
+  {
+   "id": "q71",
+   "sql": "SELECT CiteSt, Rep, count(*) AS n, sum(CASE WHEN FineAmt = 2*(SELECT Fine FROM tOffense o WHERE o.OffCd=tCite.OffCd) THEN 1 ELSE 0 END) AS double_, sum(CASE WHEN FineAmt = (SELECT Fine FROM tOffense o WHERE o.OffCd=tCite.OffCd) THEN 1 ELSE 0 END) AS same_ FROM tCite GROUP BY CiteSt, Rep"
+  },
+  {
+   "id": "q72",
+   "sql": "SELECT pid, apn, yrblt, acres FROM parcl WHERE yrblt > 2024 OR yrblt < 1800 LIMIT 30"
+  },
+  {
+   "id": "q73",
+   "sql": "SELECT c.CiteNo, c.OffCd, c.FineAmt, o.Fine, c.Rep, c.CiteSt FROM tCite c JOIN tOffense o ON o.OffCd=c.OffCd WHERE c.Rep='N' AND c.FineAmt = 2*o.Fine"
+  },
+  {
+   "id": "q74",
+   "sql": "SELECT pid FROM parcl WHERE yrblt > 2024 OR yrblt < 1800"
+  },
+  {
+   "id": "q75",
+   "sql": "SELECT c.CiteNo FROM tCite c JOIN tOffense o ON o.OffCd=c.OffCd WHERE c.Rep='N' AND c.FineAmt = 2*o.Fine"
+  },
+  {
+   "id": "q76",
+   "sql": "WITH r AS (SELECT ReadKey, MtrRef, ReadDt, ReadVal, LAG(ReadVal) OVER (PARTITION BY MtrRef ORDER BY ReadDt) AS prevv FROM tRead) SELECT count(*) AS backwards, sum(CASE WHEN prevv - ReadVal > 50000 THEN 1 ELSE 0 END) AS rollovers FROM r WHERE ReadVal < prevv"
+  },
+  {
+   "id": "q77",
+   "sql": "WITH r AS (SELECT ReadKey, MtrRef, ReadDt, ReadVal, LAG(ReadVal) OVER (PARTITION BY MtrRef ORDER BY ReadDt) AS prevv FROM tRead) SELECT ReadKey, MtrRef, ReadDt, ReadVal, prevv FROM r WHERE ReadVal < prevv AND prevv - ReadVal <= 50000"
+  },
+  {
+   "id": "q78",
+   "sql": "WITH r AS (SELECT ReadKey, MtrRef, ReadDt, ReadVal, LAG(ReadVal) OVER (PARTITION BY MtrRef ORDER BY ReadDt) AS prevv FROM tRead) SELECT ReadKey FROM r WHERE ReadVal < prevv AND prevv - ReadVal <= 50000"
+  }
+ ],
+ "relationships": [
+  {
+   "id": "r1",
+   "from": "tAcct.CustKey",
+   "to": "tCust.CustKey",
+   "note": "Account belongs to customer",
+   "evidence": [
+    "q1"
+   ],
+   "stats": {
+    "parent_rows": 2200,
+    "parent_distinct": 2200,
+    "child_rows": 1260,
+    "child_distinct": 1260,
+    "orphans": 0,
+    "rivals": [
+     "names.nid",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r2",
+   "from": "tBill.AcctNo",
+   "to": "tAcct.AcctNo",
+   "note": "Bill belongs to account",
+   "evidence": [
+    "q2"
+   ],
+   "stats": {
+    "parent_rows": 1260,
+    "parent_distinct": 1260,
+    "child_rows": 18850,
+    "child_distinct": 1260,
+    "orphans": 0,
+    "rivals": [
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r4",
+   "from": "tBill.MtrKey",
+   "to": "tMtr.MtrKey",
+   "note": "Bill's meter",
+   "evidence": [
+    "q4"
+   ],
+   "stats": {
+    "parent_rows": 1108,
+    "parent_distinct": 1108,
+    "child_rows": 18850,
+    "child_distinct": 1098,
+    "orphans": 0,
+    "rivals": [
+     "tMtr.RadioNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r5",
+   "from": "tCust.NameRef",
+   "to": "names.nid",
+   "note": "Customer's name record",
+   "evidence": [
+    "q5"
+   ],
+   "stats": {
+    "parent_rows": 2200,
+    "parent_distinct": 2200,
+    "child_rows": 1042,
+    "child_distinct": 1042,
+    "orphans": 0,
+    "rivals": [
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r6",
+   "from": "tBkg.CustKey",
+   "to": "tCust.CustKey",
+   "note": "Booking made by customer",
+   "evidence": [
+    "q6"
+   ],
+   "stats": {
+    "parent_rows": 2200,
+    "parent_distinct": 2200,
+    "child_rows": 3005,
+    "child_distinct": 299,
+    "orphans": 0,
+    "rivals": [
+     "names.nid",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r7",
+   "from": "tBkg.FacKey",
+   "to": "tFac.FacKey",
+   "note": "Booking for facility",
+   "evidence": [
+    "q7"
+   ],
+   "stats": {
+    "parent_rows": 18,
+    "parent_distinct": 18,
+    "child_rows": 3005,
+    "child_distinct": 14,
+    "orphans": 0,
+    "rivals": [
+     "memo.mno",
+     "pers.eno",
+     "tUser.UserKey",
+     "vend.vno",
+     "parcl.pid",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r8",
+   "from": "tCite.OffCd",
+   "to": "tOffense.OffCd",
+   "note": "Citation offense code",
+   "evidence": [
+    "q8"
+   ],
+   "stats": {
+    "parent_rows": 10,
+    "parent_distinct": 10,
+    "child_rows": 1700,
+    "child_distinct": 10,
+    "orphans": 0,
+    "rivals": [],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r9",
+   "from": "vchr.vno",
+   "to": "vend.vno",
+   "note": "Voucher vendor",
+   "evidence": [
+    "q9"
+   ],
+   "stats": {
+    "parent_rows": 240,
+    "parent_distinct": 240,
+    "child_rows": 3463,
+    "child_distinct": 240,
+    "orphans": 0,
+    "rivals": [
+     "parcl.pid",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r10",
+   "from": "vchrln.vch",
+   "to": "vchr.vch",
+   "note": "Voucher line belongs to voucher",
+   "evidence": [
+    "q10"
+   ],
+   "stats": {
+    "parent_rows": 3463,
+    "parent_distinct": 3463,
+    "child_rows": 6604,
+    "child_distinct": 3463,
+    "orphans": 0,
+    "rivals": [
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r11",
+   "from": "chk.vch",
+   "to": "vchr.vch",
+   "note": "Check paid voucher",
+   "evidence": [
+    "q11"
+   ],
+   "stats": {
+    "parent_rows": 3463,
+    "parent_distinct": 3463,
+    "child_rows": 3448,
+    "child_distinct": 3381,
+    "orphans": 0,
+    "rivals": [
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r12",
+   "from": "pmtfee.pno",
+   "to": "pmts.pno",
+   "note": "Fee line belongs to payment",
+   "evidence": [
+    "q12"
+   ],
+   "stats": {
+    "parent_rows": 3000,
+    "parent_distinct": 3000,
+    "child_rows": 7127,
+    "child_distinct": 3000,
+    "orphans": 0,
+    "rivals": [
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r13",
+   "from": "pmtfee.fcd",
+   "to": "feesch.fcd",
+   "note": "Fee code on fee line",
+   "evidence": [
+    "q13"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 7127,
+    "child_distinct": 6,
+    "orphans": 0,
+    "rivals": [],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r14",
+   "from": "feesch.gl",
+   "to": "glac.gl",
+   "note": "Fee's GL account",
+   "evidence": [
+    "q14"
+   ],
+   "stats": {
+    "parent_rows": 34,
+    "parent_distinct": 34,
+    "child_rows": 6,
+    "child_distinct": 3,
+    "orphans": 0,
+    "rivals": [],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r15",
+   "from": "tOffense.GlAcct",
+   "to": "glac.gl",
+   "note": "Offense's GL account",
+   "evidence": [
+    "q15"
+   ],
+   "stats": {
+    "parent_rows": 34,
+    "parent_distinct": 34,
+    "child_rows": 10,
+    "child_distinct": 2,
+    "orphans": 0,
+    "rivals": [],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r16",
+   "from": "vchrln.gl",
+   "to": "glac.gl",
+   "note": "Voucher line GL account",
+   "evidence": [
+    "q16"
+   ],
+   "stats": {
+    "parent_rows": 34,
+    "parent_distinct": 34,
+    "child_rows": 6604,
+    "child_distinct": 11,
+    "orphans": 0,
+    "rivals": [],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r17",
+   "from": "tFac.GlAcct",
+   "to": "glac.gl",
+   "note": "Facility GL account",
+   "evidence": [
+    "q17"
+   ],
+   "stats": {
+    "parent_rows": 34,
+    "parent_distinct": 34,
+    "child_rows": 18,
+    "child_distinct": 2,
+    "orphans": 0,
+    "rivals": [],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r18",
+   "from": "pers.dno",
+   "to": "dept.dno",
+   "note": "Employee's department",
+   "evidence": [
+    "q18"
+   ],
+   "stats": {
+    "parent_rows": 9,
+    "parent_distinct": 9,
+    "child_rows": 90,
+    "child_distinct": 9,
+    "orphans": 0,
+    "rivals": [
+     "memo.mno",
+     "pers.eno",
+     "tUser.UserKey",
+     "vend.vno",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r19",
+   "from": "vchrln.dno",
+   "to": "dept.dno",
+   "note": "Voucher line department",
+   "evidence": [
+    "q19"
+   ],
+   "stats": {
+    "parent_rows": 9,
+    "parent_distinct": 9,
+    "child_rows": 6604,
+    "child_distinct": 9,
+    "orphans": 0,
+    "rivals": [
+     "memo.mno",
+     "pers.eno",
+     "tUser.UserKey",
+     "vend.vno",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r20",
+   "from": "feesch.dno",
+   "to": "dept.dno",
+   "note": "Fee schedule department",
+   "evidence": [
+    "q20"
+   ],
+   "stats": {
+    "parent_rows": 9,
+    "parent_distinct": 9,
+    "child_rows": 6,
+    "child_distinct": 1,
+    "orphans": 0,
+    "rivals": [
+     "memo.mno",
+     "tUser.EmpNo",
+     "pers.eno",
+     "tUser.UserKey",
+     "vend.vno",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tAcct.AcctNo",
+     "tAcct.CustKey",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r21",
+   "from": "tUser.EmpNo",
+   "to": "pers.eno",
+   "note": "User's employee record",
+   "evidence": [
+    "q21"
+   ],
+   "stats": {
+    "parent_rows": 90,
+    "parent_distinct": 90,
+    "child_rows": 80,
+    "child_distinct": 80,
+    "orphans": 0,
+    "rivals": [
+     "tUser.UserKey",
+     "vend.vno",
+     "parcl.pid",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r22",
+   "from": "tRcpt.Cashier",
+   "to": "tUser.UserKey",
+   "note": "Receipt cashier user",
+   "evidence": [
+    "q22"
+   ],
+   "stats": {
+    "parent_rows": 90,
+    "parent_distinct": 90,
+    "child_rows": 25261,
+    "child_distinct": 9,
+    "orphans": 0,
+    "rivals": [
+     "pers.eno",
+     "vend.vno",
+     "parcl.pid",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r23",
+   "from": "tFac.MgrUser",
+   "to": "tUser.UserKey",
+   "note": "Facility manager user",
+   "evidence": [
+    "q23"
+   ],
+   "stats": {
+    "parent_rows": 90,
+    "parent_distinct": 90,
+    "child_rows": 18,
+    "child_distinct": 3,
+    "orphans": 0,
+    "rivals": [
+     "tUser.EmpNo",
+     "pers.eno",
+     "vend.vno",
+     "parcl.pid",
+     "tCust.NameRef",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tAcct.AcctNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r24",
+   "from": "tAcct.LocKey",
+   "to": "tSvcLoc.LocKey",
+   "note": "Account service location",
+   "evidence": [
+    "q24"
+   ],
+   "stats": {
+    "parent_rows": 1052,
+    "parent_distinct": 1052,
+    "child_rows": 1260,
+    "child_distinct": 1040,
+    "orphans": 0,
+    "rivals": [
+     "parcl.pid",
+     "tMtr.RadioNo",
+     "tMtr.MtrKey",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r25",
+   "from": "tMtr.LocKey",
+   "to": "tSvcLoc.LocKey",
+   "note": "Meter service location",
+   "evidence": [
+    "q25"
+   ],
+   "stats": {
+    "parent_rows": 1052,
+    "parent_distinct": 1052,
+    "child_rows": 1108,
+    "child_distinct": 1050,
+    "orphans": 0,
+    "rivals": [
+     "parcl.pid",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r26",
+   "from": "tRead.MtrRef",
+   "to": "tMtr.RadioNo",
+   "note": "Reading's meter, referenced by radio number",
+   "evidence": [
+    "q34"
+   ],
+   "stats": {
+    "parent_rows": 1108,
+    "parent_distinct": 1108,
+    "child_rows": 18936,
+    "child_distinct": 1110,
+    "orphans": 36,
+    "rivals": [
+     "tMtr.MtrKey",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r27",
+   "from": "pmts.pid",
+   "to": "tCust.CustKey",
+   "when": "ptyp IN ('FN','GR')",
+   "note": "For FN and GR payments, pid is the paying customer",
+   "evidence": [
+    "q47"
+   ],
+   "stats": {
+    "parent_rows": 2200,
+    "parent_distinct": 2200,
+    "child_rows": 510,
+    "child_distinct": 360,
+    "orphans": 0,
+    "rivals": [
+     "parcl.pid",
+     "tSvcLoc.LocKey",
+     "tMtr.RadioNo",
+     "tMtr.MtrKey",
+     "tCite.CiteNo",
+     "names.nid",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r28",
+   "from": "pmts.pid",
+   "to": "parcl.pid",
+   "when": "ptyp NOT IN ('FN','GR')",
+   "note": "For AC, AL, EL, RF payments, pid is the parcel paid on",
+   "evidence": [
+    "q48"
+   ],
+   "stats": {
+    "parent_rows": 1011,
+    "parent_distinct": 1011,
+    "child_rows": 2490,
+    "child_distinct": 803,
+    "orphans": 0,
+    "rivals": [
+     "tSvcLoc.LocKey",
+     "tMtr.RadioNo",
+     "tMtr.MtrKey",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r29",
+   "from": "dept.head",
+   "to": "pers.eno",
+   "note": "Department head is an employee",
+   "evidence": [
+    "q52"
+   ],
+   "stats": {
+    "parent_rows": 90,
+    "parent_distinct": 90,
+    "child_rows": 9,
+    "child_distinct": 9,
+    "orphans": 0,
+    "rivals": [
+     "tUser.EmpNo",
+     "tUser.UserKey",
+     "vend.vno",
+     "parcl.pid",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r30",
+   "from": "pers.sup",
+   "to": "pers.eno",
+   "note": "Employee's supervisor (one null, the director)",
+   "evidence": [
+    "q53"
+   ],
+   "stats": {
+    "parent_rows": 90,
+    "parent_distinct": 90,
+    "child_rows": 89,
+    "child_distinct": 18,
+    "orphans": 0,
+    "rivals": [
+     "tUser.EmpNo",
+     "tUser.UserKey",
+     "vend.vno",
+     "parcl.pid",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r31",
+   "from": "insp.prev",
+   "to": "insp.ino",
+   "note": "Previous inspection",
+   "evidence": [
+    "q54"
+   ],
+   "stats": {
+    "parent_rows": 5360,
+    "parent_distinct": 5360,
+    "child_rows": 769,
+    "child_distinct": 764,
+    "orphans": 0,
+    "rivals": [
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r32",
+   "from": "glac.hdr",
+   "to": "glac.gl",
+   "note": "Parent (header) GL account",
+   "evidence": [
+    "q55"
+   ],
+   "stats": {
+    "parent_rows": 34,
+    "parent_distinct": 34,
+    "child_rows": 25,
+    "child_distinct": 9,
+    "orphans": 0,
+    "rivals": [],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r33",
+   "from": "parcl.own",
+   "to": "names.nid",
+   "note": "Parcel owner name record",
+   "evidence": [
+    "q56"
+   ],
+   "stats": {
+    "parent_rows": 2200,
+    "parent_distinct": 2200,
+    "child_rows": 1011,
+    "child_distinct": 849,
+    "orphans": 0,
+    "rivals": [
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r34",
+   "from": "parcl.split",
+   "to": "parcl.pid",
+   "note": "Parcel this one was split from",
+   "evidence": [
+    "q57"
+   ],
+   "stats": {
+    "parent_rows": 1011,
+    "parent_distinct": 1011,
+    "child_rows": 34,
+    "child_distinct": 14,
+    "orphans": 0,
+    "rivals": [
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r35",
+   "from": "tFac.ParentFac",
+   "to": "tFac.FacKey",
+   "note": "Parent facility",
+   "evidence": [
+    "q58"
+   ],
+   "stats": {
+    "parent_rows": 18,
+    "parent_distinct": 18,
+    "child_rows": 11,
+    "child_distinct": 4,
+    "orphans": 0,
+    "rivals": [
+     "memo.mno",
+     "pers.eno",
+     "tUser.UserKey",
+     "vend.vno",
+     "parcl.pid",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tAcct.CustKey",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r36",
+   "from": "tBill.RebillOf",
+   "to": "tBill.BillNo",
+   "note": "Bill this one rebills",
+   "evidence": [
+    "q59"
+   ],
+   "stats": {
+    "parent_rows": 18850,
+    "parent_distinct": 18850,
+    "child_rows": 124,
+    "child_distinct": 124,
+    "orphans": 0,
+    "rivals": [
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r37",
+   "from": "tBkg.SeriesOf",
+   "to": "tBkg.BkgNo",
+   "note": "Recurring booking series parent",
+   "evidence": [
+    "q60"
+   ],
+   "stats": {
+    "parent_rows": 3005,
+    "parent_distinct": 3005,
+    "child_rows": 785,
+    "child_distinct": 117,
+    "orphans": 0,
+    "rivals": [
+     "pmts.pno",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r38",
+   "from": "insp.insr",
+   "to": "pers.eno",
+   "note": "Inspector is an employee",
+   "evidence": [
+    "q61"
+   ],
+   "stats": {
+    "parent_rows": 90,
+    "parent_distinct": 90,
+    "child_rows": 5360,
+    "child_distinct": 7,
+    "orphans": 0,
+    "rivals": [
+     "tUser.EmpNo",
+     "tUser.UserKey",
+     "vend.vno",
+     "parcl.pid",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   }
+  },
+  {
+   "id": "r39",
+   "from": "pmts.issby",
+   "to": "pers.eno",
+   "note": "Permit issued by employee",
+   "evidence": [
+    "q62"
+   ],
+   "stats": {
+    "parent_rows": 90,
+    "parent_distinct": 90,
+    "child_rows": 2821,
+    "child_distinct": 4,
+    "orphans": 0,
+    "rivals": [
+     "tUser.EmpNo",
+     "tUser.UserKey",
+     "vend.vno",
+     "parcl.pid",
+     "tSvcLoc.LocKey",
+     "tMtr.MtrKey",
+     "tMtr.RadioNo",
+     "tAcct.AcctNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey"
+    ],
+    "all_compared": true
+   }
+  }
+ ],
+ "issues": [
+  {
+   "table": "tRead",
+   "kind": "orphan",
+   "description": "Reading's MtrRef matches no tMtr.RadioNo (meter reference points at nothing).",
+   "evidence": "q40",
+   "rows": 36,
+   "id": "i1"
+  },
+  {
+   "table": "tBill",
+   "kind": "duplicate",
+   "description": "Same meter, billing date, reads and charge billed twice under different accounts (one usually open/other paid).",
+   "evidence": "q69",
+   "rows": 12,
+   "id": "i2"
+  },
+  {
+   "table": "parcl",
+   "kind": "bad_value",
+   "description": "Year built is impossible: 0 (placeholder for unknown) or far outside a plausible range (e.g. 9175).",
+   "evidence": "q74",
+   "rows": 166,
+   "id": "i3"
+  },
+  {
+   "table": "tCite",
+   "kind": "mismatch",
+   "description": "Fine is double the offense schedule but Rep flag is N; every other doubled fine is a repeat offense (Rep=Y).",
+   "evidence": "q75",
+   "rows": 5,
+   "id": "i4"
+  },
+  {
+   "table": "tRead",
+   "kind": "mismatch",
+   "description": "Meter reading lower than the previous reading on the same meter, without a rollover pattern (drop of under 1000 units).",
+   "evidence": "q78",
+   "rows": 6,
+   "id": "i5"
+  }
+ ],
+ "rejected": [
+  {
+   "type": "relationship",
+   "from": "tAcct.RateCd",
+   "to": "tRate.RateCd",
+   "reason": "tRate.RateCd isn't unique, so it can't be a key"
+  }
+ ],
+ "summary": "This is a utility-style municipal database (water/electric meters, customer accounts, billing, facility bookings, citations, parcels, payments, and a vendor voucher/accounts-payable ledger). None of the tables declares foreign keys, so I inferred them from the data. The 28 tables are named in terse legacy style.\n\nRelationships recorded (accepted): customer accounts to customers, bills to accounts and meters, meter readings to meters by radio number (not MtrKey; 36 readings have no matching radio), bookings to customers and facilities, citations to offenses, vouchers to vendors and voucher lines, checks to vouchers, payment fee lines to payments and fee schedules, GL and department references, user/employee links, service locations, parcel owners and splits, and staff/supervisor/department-head links. pmts.pid is polymorphic by payment type: customers for FN/GR, parcels for AC/AL/EL/RF. Two columns were left unrecorded because no clean target fit: pmts.appl and insp.pno. tAcct.BillToRef is ambiguous (fits both accounts and customers) and was not recorded.\n\nIssues recorded: 36 reads with unmatched meter references; 12 bills duplicated across two accounts for the same meter and date; 166 parcels with an impossible build year (0 or 9175); 5 citations with doubled fines but no repeat-offense flag; 6 meter readings that go backwards without a rollover. Checked and found clean: money totals (voucher and payment lines sum correctly), duplicate logins, names and parcel numbers, date ordering, and status-code domains. Not recorded as errors: 17 bill rollovers (valid at 100000), and the repeat-offense double fines, which follow a consistent rule. Booking overlaps and repeated voucher invoice numbers were examined but not recorded because they may be legitimate.",
+ "retracted": [
+  {
+   "type": "relationship",
+   "id": "r3",
+   "from": "tRead.MtrRef",
+   "to": "tMtr.MtrKey",
+   "note": "Reading taken on meter",
+   "evidence": [
+    "q3"
+   ],
+   "stats": {
+    "parent_rows": 1108,
+    "parent_distinct": 1108,
+    "child_rows": 18936,
+    "child_distinct": 1110,
+    "orphans": 247,
+    "rivals": [
+     "tMtr.RadioNo",
+     "tCite.CiteNo",
+     "names.nid",
+     "tCust.CustKey",
+     "pmts.pno",
+     "tBkg.BkgNo",
+     "vchr.vch",
+     "insp.ino",
+     "tBill.BillNo",
+     "tRead.ReadKey",
+     "tRcpt.RcptNo"
+    ],
+    "all_compared": true
+   },
+   "reason": "tRead.MtrRef holds radio numbers: all 18900 matching values join on tMtr.RadioNo (unique), only 36 orphans vs 247 on MtrKey."
+  }
+ ],
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 30,
+  "usage": {
+   "input": 120,
+   "output": 28628,
+   "cache_read": 949414,
+   "cache_write": 49534
+  },
+  "usd": 0.03,
+  "seconds": 118.9
+ }
+}

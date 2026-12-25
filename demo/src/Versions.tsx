@@ -1,10 +1,10 @@
 import { REPO, aboutDatabase, modelName } from "./about.ts";
 import type { Summary } from "./data.ts";
 import { f1, plural } from "./format.ts";
-import { type Comparison, EXAM, comparisons, overlapText } from "./versions.ts";
+import { type Comparison, EXAM, type Side, comparisons } from "./versions.ts";
 
-// The two versions of the agent side by side, every run of both. It isn't on the
-// page until both have run on that database.
+// The two versions of the agent side by side, one table per test. It isn't on
+// the page until both have run on that database.
 
 export default function Versions({ rows }: { rows: Summary[] }) {
   const all = comparisons(rows);
@@ -15,42 +15,47 @@ export default function Versions({ rows }: { rows: Summary[] }) {
       <p>
         Version 2 can take a claim back, can say for which rows a relationship holds, and is told
         which other keys the same values fit. It was improved on another database, so this is the one
-        that compares them. <a href={`${REPO}/blob/main/docs/exam-plan.md`}>The plan</a>, written before
-        any run, says when a difference counts as real and what this can't show.
+        that compares them. <a href={`${REPO}/blob/main/docs/exam-plan.md`}>The plans</a>, each written
+        before its first run, say when a difference counts as real and what this can't show.
       </p>
-      <div className="split">{all.map((c) => <Pair key={c.model} pair={c} />)}</div>
+      <div className="split">{all.map((c) => <Pair key={c.model + c.name} pair={c} />)}</div>
     </div>
   );
 }
 
-const range = (r: Summary) => (f1(r.f1_min) === f1(r.f1_max) ? f1(r.f1_min) : `${f1(r.f1_min)} to ${f1(r.f1_max)}`);
+const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+
+function range(values: number[]) {
+  const [low, high] = [f1(Math.min(...values)), f1(Math.max(...values))];
+  return low === high ? low : `${low} to ${high}`;
+}
 
 /** What is compared, one row each. The first two are about the score, the last two about false claims. */
-const ROWS: [string, (r: Summary) => string][] = [
-  ["Verified F1, mean", (r) => f1(r.f1)],
-  ["lowest to highest", range],
-  ["False claims per run, mean", (r) => r.false_claims.toFixed(1)],
-  ["in each run", (r) => r.false_runs.join(", ")],
+const ROWS: [string, (s: Side) => string][] = [
+  ["Verified F1, mean", (s) => f1(mean(s.f1))],
+  ["lowest to highest", (s) => range(s.f1)],
+  ["False claims per run, mean", (s) => mean(s.falseClaims).toFixed(1)],
+  ["in each run", (s) => s.falseClaims.join(", ")],
 ];
 
 function Pair({ pair }: { pair: Comparison }) {
-  const { one, two } = pair;
+  const sides = [pair.one, pair.two];
   return (
     <div>
       <table className="facts">
         <thead>
           <tr>
-            <th scope="col">{modelName(pair.model)}</th>
-            {[one, two].map((r, i) => <th key={r.system} scope="col">Version {i + 1}<br />{plural(r.runs, "run")}</th>)}
+            <th scope="col">{modelName(pair.model)}, {pair.name}</th>
+            {sides.map((s, i) => <th key={i} scope="col">Version {i + 1}<br />{plural(s.f1.length, "run")}</th>)}
           </tr>
         </thead>
         <tbody>
           {ROWS.map(([name, value]) => (
-            <tr key={name}><th scope="row">{name}</th><td>{value(one)}</td><td>{value(two)}</td></tr>
+            <tr key={name}><th scope="row">{name}</th>{sides.map((s, i) => <td key={i}>{value(s)}</td>)}</tr>
           ))}
         </tbody>
       </table>
-      <p className="small">{overlapText(pair)}</p>
+      <p className="small">{pair.verdict}</p>
     </div>
   );
 }

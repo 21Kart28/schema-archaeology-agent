@@ -102,7 +102,9 @@ databases and systems are is in the [README](../README.md).
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | name_heuristic | - | 1 | 0.45 | 1.00 | 0.29 | 42% | 0% | 0.0 | 0.0 | - | - | 0.0 of 10 |
 | profiler | - | 1 | 0.42 | 0.55 | 0.34 | 44% | 10% | 19.0 | 0.0 | - | - | 1.0 of 10 |
-| agent | claude-haiku-5-5 | 5 | 0.72 (0.69-0.75) | 0.85 | 0.62 | 84% | 11% | 7.8 | 0.4 | 16 | 0.02 | 1.0 of 10 |
+| agent | claude-haiku-5-5 | 15 | 0.72 (0.67-0.87) | 0.86 | 0.62 | 82% | 15% | 6.9 | 0.3 | 20 | 0.02 | 0.9 of 10 |
 | agent | claude-sonnet-5-6 | 3 | 1.00 (0.99-1.00) | 1.00 | 1.00 | 100% | 98% | 0.0 | 0.3 | 17 | 0.59 | 0.0 of 10 |
-| agent_v2 | claude-haiku-5-5 | 5 | 0.78 (0.71-0.86) | 0.93 | 0.68 | 83% | 32% | 3.6 | 1.0 | 32 | 0.03 | 0.2 of 10 |
+| agent_v2 | claude-haiku-5-5 | 15 | 0.74 (0.64-0.86) | 0.90 | 0.64 | 81% | 22% | 4.7 | 0.9 | 27 | 0.03 | 0.3 of 10 |
 | agent_v2 | claude-sonnet-5-6 | 3 | 1.00 (1.00-1.00) | 1.00 | 1.00 | 100% | 100% | 0.0 | 0.0 | 16 | 0.60 | 0.0 of 10 |
+
+Haiku 5.5 ran on this one for two tests of `agent_v2` against `agent`: runs 1 to 5 are the first, 6 to 15 the second. The rows above hold both. Each test is judged with its own runs only, in [exam-plan.md](../docs/exam-plan.md).
