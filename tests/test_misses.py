@@ -57,8 +57,8 @@ def explain(shop, tmp_path, monkeypatch):
     ("wrong rows", NEGATIVE, [LOOK, report_issue("SELECT id FROM orders WHERE total < 100")]),
     ("wrong parent", REF, [relate("customer.ref", "orders.id")]),
     ("never looked", NEGATIVE, [("sample_rows", {"table": "customer"})]),
-    ("looked and didn't say", NEGATIVE, [LOOK]),
-    ("looked and didn't say", CUSTOMER, [("run_select", {"query": "SELECT 1 FROM ORDERS"})]),
+    ("table read, not reported", NEGATIVE, [LOOK]),
+    ("table read, not reported", CUSTOMER, [("run_select", {"query": "SELECT 1 FROM ORDERS"})]),
 ])
 def test_every_cause_of_a_miss(explain, cause, item, calls):
     kind = "relationships" if "from" in item else "issues"
@@ -76,7 +76,7 @@ def test_a_refused_claim_that_was_put_right_is_not_the_cause(explain):
     missed, _, _ = explain([report_issue("SELECT id FROM orders WHERE totl < 0"),
                             report_issue("SELECT id FROM orders WHERE total < 0"), LOOK],
                            issues=[NEGATIVE, small])
-    assert [m["cause"] for m in missed] == ["looked and didn't say"]
+    assert [m["cause"] for m in missed] == ["table read, not reported"]
 
 
 def test_a_claim_that_found_another_problem_is_not_a_failed_try(explain):
@@ -84,7 +84,7 @@ def test_a_claim_that_found_another_problem_is_not_a_failed_try(explain):
     cheap = {**NEGATIVE, "id": "cheap", "query": "SELECT id FROM orders WHERE total < 100"}
     missed, _, _ = explain([LOOK, report_issue("SELECT id FROM orders WHERE total < 0")],
                            issues=[NEGATIVE, cheap])
-    assert [m["cause"] for m in missed] == ["looked and didn't say"]
+    assert [m["cause"] for m in missed] == ["table read, not reported"]
 
 
 @pytest.mark.parametrize("cause, call, verify", [
@@ -115,11 +115,11 @@ def test_a_claim_that_was_taken_back(explain):
     missed, _, _ = explain([right, negative, right, take_back("r1"), take_back("i1")], [REF],
                            [NEGATIVE], system="agent_v2")
     assert [(m["cause"], m["detail"]) for m in missed] == [
-        ("looked and didn't say", "claimed and taken back: a mistake")] * 2
+        ("took it back", "a mistake")] * 2
     # a wrong one: it's neither a false claim nor the reason for the miss
     missed, false, _ = explain([("sample_rows", {"table": "customer"}), wrong, take_back("r1")],
                                [REF], system="agent_v2")
-    assert [(m["cause"], m["detail"]) for m in missed] == [("looked and didn't say", "")]
+    assert [(m["cause"], m["detail"]) for m in missed] == [("table read, not reported", "")]
     # made again with a condition, it's the second one that is false
     _, false, _ = explain([wrong, take_back("r1"), relate_when("customer.ref", "orders.id", "id > 1")],
                           [REF], system="agent_v2")
@@ -154,18 +154,88 @@ def test_was_the_verifier_right(explain):
     assert [r["cause"] for r in refused] == ["wrong", "right", "empty column", "right"]
 
 
-def test_the_page(explain, shop, monkeypatch, tmp_path):
-    explain([LOOK], [CUSTOMER], [NEGATIVE])
-    explain([], [CUSTOMER], [NEGATIVE], system="agent_unverified")
-    monkeypatch.setattr(misses, "DATASETS", {"shop": "shop"})
-    monkeypatch.setattr(misses, "FIELD", {})
-    monkeypatch.setattr(misses, "connect", lambda _: shop)
-    monkeypatch.setattr(misses, "load_truth", lambda _: {
-        "relationships": [CUSTOMER], "issues": [NEGATIVE]})
-    text = misses.write()
+@pytest.mark.parametrize("when", ["orders_id = 1", "broken_id IS NOT NULL", "id < 0", "1 = 1"])
+def test_no_to_a_broken_condition_is_right(explain, when):
+    # the pair is in the answer key, but the verifier only spoke about the condition
+    from_ = "orders.customer_id" if when == "1 = 1" else "orders.broken_id"
+    _, _, refused = explain([relate_when(from_, "customer.id", when)], [BROKEN, CUSTOMER],
+                            [NEGATIVE], system="agent_v2")
+    assert [r["cause"] for r in refused] == ["right"], refused[0]["detail"]
+
+
+def test_a_right_claim_about_too_few_rows(explain):
+    missed, _, _ = explain([relate_when("customer.ref", "customer.id", "id = 1")], [REF],
+                           system="agent_v2")
+    assert [(m["cause"], m["detail"]) for m in missed] == [
+        ("wrong rows", "claimed only when id = 1")]
+
+
+def test_taking_back_the_right_claim_comes_before_the_wrong_one_that_replaced_it(explain):
+    missed, false, _ = explain(
+        [relate("customer.ref", "customer.id"), take_back("r1"), relate("customer.ref", "orders.id")],
+        [REF], system="agent_v2")
+    assert [m["cause"] for m in missed] == ["took it back"]
+    assert [f["cause"] for f in false] == ["coincidence"]
+
+
+@pytest.fixture
+def page(shop, monkeypatch):
+    """What write() makes of the runs explain() left behind, all of them on the shop."""
+    def write(**truth):
+        monkeypatch.setattr(misses, "DATASETS", {"shop": "shop"})
+        monkeypatch.setattr(misses, "FIELD", {})
+        monkeypatch.setattr(misses, "connect", lambda _: shop)
+        monkeypatch.setattr(misses, "load_truth", lambda _: truth)
+        return misses.write()
+    return write
+
+
+def test_the_page(explain, page, tmp_path):
+    truth = {"relationships": [CUSTOMER, REF], "issues": [NEGATIVE]}
+    wrong, right = relate("customer.ref", "orders.id"), relate("orders.customer_id", "customer.id")
+    negative = report_issue("SELECT id FROM orders WHERE total < 0")
+    explain([LOOK, wrong], **truth)
+    explain([right], system="agent_unverified", **truth)
+    explain([negative, right], system="hybrid", **truth)
+    explain([right, take_back("r1"), negative], system="agent_v2", **truth)
+    explain([], system="names_only", **truth)
+    text = page(**truth)
     assert (tmp_path / "MISSES.md").read_text("utf-8") == text
-    assert "| agent | fake | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 2 |" in text
-    assert "| agent_unverified | fake | 1 | 1 | 2 | 0 | 0 | 0 | 2 | 0 | 0 |" in text
-    # missed by both systems, so it's in the list, with a link to the line in the trace
-    assert "| 2 | shop | A negative total | fake 2 of 2 | " in text
+
+    # the first lines are counted from the same rows as the tables
+    first = text.split("\n\n")[1].splitlines()
+    assert first[0].startswith("- In 1 run the agent missed 1 data problem and 2 relationships. "
+                               "The most common cause, for 2, is *table read, not reported*: ")
+    assert first[1].startswith("- With Fake (1 of 1) its false claims are most often *coincidence*")
+    assert first[2] == (
+        '- Of the things in the last table, 2 were missed in every run of the agent, with the '
+        'verifier or without it, like "customer.ref -> customer.id" (shop, 2 runs). `hybrid`, which '
+        "starts from the profiler's list, found 1 of those at least once.")
+    assert first[3] == ("- `agent_v2` can take a claim back. In 1 run it missed 2 things, 1 of them "
+                        "because it took back a claim that was right.")
+
+    # a cause that never came up has no column, and names_only has no row
+    table = text.split("## What was missed")[1].split("## What was claimed")[0]
+    assert "| Total | took it back | wrong parent | never looked | table read, not reported |" in table
+    assert "| agent | fake | 1 | 1 | 3 | 0 | 1 | 0 | 2 |" in table
+    assert "| agent_v2 | fake | 1 | 1 | 2 | 1 | 0 | 1 | 0 |" in table
+    assert "| names_only |" not in table and "so 3\nof its 3 misses" in table
+
+    # what hybrid and version 2 did is apart from what the agent did by itself
+    assert "| Database | What | agent | hybrid | agent_v2 | Usual cause, with an example |" in text
+    assert "| shop | A negative total | Fake 2 of 2 | Fake 0 of 1 | Fake 0 of 1 | " in text
     assert "[agent run 1, step 1](shop/agent@fake/run1/trace.jsonl#L3)" in text
+
+
+def test_the_page_says_how_often_the_verifier_was_wrong(explain, page):
+    truth = {"relationships": [CUSTOMER, BROKEN], "issues": [NEGATIVE]}
+    explain([relate("orders.broken_id", "customer.id"), relate("orders.id", "customer.id")], **truth)
+    assert ("- The verifier turned down 2 claims by the agent, 0 of them on the field databases. "
+            "1 of the 2 was true.") in page(**truth)
+
+
+def test_a_page_about_version_2_only(explain, page):
+    explain([], [CUSTOMER], system="agent_v2")
+    text = page(relationships=[CUSTOMER], issues=[])
+    assert text.split("\n\n")[1].startswith("- `agent_v2` can take a claim back. In 1 run it missed "
+                                            "1 thing, 0 of them")
