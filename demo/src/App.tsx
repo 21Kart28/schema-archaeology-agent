@@ -113,8 +113,8 @@ function Discovery({ top }: { top: Headline }) {
   useEffect(() => { loadRun(top.star, top.star.run_ids[0]).then(setFiles, () => {}); }, [top]);
   const lines = useMemo(() => {
     if (!files) return [];
-    const judge = verdicts(files.score);
-    return files.report.relationships.map((r) => ({ from: r.from, to: r.to, state: judge.relationship(r.from, r.to) }));
+    const judge = verdicts(files.score, files.report);
+    return files.report.relationships.map((r) => ({ from: r.from, to: r.to, when: r.when, state: judge.relationship(r) }));
   }, [files]);
   const tables = new Set(lines.flatMap((l) => [tableOf(l.from), tableOf(l.to)])).size;
   const wrong = lines.filter((l) => l.state === "wrong").length;
@@ -125,7 +125,7 @@ function Discovery({ top }: { top: Headline }) {
         {lines.length > 0 && (
           <>
             {plural(lines.length, "relationship")} between {plural(tables, "table")}, as {star(top.star)} mapped them{top.star.runs > 1 && ` in run ${top.star.run_ids[0]}`}
-            {wrong > 0 ? `. ${wrong === 1 ? "The dashed one is" : `The ${wrong} dashed ones are`} wrong.` : ". None was declared in the database."}
+            {wrong > 0 ? `. ${wrong === 1 ? "The red one is" : `The ${wrong} red ones are`} wrong.` : ". None was declared in the database."}
           </>
         )}
       </figcaption>
@@ -183,7 +183,7 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
   const datasets = sortDatabases(rows.map((r) => r.dataset));
   const mine = useMemo(() => sortRows(rows.filter((r) => r.dataset === row.dataset)), [rows, row.dataset]);
   const about = aboutDatabase(row.dataset);
-  const judge = useMemo(() => (files ? verdicts(files.score) : null), [files]);
+  const judge = useMemo(() => (files ? verdicts(files.score, files.report) : null), [files]);
 
   /** The same system on another database if it ran there, else the best one there. */
   const changeDatabase = (name: string) => {

@@ -1,29 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Input, Result, isClaim, sayCall } from "./Call.tsx";
-import { type Report, type Step, type Verdicts, norm, pair, tableOf } from "./data.ts";
+import { Input, Result, sayCall } from "./Call.tsx";
+import { type Report, type Retracted, type Step, type Verdicts, norm, tableOf } from "./data.ts";
 import { dollars, plural, seconds } from "./format.ts";
+import {
+  type Moment, accepted, answer, claimsOf, isClaim, momentsOf, opening, outcome, rejected, storedClaim, takenBack,
+} from "./moments.ts";
 import TableMap, { type Line } from "./TableMap.tsx";
 
 // A run, one tool call at a time: what the model was thinking, what it asked
 // for, what came back, and the map as it stood at that moment.
-
-/** A step with its position, one per tool call. A step without calls has one too. */
-interface Moment { step: Step; call: Step["calls"][number] | null; n: number }
-
-const momentsOf = (steps: Step[]): Moment[] =>
-  steps.flatMap((step): Moment[] =>
-    step.calls.length ? step.calls.map((call, i) => ({ step, call, n: i + 1 })) : [{ step, call: null, n: 1 }]);
-
-const accepted = (m: Moment) => m.call !== null && isClaim(m.call.call.name) && !m.call.error;
-const rejected = (m: Moment) => m.call !== null && isClaim(m.call.call.name) && m.call.error;
-
-function outcome(m: Moment): string {
-  if (m.step.failure) return "API error";
-  if (!m.call) return "no tool call";
-  if (rejected(m)) return "rejected";
-  if (accepted(m)) return "accepted";
-  return m.call.error ? "error" : "read";
-}
 
 const SPEEDS = [1, 2, 4];
 
@@ -39,11 +24,13 @@ export default function Replay(props: {
   const { steps, report, verdicts, onMove } = props;
   const moments = useMemo(() => momentsOf(steps), [steps]);
   const [index, setIndex] = useState(() => {
-    if (!props.start) return 0;
+    if (!props.start) return opening(moments);
     const [step, call] = props.start;
     const exact = moments.findIndex((m) => m.step.step === step && m.n === call);
     return Math.max(0, exact >= 0 ? exact : moments.findIndex((m) => m.step.step === step));
   });
+  // where the replay opened by itself, until the reader moves
+  const [opened, setOpened] = useState(!props.start && index > 0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [copied, setCopied] = useState(false);
@@ -54,6 +41,7 @@ export default function Replay(props: {
   const go = useCallback((to: number) => {
     const next = Math.max(0, Math.min(last, to));
     setIndex(next);
+    setOpened(false);
     setCopied(false);
     onMove([moments[next].step.step, moments[next].n]);
   }, [last, moments, onMove]);
@@ -104,35 +92,37 @@ export default function Replay(props: {
 
   const firstClaim = moments.findIndex((m) => accepted(m) || rejected(m));
   const rejections = moments.flatMap((m, i) => (rejected(m) ? [i] : []));
-  const nextRejection = rejections.find((i) => i > index) ?? rejections[0];
+  const retractions = moments.flatMap((m, i) => (takenBack(m) ? [i] : []));
+  const nextOf = (places: number[]) => places.find((i) => i > index) ?? places[0];
 
   // Every relationship the run will claim has its place on the map from the
-  // start, so nothing moves while playing. Lines appear as they are claimed.
-  const { lines, problems, turnedDown } = useMemo(() => {
-    const seen = new Set<string>();
-    const lines: Line[] = [];
-    let problems = 0, turnedDown = 0;
-    moments.forEach((m, i) => {
-      if (rejected(m) && i <= index) turnedDown++;
-      if (accepted(m) && m.call!.call.name === "record_issue" && i <= index) problems++;
-      if (m.call?.call.name !== "record_relationship") return;
-      const from = String(m.call.call.input.from_column), to = String(m.call.call.input.to_column);
-      if (!from.includes(".") || !to.includes(".")) return;
-      if (m.call.error) {
-        if (i === index) lines.push({ from, to, state: "rejected", fresh: true });
-      } else if (!seen.has(pair(from, to))) {
-        seen.add(pair(from, to));
-        lines.push({ from, to, state: "accepted", hidden: i > index, fresh: i === index });
-      }
-    });
-    return { lines, problems, turnedDown };
-  }, [moments, index]);
+  // start, so nothing moves while playing. Lines appear as they are claimed. One
+  // that is taken back is marked at that moment and gone after it.
+  const claims = useMemo(() => claimsOf(moments), [moments]);
+  const standing = (c: { made: number; undone: number }) => c.made <= index && index < c.undone;
+  const lines = useMemo(() => {
+    const shown = claims.relationships.map((c): Line => ({
+      id: c.id, from: c.from, to: c.to, when: c.when,
+      state: c.undone === index ? "retracted" : "accepted",
+      hidden: index < c.made || index > c.undone,
+      fresh: index === c.made || index === c.undone,
+    }));
+    const { from_column, to_column, when } = moments[index].call?.call.input ?? {};
+    const from = String(from_column), to = String(to_column);
+    if (rejected(moments[index]) && from.includes(".") && to.includes(".")) {
+      shown.push({ from, to, when: when ? String(when) : undefined, state: "rejected", fresh: true });
+    }
+    return shown;
+  }, [claims, moments, index]);
+  const links = claims.relationships.filter(standing).length;
+  const problems = claims.problems.filter(standing).length;
+  const all = [...claims.relationships, ...claims.problems];
+  const past = (places: number[]) => places.filter((i) => i <= index).length;
   // boxes for tables that only turn up in rejected claims or in problems
   const extra = useMemo(() => {
     const known = new Set(report.relationships.flatMap((r) => [norm(tableOf(r.from)), norm(tableOf(r.to))]));
     return [...new Set(report.issues.map((i) => i.table))].filter((t) => !known.has(norm(t)));
   }, [report]);
-  const links = lines.filter((l) => l.state === "accepted" && !l.hidden).length;
 
   const copyLink = async () => {
     onMove([now.step.step, now.n]);
@@ -143,7 +133,10 @@ export default function Replay(props: {
   };
 
   const where = `Step ${now.step.step} of ${steps.length}` + (now.step.calls.length > 1 ? `, call ${now.n} of ${now.step.calls.length}` : "");
-  const what = now.call ? sayCall(now.call.call) : now.step.failure ? "The API failed" : "Says something and calls nothing";
+  const stored = storedClaim(now, report);
+  const what = takenBack(now) && stored
+    ? `Takes back ${"from" in stored ? `that ${stored.from} refers to ${stored.to}${stored.when ? ` when ${stored.when}` : ""}` : `the problem in ${stored.table}`}`
+    : now.call ? sayCall(now.call.call) : now.step.failure ? "The API failed" : "Says something and calls nothing";
 
   return (
     <div className="replay" ref={section} tabIndex={-1}>
@@ -163,7 +156,8 @@ export default function Replay(props: {
         <div className="jumps">
           <button onClick={() => byHand(0)} disabled={index === 0}>Start</button>
           <button onClick={() => byHand(firstClaim)} disabled={firstClaim < 0}>First claim</button>
-          <button onClick={() => byHand(nextRejection)} disabled={!rejections.length}>
+          {retractions.length > 0 && <button onClick={() => byHand(nextOf(retractions))}>Taken back ({retractions.length})</button>}
+          <button onClick={() => byHand(nextOf(rejections))} disabled={!rejections.length}>
             {rejections.length ? `Rejected claims (${rejections.length})` : "No rejected claims"}
           </button>
           <button onClick={copyLink}>{copied ? "Link copied" : "Copy link to this moment"}</button>
@@ -183,8 +177,17 @@ export default function Replay(props: {
         <span><i className="read" />reads the data</span>
         <span><i className="accepted" />claim accepted</span>
         <span><i className="rejected" />claim rejected</span>
+        {retractions.length > 0 && <span><i className="taken-back" />claim taken back</span>}
         <span className="keys">Keys: left and right for a call, with shift for a step, space to play</span>
       </p>
+
+      {opened && (
+        <p className="opened">
+          This is {takenBack(now) ? "the first claim it took back" : "the first claim it recorded"},{" "}
+          {plural(index, "tool call")} into the run.{" "}
+          <button className="link" onClick={() => byHand(0)}>Go to the beginning</button>
+        </p>
+      )}
 
       <div className="stage">
         <div className="moment">
@@ -192,7 +195,8 @@ export default function Replay(props: {
             <strong>{where}</strong>
             <span>{now.step.seconds > 0 && `The model took ${seconds(now.step.seconds)}. `}{dollars(now.step.usd)} spent by now.</span>
           </p>
-          <Reasoning key={now.step.step} step={now.step} open={now.n === 1} />
+          {/* cut at a claim, so that the claim and the verdict are in sight too */}
+          <Reasoning key={now.step.step} step={now.step} open={now.n === 1 && !(accepted(now) || rejected(now) || takenBack(now))} />
           {now.step.text && <div className="said"><h3>What it says</h3><p>{now.step.text}</p></div>}
           {now.step.failure && (
             <div className="verdict wrong"><strong>The API failed and the run ended here.</strong> {now.step.failure}</div>
@@ -201,8 +205,11 @@ export default function Replay(props: {
             <article className="call">
               <h3>{what} <code>{now.call.call.name}</code></h3>
               <Input call={now.call.call} />
-              {isClaim(now.call.call.name)
-                ? <ClaimResult moment={now} report={report} verdicts={verdicts} checked={props.checked} />
+              {takenBack(now) && stored && "reason" in stored
+                ? <TakenBack claim={stored} verdicts={verdicts} made={all.find((c) => c.undone === index)?.made} go={byHand} />
+                : isClaim(now.call.call.name)
+                ? <ClaimResult moment={now} stored={stored} verdicts={verdicts} checked={props.checked}
+                               undone={all.find((c) => c.made === index && c.undone < Infinity)?.undone} go={byHand} />
                 : <div className={now.call.error ? "came-back failed" : "came-back"}>
                     <h4>{now.call.error ? "What came back: an error" : "What came back"}</h4>
                     {/* a new key folds a long table up again for the next call */}
@@ -213,7 +220,10 @@ export default function Replay(props: {
         </div>
         <div className="sofar">
           <h3>Found so far</h3>
-          <p>{plural(links, "relationship")}, {plural(problems, "data problem")}, {turnedDown} rejected</p>
+          <p>
+            {plural(links, "relationship")}, {plural(problems, "data problem")}, {past(rejections)} rejected
+            {retractions.length > 0 && `, ${past(retractions)} taken back`}
+          </p>
           {lines.length + extra.length > 0 && <TableMap lines={lines} extra={extra} title="Relationships accepted so far" />}
         </div>
       </div>
@@ -242,31 +252,60 @@ function Reasoning({ step, open }: { step: Step; open: boolean }) {
   );
 }
 
+const KEY = {
+  right: "It is right.",
+  wrong: "It is wrong, so it counts as a false claim.",
+  allowed: "It is true but was not planted, so it doesn't count either way.",
+  conditional: "It is true for the rows it is about. A claim like that counts neither way.",
+};
+
 /** The verifier's answer to a claim, and what the answer key said afterwards. */
-function ClaimResult(props: { moment: Moment; report: Report; verdicts: Verdicts; checked: boolean }) {
-  const { moment, report, verdicts, checked } = props;
-  const { call, result, error } = moment.call!;
-  const text = result.replace(/^(rejected: |accepted[.,] ?)/, "");
-  const input = call.input as Record<string, string>;
-  // find the claim as it was stored, because the model may have spelled it differently
-  const rel = report.relationships.find((r) => pair(r.from, r.to) === pair(input.from_column ?? "", input.to_column ?? ""));
-  const issue = report.issues.find((i) => i.description === input.description && norm(i.table) === norm(input.table ?? ""));
-  const key = error ? null
-    : call.name === "record_relationship" ? rel && verdicts.relationship(rel.from, rel.to)
-    : issue && verdicts.issue(issue);
-  const KEY = {
-    right: "It is right.",
-    wrong: "It is wrong, so it counts as a false claim.",
-    allowed: "It is true but was not planted, so it doesn't count either way.",
-  };
+function ClaimResult(props: {
+  moment: Moment;
+  stored: ReturnType<typeof storedClaim>;
+  verdicts: Verdicts;
+  checked: boolean;
+  /** The moment at which the model takes it back, if it does. */
+  undone: number | undefined;
+  go: (to: number) => void;
+}) {
+  const { moment, stored, verdicts, checked, undone } = props;
+  const { result, error } = moment.call!;
+  const text = answer(moment, stored);
+  const key = !stored || "reason" in stored ? null
+    : "from" in stored ? verdicts.relationship(stored) : verdicts.issue(stored);
   const again = result.startsWith("already");
   const outcome = again ? "Already recorded." : !checked ? "Recorded without a check."
     : error ? "The verifier rejected it." : "The verifier accepted it.";
   return (
     <div className={error ? "verdict wrong" : "verdict right"}>
-      <p><strong>{outcome}</strong> {!again && text && text[0].toUpperCase() + text.slice(1)}</p>
+      <p><strong>{outcome}</strong> {!again && text}</p>
       {error && <p>The reason goes back to the model, which can fix the claim or drop it.</p>}
+      {undone !== undefined && (
+        <p>The model takes this claim back later. <button className="link" onClick={() => props.go(undone)}>Go there</button></p>
+      )}
       {key && <p className="key-says">The answer key, which the model never sees: {KEY[key]}</p>}
+    </div>
+  );
+}
+
+/** A claim the model undoes, and whether that was a good idea. */
+function TakenBack(props: { claim: Retracted; verdicts: Verdicts; made: number | undefined; go: (to: number) => void }) {
+  const { claim, verdicts, made } = props;
+  const key = verdicts.retracted(claim);
+  return (
+    <div className="verdict undone">
+      <p>
+        <strong>The claim is gone from the report.</strong> The verifier had accepted it, because it fits the data.
+        {made !== undefined && <> <button className="link" onClick={() => props.go(made)}>Go to where it was made</button></>}
+      </p>
+      {key && (
+        <p className="key-says">
+          The answer key, which the model never sees: {key === "wrong"
+            ? "The claim was wrong, so taking it back was right."
+            : "The claim was right, so taking it back was a mistake."}
+        </p>
+      )}
     </div>
   );
 }

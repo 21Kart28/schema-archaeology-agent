@@ -67,6 +67,7 @@ p { margin: 0 0 12px; max-width: 70ch; }
 .quiet { color: var(--muted); font-weight: 400; }
 .small { font-size: 0.875rem; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+code { font: 0.875em var(--mono); overflow-wrap: anywhere; }
 a { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--here); outline-offset: 2px; }
 
@@ -182,6 +183,8 @@ details .picker { margin-bottom: 16px; }
 .line.wrong, .line.rejected { stroke: var(--wrong); stroke-dasharray: 6 4; stroke-width: 1.75; opacity: 1; }
 .line.missed { stroke: var(--muted); stroke-dasharray: 1.5 4; stroke-linecap: round; }
 .line.allowed { stroke: var(--muted); }
+.line.conditional { stroke: var(--muted); stroke-dasharray: 10 3; }
+.line.retracted { stroke: var(--ink); stroke-dasharray: 6 4; }
 .line.hidden { display: none; }
 .line.fresh { stroke-width: 3; opacity: 1; }
 .lines.some .line { opacity: 0.1; }
@@ -205,7 +208,7 @@ details .picker { margin-bottom: 16px; }
 .reading li { break-inside: avoid; }
 .reading b, .plain b, .problems b { font-weight: 600; font-stretch: 88%; overflow-wrap: anywhere; }
 .flag { font-size: 0.8125rem; color: var(--wrong); margin-left: 6px; }
-.missed .flag, .allowed .flag { color: var(--muted); }
+.missed .flag, .allowed .flag, .conditional .flag, .retracted .flag { color: var(--muted); }
 /* the one moment of motion: the hero map is found line by line */
 @media (prefers-reduced-motion: no-preference) {
   .still .line { animation: found 0.5s ease-out backwards; animation-delay: calc(0.3s + var(--i) * 2.4s); }
@@ -214,7 +217,7 @@ details .picker { margin-bottom: 16px; }
 
 /* the replay */
 .picker { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-top: 16px; }
-.picker label { display: grid; gap: 2px; font-size: 0.875rem; color: var(--muted); }
+.picker label { max-width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; font-size: 0.875rem; color: var(--muted); }
 .picker select { color: var(--ink); max-width: 100%; }
 .waiting { min-height: 600px; color: var(--muted); }
 .replay { background: var(--sheet); border: 1px solid var(--rule); outline: none; }
@@ -236,6 +239,7 @@ details .picker { margin-bottom: 16px; }
 .cells i, .track-key i { --cell: var(--rule); background: var(--cell); }
 i.accepted { --cell: var(--right) !important; }
 i.rejected, i.API-error { --cell: var(--wrong) !important; }
+i.taken-back { --cell: var(--ink) !important; }
 .cells i.ahead { background: color-mix(in srgb, var(--cell) 38%, var(--sheet)); }
 .cells i.on::after { content: ""; position: absolute; inset: -5px -1px; border: 3px solid var(--ink); min-width: 7px; }
 .track-key { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 10px 16px 0; font-size: 0.8125rem; color: var(--muted); max-width: none; }
@@ -257,6 +261,7 @@ i.rejected, i.API-error { --cell: var(--wrong) !important; }
 .args dt { color: var(--muted); flex: none; }
 .args dd { margin: 0; }
 .sql { font: 0.8125rem/1.6 var(--mono); background: var(--code); color: var(--code-ink); padding: 12px 14px; margin: 0 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 4px; max-height: 340px; overflow-y: auto; }
+.sql code { font: inherit; }
 .sql b { font-weight: 400; color: var(--code-key); }
 .result { overflow-wrap: anywhere; margin: 0; font: 0.875rem/1.5 var(--mono); }
 .failed .result { color: var(--wrong); }
@@ -266,9 +271,12 @@ i.rejected, i.API-error { --cell: var(--wrong) !important; }
 .rows i { color: var(--muted); }
 .verdict { border-left: 4px solid var(--right); padding: 4px 0 4px 14px; }
 .verdict.wrong { border-color: var(--wrong); }
+.verdict.undone { border-color: var(--ink); }
 .verdict p { margin-bottom: 4px; }
 .verdict strong { color: var(--right); }
 .verdict.wrong strong { color: var(--wrong); }
+.verdict.undone strong { color: var(--ink); }
+.opened { margin: 12px 16px 0; font-size: 0.9375rem; }
 
 /* what it handed in */
 .handed-in { margin-top: 56px; }
@@ -306,10 +314,10 @@ footer h2 { margin-bottom: 12px; }
   .controls { padding: 12px 12px 10px; }
   .transport { width: 100%; }
   .transport .play { flex: 1; }
-  .jumps { width: 100%; display: grid; grid-template-columns: auto auto 1fr; gap: 8px; }
-  .jumps button { font-size: 0.875rem; padding: 6px 10px; }
-  .jumps button:last-child { grid-column: 1 / -1; }
+  .jumps { width: 100%; }
+  .jumps button { font-size: 0.875rem; padding: 6px 10px; flex: 1 1 auto; }
   .track { margin: 0 12px; }
+  .opened { margin: 12px 12px 0; }
   .cells.dense i.first { border-left-width: 1px; }
   .plain li, .problems li { grid-template-columns: 1fr; gap: 0; }
   .items tbody th { white-space: normal; min-width: 150px; overflow-wrap: anywhere; }
