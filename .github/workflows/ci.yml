@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,mcp]"
 
       - name: Build the benchmark databases
         run: |
@@ -59,6 +59,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+        working-directory: demo
+      - run: npm test
         working-directory: demo
       - name: Type-check and build the demo site
         run: npm run build

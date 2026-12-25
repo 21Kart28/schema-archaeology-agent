@@ -10,6 +10,8 @@ dependencies = [
 [project.optional-dependencies]
 # only the agent needs the Claude API. The tools, profiler and scorer don't.
 agent = ["anthropic>=1.0"]
+# lets Claude Code, Claude Desktop and other MCP clients use the tools
+mcp = ["mcp>=2.0"]
 dev = ["pytest", "anthropic>=1.0"]
 
 [project.scripts]

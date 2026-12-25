@@ -7,7 +7,8 @@
     "results": "node scripts/copy-results.mjs",
     "dev": "npm run results && vite",
     "build": "npm run results && tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test src/*.test.ts"
   },
   "dependencies": {
     "react": "^18.3.1",

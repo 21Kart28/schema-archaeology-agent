@@ -139,13 +139,45 @@ The last two are the space an LLM has to win in. Whether it does is what the mis
 
 ## Demo site
 
-[`demo/`](demo/) is a small React and TypeScript site that shows these results as a grid (every planted item against every system) and replays any run step by step: each tool call, the SQL, what came back, and which claims the verifier accepted or sent back. It reads the committed files in `results/` and computes nothing live.
+[`demo/`](demo/) is a React and TypeScript site that shows these results. It opens with the result in a sentence, then the scores of every system on every database, score against cost, and what each system found and missed. Any run with a trace can be replayed call by call: the model's reasoning, the SQL, what came back, which claims the verifier accepted or sent back, and the map of the tables as it grows. The address follows along, so a link opens the exact call you were looking at. It reads the committed files in `results/` and computes nothing live.
 
 ```
 cd demo
 npm install
 npm run dev
+npm test        # the result sentence and the map layout
 ```
+
+New databases and systems show up by themselves. Their descriptions are in [`demo/src/about.ts`](demo/src/about.ts).
+
+## Use it from Claude Code or Claude Desktop
+
+The same tools run as an MCP server, so a chat client can explore a database of yours. It gets the read tools, the two record tools, and `get_report`, which returns what has been recorded so far as Markdown. Claims go through the same verifier as in the benchmark: one that doesn't hold comes back rejected, with the reason.
+
+From this folder, with Claude Code installed:
+
+```
+pip install -e ".[mcp]"
+python scripts/make_heldout.py
+claude mcp add parts-db -- "$(which schema-archaeology)" "$PWD/data/heldout.sqlite" mcp
+```
+
+Then start `claude` and ask it to work out how the tables in parts-db relate. For Claude Desktop, put this in `claude_desktop_config.json` with full paths to the command (`which schema-archaeology` prints it) and to the database, and restart it:
+
+```json
+{
+  "mcpServers": {
+    "parts-db": {
+      "command": "/full/path/to/schema-archaeology",
+      "args": ["/full/path/to/data/heldout.sqlite", "mcp"]
+    }
+  }
+}
+```
+
+For Postgres, pass a URL instead of the file, with a role that can only read.
+
+**The rows these tools return go to whatever model your client uses.** Nothing here masks or filters them. Don't point it at data you aren't allowed to send there.
 
 ## The systems
 
@@ -220,6 +252,7 @@ schema_archaeology/
   score.py      report + ground truth -> Verified F1
   evaluate.py   runs every system on every database, writes results/
   report.py     findings -> Markdown with a diagram
+  mcp_server.py the same tools for Claude Code and other MCP clients
 ground_truth/   relationships and planted issues for each database
 scripts/        build the databases
 tests/          the agent ones run on a fake model with no network
