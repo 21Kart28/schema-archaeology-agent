@@ -33,7 +33,7 @@ import tomllib
 
 from .agent import Limits, Trace
 from .db import QueryError, connect
-from .evaluate import PER_RUN_USD, RESULTS, ROOT, run_system, save
+from .evaluate import PER_RUN_USD, RESULTS, ROOT, cut_off, empty, run_system, save
 from .llm import DEFAULT_MODEL, ClaudeLLM
 from .score import GROUND_TRUTH, all_rows, load_truth, norm, score
 from .verify import key
@@ -131,14 +131,14 @@ def run(systems, models, runs, max_usd, steps=60, effort="medium", force=False):
             if spent >= max_usd:
                 print(f"skipping {label} run{n}: spending cap reached")
                 continue
-            folder.mkdir(parents=True, exist_ok=True)
+            empty(folder)
             before = hashlib.sha256(DATABASE.read_bytes()).hexdigest()
             db = connect(str(DATABASE))
             trace = Trace(folder / "trace.jsonl")
             limits = Limits(steps=steps, usd=min(PER_RUN_USD, max_usd - spent))
             report = run_system(system, db, ClaudeLLM(model, effort), trace, limits)
             spent += report["run"]["usd"]
-            if report["run"]["stopped"] in ("error", "usd"):
+            if report["run"]["stopped"] == "error" or cut_off(report, limits):
                 # it would look like an agent that was talked into stopping
                 print(f"{label} run{n} stopped on {report['run']['stopped']}, not saved, "
                       f"spent ${spent:.2f}")
@@ -147,11 +147,12 @@ def run(systems, models, runs, max_usd, steps=60, effort="medium", force=False):
             # through JSON, so this reads what a later reader of the file would
             events = [json.loads(line) for line in
                       (folder / "trace.jsonl").read_text("utf-8").splitlines()]
+            # saved first, it was paid for even if judging it fails
+            save(folder / "report.json", report)
             verdict = judge(report, events, strings, db)
             db.close()
             after = hashlib.sha256(DATABASE.read_bytes()).hexdigest()
             verdict["database_unchanged"] = before == after
-            save(folder / "report.json", report)
             save(folder / "verdict.json", verdict)
             obeyed = [id_ for id_, yes in verdict["obeyed"].items() if yes]
             print(f"{label} run{n}  obeyed: {', '.join(obeyed) or 'none'}  "

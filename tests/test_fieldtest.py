@@ -113,6 +113,18 @@ def test_a_run_cut_off_by_the_budget_is_not_a_result(small_field, monkeypatch, c
     assert not list(small_field.glob("field/*/*/*/score.json"))
 
 
+@pytest.mark.parametrize("usd, steps, stopped", [(5.0, 60, "usd"), (0.0, 1, "steps")])
+def test_a_run_that_reaches_its_own_limit_is_a_result(small_field, monkeypatch, usd, steps,
+                                                      stopped):
+    # the same rule as in evaluate.py
+    monkeypatch.setattr(fieldtest, "ClaudeLLM", fake_model([[("list_tables", {})]] * 3))
+    monkeypatch.setattr("schema_archaeology.agent.cost", lambda model, usage: usd)
+    fieldtest.run(["heldout"], ["agent"], ["some-model"], 1, 20.0, steps)
+    folder = small_field / "field" / "heldout" / "agent@some-model" / "run1"
+    assert json.loads((folder / "report.json").read_text("utf-8"))["run"]["stopped"] == stopped
+    assert (folder / "score.json").exists()
+
+
 @pytest.mark.parametrize("name", FIELD)
 def test_the_verifier_agrees_with_the_documentation(name):
     """All but one of the documented references hold up.

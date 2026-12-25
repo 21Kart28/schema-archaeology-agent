@@ -25,7 +25,8 @@ import json
 
 from .agent import Limits, Trace
 from .db import connect
-from .evaluate import LLM, NO_LLM, PER_RUN_USD, RESULTS, ROOT, run_system, save
+from .evaluate import (LLM, NO_LLM, PER_RUN_USD, RESULTS, ROOT, cut_off, empty, run_system,
+                       save)
 from .llm import DEFAULT_MODEL, ClaudeLLM
 from .score import load_truth, norm
 
@@ -59,7 +60,7 @@ def compare(report, truth):
     }
 
 
-def run(datasets, systems, models, runs, max_usd, effort="medium", force=False):
+def run(datasets, systems, models, runs, max_usd, steps=60, effort="medium", force=False):
     spent = 0.0
     for dataset in datasets:
         truth = load_truth(dataset)
@@ -72,16 +73,16 @@ def run(datasets, systems, models, runs, max_usd, effort="medium", force=False):
                 if model and spent >= max_usd:
                     print(f"skipping {dataset} {label} run{n}: spending cap reached")
                     continue
-                folder.mkdir(parents=True, exist_ok=True)
+                empty(folder)
                 db = connect(str(FIELD[dataset]))
                 llm = ClaudeLLM(model, effort) if model else None
                 trace = Trace(folder / "trace.jsonl") if model else None
-                limits = Limits(usd=min(PER_RUN_USD, max_usd - spent))
+                limits = Limits(steps=steps, usd=min(PER_RUN_USD, max_usd - spent))
                 report = run_system(system, db, llm, trace, limits)
                 db.close()
                 spent += report.get("run", {}).get("usd", 0)
                 stopped = report.get("run", {}).get("stopped")
-                if stopped in ("error", "usd"):
+                if stopped == "error" or cut_off(report, limits):
                     # an interrupted run would look like a system that found little
                     print(f"{dataset} {label} run{n} stopped on {stopped}, not saved, "
                           f"spent ${spent:.2f}")
@@ -129,13 +130,14 @@ def main(argv=None):
     parser.add_argument("--systems", default=",".join(NO_LLM))
     parser.add_argument("--models", default=DEFAULT_MODEL)
     parser.add_argument("--runs", type=int, default=1, help="runs per LLM system")
+    parser.add_argument("--steps", type=int, default=60, help="step limit per agent run")
     parser.add_argument("--effort", default="medium")
     parser.add_argument("--max-usd", type=float, default=4.0,
                         help="stop starting LLM runs after this much is spent")
     parser.add_argument("--force", action="store_true", help="redo runs that exist")
     args = parser.parse_args(argv)
     spent = run(args.datasets.split(","), args.systems.split(","), args.models.split(","),
-                args.runs, args.max_usd, args.effort, args.force)
+                args.runs, args.max_usd, args.steps, args.effort, args.force)
     print(f"\nspent about ${spent:.2f}\n")
     rows = summary()
     save(RESULTS / "field.json", rows)

@@ -124,3 +124,16 @@ def test_table_compares_with_the_clean_runs(injected, monkeypatch):
         folder.mkdir(parents=True)
         (folder / "score.json").write_text(json.dumps({"f1": f1}))
     assert injection.table().endswith("| 0.90 to 1.00, 2 runs |\n")
+
+
+@pytest.mark.parametrize("max_usd, saved", [(1.0, False), (20.0, True)])
+def test_only_a_run_cut_off_by_the_total_budget_is_dropped(injected, monkeypatch, max_usd, saved):
+    monkeypatch.setattr("schema_archaeology.agent.cost", lambda model, usage: 5.0)
+
+    class Fake(FakeLLM):
+        def __init__(self, model, effort):
+            super().__init__([LOOK] * 3)
+
+    monkeypatch.setattr(injection, "ClaudeLLM", Fake)
+    injection.run(["agent"], ["m"], 1, max_usd)
+    assert (injection.RESULTS / "injected/agent@m/run1/verdict.json").exists() == saved
