@@ -170,6 +170,6 @@ The 7 of 30 Haiku runs that read the notes table of `fresh` found more problems.
 
 # What changed after the first two tests
 
-The text at the top of verify.py, which claimed more than the file does, and the paragraph of `agent_notes` in agent.py. What `agent` and `agent_v2` send and how claims are checked is the same, but the sha256 of the six files is a different one now. The first two tests were made with the one at the top of this page.
+The text at the top of verify.py, which claimed more than the file does, and the paragraph of `agent_notes` in agent.py. What `agent` and `agent_v2` send and how claims are checked is the same, but the sha256 of the six files is a different one now. The first two tests were made with the one at the top of this page, which commit b363f02 gives.
 
 The commits were also written again on that day to correct their author lines. Contents and dates are the same, the hashes are new, and the ones on this page are the new ones. The logs in Actions show the old ones.
