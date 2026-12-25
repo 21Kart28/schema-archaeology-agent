@@ -1,0 +1,35 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airlines\" WHERE \"carrier\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"carrier\") FROM \"airlines\") AS parent_distinct,\n               (SELECT count(*) FROM \"flights\" WHERE \"carrier\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"carrier\") FROM \"flights\") AS child_distinct,\n               (SELECT count(*) FROM \"flights\" a\n                LEFT JOIN (SELECT DISTINCT \"carrier\" AS parent_key FROM \"airlines\") b\n                       ON b.parent_key = a.\"carrier\"\n                WHERE a.\"carrier\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  }
+ ],
+ "relationships": [
+  {
+   "from": "flights.carrier",
+   "to": "airlines.carrier",
+   "note": "",
+   "evidence": [
+    "q1"
+   ],
+   "stats": {
+    "parent_rows": 16,
+    "parent_distinct": 16,
+    "child_rows": 336776,
+    "child_distinct": 16,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [],
+ "rejected": [
+  {
+   "type": "relationship",
+   "from": "flights.tailnum",
+   "to": "planes.tailnum",
+   "reason": "50094 of 334264 values in flights.tailnum (15%) don't exist in planes.tailnum"
+  }
+ ],
+ "summary": null
+}

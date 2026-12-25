@@ -55,14 +55,16 @@ def postgres_url():
         server = psycopg.connect(f"{admin}/postgres", autocommit=True, connect_timeout=3)
     except psycopg.OperationalError:
         pytest.skip("postgres isn't running")
-    server.execute("DROP DATABASE IF EXISTS archaeology_test")
-    server.execute("CREATE DATABASE archaeology_test")
-    with psycopg.connect(f"{admin}/archaeology_test") as conn:
+    # one per process, so two test runs on the same server don't drop each other's
+    name = f"archaeology_test_{os.getpid()}"
+    server.execute(f"DROP DATABASE IF EXISTS {name}")
+    server.execute(f"CREATE DATABASE {name}")
+    with psycopg.connect(f"{admin}/{name}") as conn:
         conn.execute(SCHEMA)
         conn.execute("CREATE SCHEMA sales")
         conn.execute("CREATE TABLE sales.orders (artist_id INTEGER REFERENCES artist)")
-    yield f"postgresql://reader:reader@{PG_SERVER}/archaeology_test"
-    server.execute("DROP DATABASE archaeology_test WITH (FORCE)")
+    yield f"postgresql://reader:reader@{PG_SERVER}/{name}"
+    server.execute(f"DROP DATABASE {name} WITH (FORCE)")
     server.close()
 
 

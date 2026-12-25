@@ -123,6 +123,9 @@ def run_explore(db, args):
     run = run_agent(db, llm, Limits(steps=args.steps, usd=args.max_usd), trace, hints=start)
     print_findings(run.report)
     print(f"\nstopped on: {run.stopped}. {run.steps} steps, about ${run.usd:.2f}")
+    if run.stopped == "error":
+        # the last event is the end of the run, the one before it says why
+        print(trace.events[-2]["error"])
     save(args.out, run.report, db)
 
 

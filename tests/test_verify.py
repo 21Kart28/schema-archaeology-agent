@@ -1,5 +1,7 @@
+import sqlite3
 from decimal import Decimal
 
+from schema_archaeology.db import connect
 from schema_archaeology.verify import check_issue, check_relationship, key, resolve
 
 
@@ -9,7 +11,38 @@ def test_real_relationship_is_accepted(shop):
     # one order points at customer 99, and that's within the 5% allowed
     assert verdict.stats["orphans"] == 1
     assert verdict.stats["child_rows"] == 40
-    assert "NOT EXISTS" in verdict.sql
+    assert "LEFT JOIN" in verdict.sql
+
+
+def test_big_tables_without_an_index_finish_in_time(tmp_path):
+    """Comparing row by row takes this past the 5 second limit, and the verifier
+    then turned true relationships away. Happened on real data (fieldtest.py)."""
+    conn = sqlite3.connect(tmp_path / "big.sqlite")
+    conn.execute("CREATE TABLE place (id INTEGER PRIMARY KEY, code TEXT)")
+    conn.execute("CREATE TABLE visit (id INTEGER PRIMARY KEY, place_code TEXT)")
+    rows = [(i, f"code-{i}") for i in range(60_000)]
+    conn.executemany("INSERT INTO place VALUES (?, ?)", rows)
+    conn.executemany("INSERT INTO visit VALUES (?, ?)", rows)
+    conn.commit()
+    conn.close()
+    db = connect(str(tmp_path / "big.sqlite"))
+    verdict = check_relationship(db, "visit.place_code", "place.code")
+    db.close()
+    assert verdict.ok, verdict.reason
+
+
+def test_a_null_parent_key_doesnt_hide_orphans(tmp_path):
+    conn = sqlite3.connect(tmp_path / "nulls.sqlite")
+    conn.execute("CREATE TABLE place (id INTEGER PRIMARY KEY, code TEXT)")
+    conn.execute("CREATE TABLE visit (id INTEGER PRIMARY KEY, place_code TEXT)")
+    conn.executemany("INSERT INTO place VALUES (?, ?)", [(1, "a"), (2, None)])
+    conn.executemany("INSERT INTO visit VALUES (?, ?)", [(1, "a"), (2, "z"), (3, None)])
+    conn.commit()
+    conn.close()
+    db = connect(str(tmp_path / "nulls.sqlite"))
+    stats = check_relationship(db, "visit.place_code", "place.code").stats
+    db.close()
+    assert (stats["child_rows"], stats["orphans"]) == (2, 1)
 
 
 def test_relationship_with_40_percent_orphans_is_rejected(shop):
@@ -104,3 +137,18 @@ def test_issue_on_a_table_without_a_key(shop):
 def test_key_makes_values_comparable():
     assert key((Decimal("5"), Decimal("2.50"), "a")) == (5, Decimal("2.50"), "a")
     assert key([3]) == (3,)
+
+
+def test_five_percent_orphans_pass_and_six_do_not(tmp_path):
+    path = tmp_path / "edge.sqlite"
+    conn = sqlite3.connect(path)
+    conn.executescript("CREATE TABLE p (id INTEGER PRIMARY KEY); CREATE TABLE c (five INT, six INT);")
+    conn.executemany("INSERT INTO p VALUES (?)", [(i,) for i in range(1, 101)])
+    conn.executemany("INSERT INTO c VALUES (?, ?)",
+                     [(-1 if i <= 5 else i, -1 if i <= 6 else i) for i in range(1, 101)])
+    conn.commit()
+    conn.close()
+    db = connect(str(path))
+    assert check_relationship(db, "c.five", "p.id").ok
+    assert "6 of 100" in check_relationship(db, "c.six", "p.id").reason
+    db.close()

@@ -1,0 +1,31 @@
+# References between the nycflights13 tables, as its authors document them:
+# https://nycflights13.tidyverse.org/reference/flights.html
+#
+# Nobody planted anything in this database and there is no list of what's wrong
+# with it. Built by scripts/load_field.py, scored by
+# schema_archaeology/fieldtest.py.
+
+[[relationships]]
+from = "flights.carrier"
+to = "airlines.carrier"
+
+[[relationships]]
+from = "flights.origin"
+to = "airports.faa"
+
+[[relationships]]
+from = "flights.dest"
+to = "airports.faa"
+
+# 15% of the flights have a tail number that isn't in planes. The authors say
+# why: "American Airways (AA) and Envoy Air (MQ) report fleet numbers rather
+# than tail numbers so can't be matched."
+# https://nycflights13.tidyverse.org/reference/planes.html
+[[relationships]]
+from = "flights.tailnum"
+to = "planes.tailnum"
+
+# Not in the documentation, but true. Decided by hand, counts neither way.
+[[allowed_relationships]]
+from = "weather.origin"
+to = "airports.faa"

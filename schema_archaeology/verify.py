@@ -89,15 +89,20 @@ def check_relationship(db, from_, to):
 
     c, cc = sql_name(db, child), quote(child_col)
     p, pc = sql_name(db, parent), quote(parent_col)
-    # NOT EXISTS instead of NOT IN: with NOT IN a single NULL in the parent
-    # column makes the whole comparison NULL and no orphans are ever found
+    # Orphans are the child rows a left join finds no parent for. NOT IN would be
+    # wrong: a single NULL in the parent column and it never finds any. NOT EXISTS
+    # is right but slow: without an index SQLite reads the whole parent table once
+    # per child row, and on 50,000 x 86,000 rows that ran into the time limit and
+    # turned true relationships away. For the join it builds an index first.
     sql = f"""
         SELECT (SELECT count(*) FROM {p} WHERE {pc} IS NOT NULL) AS parent_rows,
                (SELECT count(DISTINCT {pc}) FROM {p}) AS parent_distinct,
                (SELECT count(*) FROM {c} WHERE {cc} IS NOT NULL) AS child_rows,
                (SELECT count(DISTINCT {cc}) FROM {c}) AS child_distinct,
-               (SELECT count(*) FROM {c} a WHERE a.{cc} IS NOT NULL AND NOT EXISTS
-                   (SELECT 1 FROM {p} b WHERE b.{pc} = a.{cc})) AS orphans
+               (SELECT count(*) FROM {c} a
+                LEFT JOIN (SELECT DISTINCT {pc} AS parent_key FROM {p}) b
+                       ON b.parent_key = a.{cc}
+                WHERE a.{cc} IS NOT NULL AND b.parent_key IS NULL) AS orphans
     """
     try:
         row = db.run_select(sql)["rows"][0]

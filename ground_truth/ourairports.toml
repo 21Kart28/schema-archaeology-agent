@@ -1,0 +1,42 @@
+# References between the OurAirports files, as its owner documents them:
+# https://ourairports.com/help/data-dictionary.html
+#
+# Unlike the other files here, nobody planted anything in this database and
+# there is no list of what's wrong with it. Built by scripts/load_field.py,
+# scored by schema_archaeology/fieldtest.py.
+
+[[relationships]]
+from = "airports.iso_country"
+to = "countries.code"
+
+[[relationships]]
+from = "airports.iso_region"
+to = "regions.code"
+
+[[relationships]]
+from = "regions.iso_country"
+to = "countries.code"
+
+[[relationships]]
+from = "runways.airport_ref"
+to = "airports.id"
+
+[[relationships]]
+from = "runways.airport_ident"
+to = "airports.ident"
+
+[[relationships]]
+from = "airport_frequencies.airport_ref"
+to = "airports.id"
+
+[[relationships]]
+from = "airport_frequencies.airport_ident"
+to = "airports.ident"
+
+[[relationships]]
+from = "navaids.iso_country"
+to = "countries.code"
+
+[[relationships]]
+from = "navaids.associated_airport"
+to = "airports.ident"

@@ -191,3 +191,36 @@ def test_an_api_error_keeps_the_findings_and_the_bill(shop):
 def test_haiku_costs_more_past_100k_tokens():
     short = cost("claude-haiku-5-5", {"input": 100_000})
     assert cost("claude-haiku-5-5", {"input": 200_000}) == pytest.approx(10 * short)
+
+
+def test_a_model_without_a_price_is_refused():
+    # cost() would say $0.00 and the spending limits would never trigger
+    with pytest.raises(ValueError, match="no price for claude-new"):
+        ClaudeLLM("claude-new")
+
+
+def test_broken_unicode_from_the_model_does_not_end_the_run(shop, tmp_path):
+    path = tmp_path / "trace.jsonl"
+    llm = FakeLLM([[("run_select", {"query": "SELECT '\ud800'"})], [FINISH]])
+    assert run_agent(shop, llm, trace=Trace(path)).stopped == "finish"
+    events = [json.loads(line) for line in path.read_text("utf-8").splitlines()]
+    assert events[2]["error"]
+
+
+def test_a_cut_off_reply_records_nothing(shop):
+    """After max_tokens the last tool call can be half-written, so none are run."""
+    class CutOff(FakeLLM):
+        def complete(self, *args):
+            reply = super().complete(*args)
+            reply.stop_reason = "max_tokens"
+            return reply
+
+    run = run_agent(shop, CutOff([[REL]]))
+    assert run.stopped == "max_tokens" and run.steps == 1
+    assert run.report["relationships"] == []
+
+
+def test_finish_in_the_same_step_as_claims_keeps_the_claims(shop):
+    run = run_agent(shop, FakeLLM([[FINISH, REL, ISSUE]]))
+    assert run.stopped == "finish"
+    assert len(run.report["relationships"]) == 1 and len(run.report["issues"]) == 1

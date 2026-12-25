@@ -58,6 +58,8 @@ def main():
     psql("postgres", command="CREATE DATABASE sakila")
     psql("sakila", sql_file=DATA / "sakila-schema.sql")
     psql("sakila", sql_file=DATA / "sakila-data.sql")
+    # sakila's script lets every role create tables, and reader must not
+    psql("sakila", command="REVOKE CREATE ON SCHEMA public FROM PUBLIC")
 
     print("done")
 

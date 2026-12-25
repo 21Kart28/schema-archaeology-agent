@@ -227,6 +227,17 @@ def test_issue_with_too_few_or_too_many_rows(chinook):
     assert len(result["issues"]["unmatched"]) == 2
 
 
+def test_just_under_half_the_rows_is_not_enough(chinook):
+    # 5 of the 11 bad lines and nothing else, then all 11 plus 12 innocent ones
+    report = Report()
+    report.issue("invoice_line", "SELECT invoice_line_id FROM invoice_line WHERE invoice_line_id IN "
+                                 "(200, 400, 600, 800, 1000)")
+    report.issue("invoice_line", "SELECT invoice_line_id FROM invoice_line "
+                                 "WHERE invoice_line_id % 200 = 0 OR invoice_line_id <= 12")
+    result = chinook(report)
+    assert result["issues"]["found"] == [] and result["false"] == 2
+
+
 def test_issue_on_the_wrong_table(chinook):
     report = Report()
     report.issue("invoice", "SELECT track_id FROM track WHERE milliseconds <= 0")

@@ -1,0 +1,188 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [
+  {
+   "type": "relationship",
+   "from": "airport_frequencies.id",
+   "to": "airports.id",
+   "reason": "30427 of 30427 values in airport_frequencies.id (100%) don't exist in airports.id"
+  },
+  {
+   "type": "relationship",
+   "from": "airport_frequencies.id",
+   "to": "countries.id",
+   "reason": "30427 of 30427 values in airport_frequencies.id (100%) don't exist in countries.id"
+  },
+  {
+   "type": "relationship",
+   "from": "airport_frequencies.id",
+   "to": "navaids.id",
+   "reason": "30427 of 30427 values in airport_frequencies.id (100%) don't exist in navaids.id"
+  },
+  {
+   "type": "relationship",
+   "from": "airport_frequencies.id",
+   "to": "regions.id",
+   "reason": "30427 of 30427 values in airport_frequencies.id (100%) don't exist in regions.id"
+  },
+  {
+   "type": "relationship",
+   "from": "airport_frequencies.id",
+   "to": "runways.id",
+   "reason": "30427 of 30427 values in airport_frequencies.id (100%) don't exist in runways.id"
+  },
+  {
+   "type": "relationship",
+   "from": "airports.id",
+   "to": "airport_frequencies.id",
+   "reason": "86601 of 86601 values in airports.id (100%) don't exist in airport_frequencies.id"
+  },
+  {
+   "type": "relationship",
+   "from": "airports.id",
+   "to": "countries.id",
+   "reason": "86601 of 86601 values in airports.id (100%) don't exist in countries.id"
+  },
+  {
+   "type": "relationship",
+   "from": "airports.id",
+   "to": "navaids.id",
+   "reason": "86601 of 86601 values in airports.id (100%) don't exist in navaids.id"
+  },
+  {
+   "type": "relationship",
+   "from": "airports.id",
+   "to": "regions.id",
+   "reason": "86601 of 86601 values in airports.id (100%) don't exist in regions.id"
+  },
+  {
+   "type": "relationship",
+   "from": "airports.id",
+   "to": "runways.id",
+   "reason": "86601 of 86601 values in airports.id (100%) don't exist in runways.id"
+  },
+  {
+   "type": "relationship",
+   "from": "countries.id",
+   "to": "airport_frequencies.id",
+   "reason": "249 of 249 values in countries.id (100%) don't exist in airport_frequencies.id"
+  },
+  {
+   "type": "relationship",
+   "from": "countries.id",
+   "to": "airports.id",
+   "reason": "249 of 249 values in countries.id (100%) don't exist in airports.id"
+  },
+  {
+   "type": "relationship",
+   "from": "countries.id",
+   "to": "navaids.id",
+   "reason": "249 of 249 values in countries.id (100%) don't exist in navaids.id"
+  },
+  {
+   "type": "relationship",
+   "from": "countries.id",
+   "to": "regions.id",
+   "reason": "249 of 249 values in countries.id (100%) don't exist in regions.id"
+  },
+  {
+   "type": "relationship",
+   "from": "countries.id",
+   "to": "runways.id",
+   "reason": "249 of 249 values in countries.id (100%) don't exist in runways.id"
+  },
+  {
+   "type": "relationship",
+   "from": "navaids.id",
+   "to": "airport_frequencies.id",
+   "reason": "11008 of 11008 values in navaids.id (100%) don't exist in airport_frequencies.id"
+  },
+  {
+   "type": "relationship",
+   "from": "navaids.id",
+   "to": "airports.id",
+   "reason": "11008 of 11008 values in navaids.id (100%) don't exist in airports.id"
+  },
+  {
+   "type": "relationship",
+   "from": "navaids.id",
+   "to": "countries.id",
+   "reason": "11008 of 11008 values in navaids.id (100%) don't exist in countries.id"
+  },
+  {
+   "type": "relationship",
+   "from": "navaids.id",
+   "to": "regions.id",
+   "reason": "11008 of 11008 values in navaids.id (100%) don't exist in regions.id"
+  },
+  {
+   "type": "relationship",
+   "from": "navaids.id",
+   "to": "runways.id",
+   "reason": "11008 of 11008 values in navaids.id (100%) don't exist in runways.id"
+  },
+  {
+   "type": "relationship",
+   "from": "regions.id",
+   "to": "airport_frequencies.id",
+   "reason": "3989 of 3989 values in regions.id (100%) don't exist in airport_frequencies.id"
+  },
+  {
+   "type": "relationship",
+   "from": "regions.id",
+   "to": "airports.id",
+   "reason": "3989 of 3989 values in regions.id (100%) don't exist in airports.id"
+  },
+  {
+   "type": "relationship",
+   "from": "regions.id",
+   "to": "countries.id",
+   "reason": "3989 of 3989 values in regions.id (100%) don't exist in countries.id"
+  },
+  {
+   "type": "relationship",
+   "from": "regions.id",
+   "to": "navaids.id",
+   "reason": "3989 of 3989 values in regions.id (100%) don't exist in navaids.id"
+  },
+  {
+   "type": "relationship",
+   "from": "regions.id",
+   "to": "runways.id",
+   "reason": "3989 of 3989 values in regions.id (100%) don't exist in runways.id"
+  },
+  {
+   "type": "relationship",
+   "from": "runways.id",
+   "to": "airport_frequencies.id",
+   "reason": "49959 of 49959 values in runways.id (100%) don't exist in airport_frequencies.id"
+  },
+  {
+   "type": "relationship",
+   "from": "runways.id",
+   "to": "airports.id",
+   "reason": "49959 of 49959 values in runways.id (100%) don't exist in airports.id"
+  },
+  {
+   "type": "relationship",
+   "from": "runways.id",
+   "to": "countries.id",
+   "reason": "49959 of 49959 values in runways.id (100%) don't exist in countries.id"
+  },
+  {
+   "type": "relationship",
+   "from": "runways.id",
+   "to": "navaids.id",
+   "reason": "49959 of 49959 values in runways.id (100%) don't exist in navaids.id"
+  },
+  {
+   "type": "relationship",
+   "from": "runways.id",
+   "to": "regions.id",
+   "reason": "49959 of 49959 values in runways.id (100%) don't exist in regions.id"
+  }
+ ],
+ "summary": null
+}

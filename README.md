@@ -30,7 +30,7 @@ The model never touches the database. It asks for tool calls and the loop in [`a
 
 Three things keep it honest:
 
-1. **Read-only, three layers deep.** A check that the query starts with SELECT (for a readable error, not for safety), read-only connections with a SQLite authorizer and a 5 second timeout, and in Postgres a `reader` role that can't write even if the first two fail. See [`db.py`](schema_archaeology/db.py).
+1. **Read-only, three layers deep.** A check that the query starts with SELECT (for a readable error, not for safety), read-only connections with a SQLite authorizer and a 5 second timeout, and in Postgres a `reader` role with no write permission on any table or schema, in case the first two fail. See [`db.py`](schema_archaeology/db.py).
 2. **Claims only count through record tools.** Nothing is parsed out of prose. A relationship or an issue exists only if the model called `record_relationship` or `record_issue`.
 3. **The verifier re-checks every claim** ([`verify.py`](schema_archaeology/verify.py)). For a relationship it ignores whatever the model saw and runs its own query: the parent column must be unique, the child must have values, and at most 5% of them may point nowhere. For an issue it re-runs the model's query, which must return rows, and those rows must be real primary keys of the table. Rejected claims go back to the model with the reason.
 
@@ -44,7 +44,7 @@ Scoring an agent on Chinook and Sakila alone would prove very little, for three 
 
 **Names give the answer away.** `album.artist_id` points at `artist.artist_id`, and string matching finds that. The `name_heuristic` baseline does exactly this, and the results below show what it's worth once the names are gone.
 
-**The planted problems are few.** There are 122 relationships and 65 planted issues across the four databases. LLM systems are run 3 times each and reported as a mean with the range, never as a single run.
+**The planted problems are few.** There are 122 relationships and 65 issues across the four databases: 59 planted, and 6 that Chinook and Sakila came with. LLM systems are run 3 times each and reported as a mean with the range, never as a single run.
 
 | Database | Tables | Relationships | Issues | What it's for |
 |---|---|---|---|---|
@@ -133,7 +133,7 @@ What the no-LLM rows already show:
 - **Name matching is worthless without names.** `name_heuristic` scores 0.62 and 0.77 on the plain databases and 0.00 on the obfuscated ones.
 - **The profiler doesn't care about names.** It scores the same on the plain and obfuscated copies (0.83 and 0.60), because it only measures the data. On Chinook it's a strong baseline that an agent may not beat on relationships.
 - **The profiler falls for coincidences.** On Sakila its precision is 0.55: `customer_id` values 1-599 fit `city_id` 1-600 better than they fit `customer`, and it can't tell two-row tables apart. On the held-out database it decides line numbers 1-5 refer to warehouses 1-6.
-- **The profiler can't see meaning.** It finds orphans, duplicates and impossible values, and misses every problem that needs to know what a column is for: totals that don't add up, emails without an @, dates in the wrong format.
+- **The profiler can't see meaning.** It finds orphans, duplicates and impossible values, and misses every problem that needs to know what a column is for: totals that don't add up, emails without an @, dates in the wrong format. One of its 9 hits on Sakila is luck: it takes a customer's `active` flag for a staff number, and the "missing" staff happen to be the rows where the two active flags disagree.
 
 The last two are the space an LLM has to win in. Whether it does is what the missing rows will say.
 
@@ -194,7 +194,7 @@ schema-archaeology data/heldout.sqlite explore -o run --max-usd 2
 python -m schema_archaeology.evaluate --systems agent,hybrid --runs 3 --max-usd 10
 ```
 
-`--max-usd` is a hard stop. Costs are estimated from token counts and the prices in [`llm.py`](schema_archaeology/llm.py), so check them against your usage page. The same evaluation can be run from the Actions tab (workflow "eval") with the key stored as a repository secret.
+`--max-usd` is checked before every model call, so a run can go over it by the price of one call. Costs are estimated from token counts and the prices in [`llm.py`](schema_archaeology/llm.py), so check them against your usage page. The same evaluation can be run from the Actions tab (workflow "eval") with the key stored as a repository secret.
 
 ## Other commands
 

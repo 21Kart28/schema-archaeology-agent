@@ -80,6 +80,25 @@ def test_the_ablation_only_loses_the_verifier(sandbox, monkeypatch):
     assert (scores["agent_unverified"]["correct"], scores["agent_unverified"]["false"]) == (1, 2)
 
 
+def test_a_run_gets_no_more_than_what_is_left(sandbox, monkeypatch):
+    from schema_archaeology.llm import FakeLLM
+
+    class Paid(FakeLLM):
+        model = "claude-opus-5-6"
+
+        def __init__(self, model, effort):
+            super().__init__([[("list_tables", {})]] * 2 + [[("finish", {"summary": "done"})]])
+
+        def complete(self, *args):
+            reply = super().complete(*args)
+            reply.usage = {"input": 250_000, "output": 0}  # one dollar, three a run
+            return reply
+
+    monkeypatch.setattr(evaluate, "ClaudeLLM", Paid)
+    # run 1 spends $3. Run 2 has $1 left, so it's cut off after one step.
+    assert evaluate.evaluate(["heldout"], ["agent"], ["m"], 2, 4.0, 60, "medium") == 4.0
+
+
 def test_summary_table_goes_into_the_readme(sandbox):
     evaluate.evaluate(["heldout"], ["name_heuristic", "profiler"], ["m"], 1, 5.0, 60, "medium")
     text = evaluate.write_summary()

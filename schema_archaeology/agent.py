@@ -86,7 +86,8 @@ class Trace:
         self.events = []
         if path:
             Path(path).parent.mkdir(parents=True, exist_ok=True)
-            self.file = open(path, "w", encoding="utf-8")
+            # broken unicode from the model is written as \ud800 instead of raising
+            self.file = open(path, "w", encoding="utf-8", errors="backslashreplace")
 
     def add(self, **event):
         self.events.append(event)
