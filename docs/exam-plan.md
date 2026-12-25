@@ -95,3 +95,17 @@ If version 2 costs more than 1.25 times as much per run, "better" is written wit
 - One database, made by a Claude session, solved by Claude models. It was made to be hard in the same way as `merged` (numbers that start at 1 everywhere), and that is what version 2 was made for. A win says nothing about databases where few keys overlap.
 - `merged` was used to develop version 2. Its run there is shown as a development run, never as evidence: one run each, Haiku F1 0.86 with 2 false claims, Sonnet F1 0.97 with 1. Of the six claims it took back four were wrong and two were right. The tools were changed after it.
 - Haiku and Sonnet only.
+
+# A second test, planned after the first result
+
+Written on Dec 25, 2026, 14:03 UTC. The first exam is over and its verdict stands: version 2 is not better. It left one question open. Haiku 5.5 made 3.6 false claims a run with version 2 and 7.8 with version 1, and all five runs were below all five. That wasn't one of the two tests fixed in advance, so it could be one lucky number among many. New runs can settle it.
+
+- **What runs:** Haiku 5.5, 10 new runs of `agent` and 10 new runs of `agent_v2` on `fresh`. The same frozen code, key, database and settings as above. They run as four jobs of 5 at the same time.
+- **What counts:** only these 20 runs. The first ten are shown next to them and not mixed in.
+- **Test 1:** false claims per run. **Test 2:** Verified F1, with a difference of at least 0.03. Both use a two-sided permutation test over all splits of the 20 runs. With two tests, the smaller p has to be at most 0.025 and the other at most 0.05 (Holm's rule).
+- **If test 1 is real:** "with version 2, Haiku makes fewer false claims on this database". If its correct claims also fall by as much as the false ones, the sentence has to say that it claims less.
+- **If test 2 is real:** "Haiku scores higher with version 2 on this database".
+- **If neither is:** the first number was luck, and the README says so.
+- The price per run goes next to any of these sentences.
+- Nothing is run again because of its score. A run that ends in an API error may be started again once.
+- **What it can't show:** anything about another database or another model. `fresh` isn't unseen any more either: its results were read before this was written. Nothing in version 2 has changed since.
