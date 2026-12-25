@@ -1,10 +1,14 @@
 import os
 import sqlite3
+import sys
+from pathlib import Path
 
 import psycopg
 import pytest
 
 from schema_archaeology.db import connect
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
 PG_SERVER = os.environ.get("TEST_PG_SERVER", "localhost:5432")
 PG_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "postgres")
@@ -72,5 +76,52 @@ def db(request):
 @pytest.fixture
 def pg(postgres_url):
     db = connect(postgres_url)
+    yield db
+    db.close()
+
+
+@pytest.fixture(scope="session")
+def heldout_path(tmp_path_factory):
+    """The held-out database, built fresh. No server or download needed."""
+    import make_heldout
+
+    return str(make_heldout.main(tmp_path_factory.mktemp("heldout") / "heldout.sqlite"))
+
+
+@pytest.fixture
+def heldout(heldout_path):
+    db = connect(heldout_path)
+    yield db
+    db.close()
+
+
+@pytest.fixture
+def shop(tmp_path):
+    """A tiny shop with one of everything the verifier has to say no to."""
+    path = tmp_path / "shop.sqlite"
+    conn = sqlite3.connect(path)
+    conn.executescript(
+        """
+        CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, city TEXT, ref INTEGER);
+        CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, broken_id INTEGER,
+                             empty_id INTEGER, total NUMERIC, note TEXT);
+        CREATE TABLE line (order_id INTEGER, pos INTEGER, qty INTEGER,
+                           PRIMARY KEY (order_id, pos));
+        CREATE TABLE log (msg TEXT);
+        INSERT INTO customer VALUES (1, 'Ana', 'Lima', 1), (2, 'Bo', 'Lima', 1),
+                                    (3, 'Cy', 'Oslo', 2), (4, 'Di', 'Oslo', 2), (5, 'Ed', 'Rome', 3);
+        INSERT INTO log VALUES ('started');
+        """
+    )
+    for i in range(1, 41):
+        # customer_id: 1 of 40 points nowhere. broken_id: 16 of 40 do.
+        customer = 99 if i == 40 else 1 + i % 5
+        broken = 50 + i if i <= 16 else 1 + i % 5
+        conn.execute("INSERT INTO orders VALUES (?, ?, ?, NULL, ?, 'x')",
+                     (i, customer, broken, -5 if i == 7 else 10 * i))
+        conn.execute("INSERT INTO line VALUES (?, 1, 2), (?, 2, 1)", (i, i))
+    conn.commit()
+    conn.close()
+    db = connect(str(path))
     yield db
     db.close()

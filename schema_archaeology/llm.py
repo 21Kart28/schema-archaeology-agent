@@ -1,0 +1,139 @@
+"""The only file that talks to a model.
+
+The agent loop needs one thing: complete(system, messages, tools) -> Reply.
+ClaudeLLM does that with the Anthropic API. FakeLLM does it by replaying a
+list of tool calls written down in advance, so the loop can be tested with no
+network, no key and no cost.
+"""
+
+import time
+from dataclasses import dataclass, field
+
+DEFAULT_MODEL = "claude-opus-5-6"
+
+# Dollars per million tokens: (input, output, cached input read).
+# Anthropic's list prices in December 2026 (the Haiku cache price assumes the
+# usual tenth of the input price). Costs printed from these are estimates:
+# check https://platform.claude.com/docs/en/about-claude/pricing and the
+# Console's usage page before quoting one. Cache writes cost 1.25x input.
+PRICES = {
+    "claude-opus-5-6": (4.00, 20.00, 0.20),
+    "claude-sonnet-5-6": (2.00, 10.00, 0.10),
+    "claude-haiku-5-5": (0.10, 0.50, 0.01),
+}
+CACHE_WRITE = 1.25
+
+
+@dataclass
+class Reply:
+    """One response from the model, in the shape the loop needs.
+
+    content is the assistant message exactly as it has to be sent back on the
+    next request. tool_calls is the same information pulled out for the loop:
+    a list of {"id", "name", "input"}.
+    """
+
+    content: list
+    tool_calls: list
+    text: str
+    stop_reason: str
+    usage: dict = field(default_factory=dict)
+    seconds: float = 0.0
+
+
+def cost(model, usage):
+    """Estimated dollars for one response's token usage."""
+    if model not in PRICES:
+        return 0.0
+    price_in, price_out, price_read = PRICES[model]
+    return (
+        usage.get("input", 0) * price_in
+        + usage.get("cache_write", 0) * price_in * CACHE_WRITE
+        + usage.get("cache_read", 0) * price_read
+        + usage.get("output", 0) * price_out
+    ) / 1_000_000
+
+
+class ClaudeLLM:
+    def __init__(self, model=DEFAULT_MODEL, effort="medium", max_tokens=16000):
+        # imported here so the tests and the no-LLM baselines don't need the SDK
+        import anthropic
+
+        # reads ANTHROPIC_API_KEY (or an `ant auth login` profile) by itself,
+        # and retries rate limits and server errors twice before giving up
+        self.client = anthropic.Anthropic()
+        self.model = model
+        self.effort = effort
+        self.max_tokens = max_tokens
+
+    def complete(self, system, messages, tools):
+        start = time.monotonic()
+        response = self.client.messages.create(
+            model=self.model,
+            max_tokens=self.max_tokens,
+            system=system,
+            messages=messages,
+            tools=tools,
+            output_config={"effort": self.effort},
+            # Every request repeats the whole conversation so far. This marks
+            # the end of it as cacheable, so the next request pays about a
+            # tenth of the price for the part it has in common with this one.
+            cache_control={"type": "ephemeral"},
+        )
+        u = response.usage
+        return Reply(
+            # The SDK's own objects go back as they came. They can include
+            # thinking blocks, which the API wants returned unchanged.
+            content=response.content,
+            tool_calls=[
+                {"id": b.id, "name": b.name, "input": b.input}
+                for b in response.content
+                if b.type == "tool_use"
+            ],
+            text="".join(b.text for b in response.content if b.type == "text"),
+            # tool_use, end_turn, max_tokens or refusal. No fallback model is
+            # set for refusals on purpose: a run that silently switched models
+            # would spoil a comparison between models.
+            stop_reason=response.stop_reason,
+            usage={
+                "input": u.input_tokens,
+                "output": u.output_tokens,
+                "cache_read": u.cache_read_input_tokens or 0,
+                "cache_write": u.cache_creation_input_tokens or 0,
+            },
+            seconds=time.monotonic() - start,
+        )
+
+
+class FakeLLM:
+    """Plays back a script instead of calling a model.
+
+    script is a list of turns. Each turn is a list of (tool name, arguments)
+    pairs, or a string for a turn where the model only talks:
+
+        FakeLLM([
+            [("list_tables", {})],
+            [("record_relationship", {"from_column": "album.artist_id",
+                                      "to_column": "artist.id"})],
+            [("finish", {"summary": "a music shop"})],
+        ])
+    """
+
+    model = "fake"
+
+    def __init__(self, script):
+        self.script = list(script)
+        self.requests = []  # what the loop sent, so tests can look at it
+
+    def complete(self, system, messages, tools):
+        self.requests.append({"system": system, "messages": list(messages), "tools": tools})
+        turn = self.script.pop(0) if self.script else "nothing left to do"
+        if isinstance(turn, str):
+            return Reply([{"type": "text", "text": turn}], [], turn, "end_turn", {"output": 1})
+        number = len(self.requests)
+        calls = [
+            {"id": f"call_{number}_{i}", "name": name, "input": args}
+            for i, (name, args) in enumerate(turn)
+        ]
+        content = [{"type": "tool_use", **call} for call in calls]
+        return Reply(content, calls, "", "tool_use", {"input": 10, "output": 5})
