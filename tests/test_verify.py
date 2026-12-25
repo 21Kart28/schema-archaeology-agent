@@ -132,6 +132,9 @@ def test_issue_has_to_return_the_primary_key(shop):
 
 def test_issue_on_a_table_without_a_key(shop):
     assert check_issue(shop, "log", "SELECT msg FROM log").ok
+    # a limit the README admits: without a key, made-up rows pass too
+    assert check_issue(shop, "log", "SELECT 'not in there'").ok
+    assert not check_issue(shop, "log", "SELECT msg FROM log WHERE 1 = 0").ok
 
 
 def test_key_makes_values_comparable():

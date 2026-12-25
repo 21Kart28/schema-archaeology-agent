@@ -62,7 +62,7 @@ It's a plain loop on the Anthropic SDK, no agent framework ([`agent.py`](schema_
 
 The database can't be changed: connections are read-only, SQLite has an authorizer on top, Postgres a role without write rights, and every query has a 5 second limit ([`db.py`](schema_archaeology/db.py)).
 
-Every claim goes through a verifier ([`verify.py`](schema_archaeology/verify.py)). For a relationship it runs its own query. For a problem it runs the model's query again and checks that it returns real rows of that table, which shows that the rows exist and not that they're wrong. **So an accepted claim is possible, not proven.** Of the 770 ways to pair a column with a key in the held-out database, it accepts 48, and 20 are real ([measured](results/VERIFIER.md)).
+Every claim goes through a verifier ([`verify.py`](schema_archaeology/verify.py)). For a relationship it runs its own query. For a problem it runs the model's query again and checks that it returns real rows of that table, which shows that the rows exist and not that they're wrong. If the table has no declared primary key, it only checks that the query returns something. **So an accepted claim is possible, not proven.** Of the 770 ways to pair a column with a key in the held-out database, it accepts 48, and 20 are real ([measured](results/VERIFIER.md)).
 
 ## What the results say
 

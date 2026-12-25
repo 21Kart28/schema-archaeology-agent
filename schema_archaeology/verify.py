@@ -4,7 +4,9 @@ When the model says "album.artist_id points at artist.artist_id" the harness
 doesn't look at what the model saw, it runs its own query here. When it reports
 bad rows, its query is run again and the rows it returns have to be real rows
 of that table. That shows that the rows exist, not that anything is wrong with
-them: for the second part the model's word is all there is.
+them: for the second part the model's word is all there is. A table without a
+declared primary key has nothing to compare the rows with, so any query that
+returns something passes.
 
 Both checks return a Verdict. If ok is False, reason goes back to the model so
 it can fix the claim or drop it.
