@@ -1,0 +1,389 @@
+{
+ "source": "chinook_seeded",
+ "relationships": [
+  {
+   "from": "t_08.c_019",
+   "to": "t_11.c_024"
+  },
+  {
+   "from": "t_06.c_061",
+   "to": "t_05.c_060"
+  },
+  {
+   "from": "t_05.c_042",
+   "to": "t_05.c_060"
+  },
+  {
+   "from": "t_07.c_028",
+   "to": "t_06.c_018"
+  },
+  {
+   "from": "t_01.c_006",
+   "to": "t_07.c_011"
+  },
+  {
+   "from": "t_01.c_031",
+   "to": "t_09.c_008"
+  },
+  {
+   "from": "t_02.c_043",
+   "to": "t_04.c_002"
+  },
+  {
+   "from": "t_02.c_010",
+   "to": "t_09.c_008"
+  },
+  {
+   "from": "t_09.c_023",
+   "to": "t_08.c_004"
+  },
+  {
+   "from": "t_09.c_020",
+   "to": "t_03.c_014"
+  },
+  {
+   "from": "t_09.c_037",
+   "to": "t_10.c_017"
+  }
+ ],
+ "issues": [
+  {
+   "id": "duplicate-playlists",
+   "kind": "duplicate",
+   "table": "t_04",
+   "description": "Music, Movies, TV Shows and Audiobooks each exist twice with the same tracks",
+   "keys": [
+    [
+     10
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     4
+    ],
+    [
+     6
+    ],
+    [
+     7
+    ],
+    [
+     8
+    ]
+   ]
+  },
+  {
+   "id": "empty-playlists",
+   "kind": "bad_value",
+   "table": "t_04",
+   "description": "Both Movies and both Audiobooks playlists have no tracks",
+   "keys": [
+    [
+     2
+    ],
+    [
+     4
+    ],
+    [
+     6
+    ],
+    [
+     7
+    ]
+   ]
+  },
+  {
+   "id": "albums-without-artist",
+   "kind": "orphan",
+   "table": "t_08",
+   "description": "Albums by Audioslave and Black Sabbath, whose artist rows were deleted",
+   "keys": [
+    [
+     10
+    ],
+    [
+     11
+    ],
+    [
+     16
+    ],
+    [
+     17
+    ],
+    [
+     271
+    ]
+   ]
+  },
+  {
+   "id": "invoice-lines-without-track",
+   "kind": "orphan",
+   "table": "t_01",
+   "description": "Every 200th invoice line points at a track that doesn't exist",
+   "keys": [
+    [
+     1000
+    ],
+    [
+     1200
+    ],
+    [
+     1400
+    ],
+    [
+     1600
+    ],
+    [
+     1800
+    ],
+    [
+     2000
+    ],
+    [
+     200
+    ],
+    [
+     2200
+    ],
+    [
+     400
+    ],
+    [
+     600
+    ],
+    [
+     800
+    ]
+   ]
+  },
+  {
+   "id": "duplicate-customers",
+   "kind": "duplicate",
+   "table": "t_06",
+   "description": "Customers 5, 17 and 42 exist twice under different ids",
+   "keys": [
+    [
+     17
+    ],
+    [
+     42
+    ],
+    [
+     5
+    ],
+    [
+     60
+    ],
+    [
+     61
+    ],
+    [
+     62
+    ]
+   ]
+  },
+  {
+   "id": "broken-emails",
+   "kind": "bad_value",
+   "table": "t_06",
+   "description": "Two customer emails are missing the @",
+   "keys": [
+    [
+     23
+    ],
+    [
+     31
+    ]
+   ]
+  },
+  {
+   "id": "negative-track-lengths",
+   "kind": "bad_value",
+   "table": "t_09",
+   "description": "Four tracks have a negative length",
+   "keys": [
+    [
+     1204
+    ],
+    [
+     2077
+    ],
+    [
+     2950
+    ],
+    [
+     310
+    ]
+   ]
+  },
+  {
+   "id": "future-invoices",
+   "kind": "bad_value",
+   "table": "t_07",
+   "description": "Three invoices are dated ten years too late",
+   "keys": [
+    [
+     190
+    ],
+    [
+     301
+    ],
+    [
+     88
+    ]
+   ]
+  },
+  {
+   "id": "wrong-invoice-totals",
+   "kind": "mismatch",
+   "table": "t_07",
+   "description": "Four invoice totals don't match the sum of their lines",
+   "keys": [
+    [
+     133
+    ],
+    [
+     256
+    ],
+    [
+     377
+    ],
+    [
+     45
+    ]
+   ]
+  }
+ ],
+ "allowed": [
+  {
+   "table": "t_09",
+   "description": "Tracks with the same name on the same album",
+   "keys": [
+    [
+     269
+    ],
+    [
+     270
+    ],
+    [
+     2854
+    ],
+    [
+     2855
+    ],
+    [
+     2875
+    ],
+    [
+     2876
+    ],
+    [
+     3206
+    ],
+    [
+     3260
+    ],
+    [
+     3262
+    ],
+    [
+     3267
+    ],
+    [
+     3272
+    ],
+    [
+     3428
+    ]
+   ]
+  }
+ ],
+ "names": {
+  "tables": {
+   "invoice_line": "t_01",
+   "playlist_track": "t_02",
+   "genre": "t_03",
+   "playlist": "t_04",
+   "employee": "t_05",
+   "customer": "t_06",
+   "invoice": "t_07",
+   "album": "t_08",
+   "track": "t_09",
+   "media_type": "t_10",
+   "artist": "t_11"
+  },
+  "columns": {
+   "album.album_id": "t_08.c_004",
+   "album.title": "t_08.c_029",
+   "album.artist_id": "t_08.c_019",
+   "artist.artist_id": "t_11.c_024",
+   "artist.name": "t_11.c_057",
+   "customer.customer_id": "t_06.c_018",
+   "customer.first_name": "t_06.c_009",
+   "customer.last_name": "t_06.c_033",
+   "customer.company": "t_06.c_026",
+   "customer.address": "t_06.c_012",
+   "customer.city": "t_06.c_044",
+   "customer.state": "t_06.c_062",
+   "customer.country": "t_06.c_032",
+   "customer.postal_code": "t_06.c_022",
+   "customer.phone": "t_06.c_045",
+   "customer.fax": "t_06.c_027",
+   "customer.email": "t_06.c_051",
+   "customer.support_rep_id": "t_06.c_061",
+   "employee.employee_id": "t_05.c_060",
+   "employee.last_name": "t_05.c_053",
+   "employee.first_name": "t_05.c_034",
+   "employee.title": "t_05.c_054",
+   "employee.reports_to": "t_05.c_042",
+   "employee.birth_date": "t_05.c_035",
+   "employee.hire_date": "t_05.c_038",
+   "employee.address": "t_05.c_040",
+   "employee.city": "t_05.c_001",
+   "employee.state": "t_05.c_047",
+   "employee.country": "t_05.c_015",
+   "employee.postal_code": "t_05.c_039",
+   "employee.phone": "t_05.c_013",
+   "employee.fax": "t_05.c_021",
+   "employee.email": "t_05.c_046",
+   "genre.genre_id": "t_03.c_014",
+   "genre.name": "t_03.c_007",
+   "invoice.invoice_id": "t_07.c_011",
+   "invoice.customer_id": "t_07.c_028",
+   "invoice.invoice_date": "t_07.c_030",
+   "invoice.billing_address": "t_07.c_063",
+   "invoice.billing_city": "t_07.c_058",
+   "invoice.billing_state": "t_07.c_056",
+   "invoice.billing_country": "t_07.c_049",
+   "invoice.billing_postal_code": "t_07.c_055",
+   "invoice.total": "t_07.c_059",
+   "invoice_line.invoice_line_id": "t_01.c_064",
+   "invoice_line.invoice_id": "t_01.c_006",
+   "invoice_line.track_id": "t_01.c_031",
+   "invoice_line.unit_price": "t_01.c_025",
+   "invoice_line.quantity": "t_01.c_050",
+   "media_type.media_type_id": "t_10.c_017",
+   "media_type.name": "t_10.c_048",
+   "playlist.playlist_id": "t_04.c_002",
+   "playlist.name": "t_04.c_016",
+   "playlist_track.playlist_id": "t_02.c_043",
+   "playlist_track.track_id": "t_02.c_010",
+   "track.track_id": "t_09.c_008",
+   "track.name": "t_09.c_052",
+   "track.album_id": "t_09.c_023",
+   "track.media_type_id": "t_09.c_037",
+   "track.genre_id": "t_09.c_020",
+   "track.composer": "t_09.c_005",
+   "track.milliseconds": "t_09.c_003",
+   "track.bytes": "t_09.c_036",
+   "track.unit_price": "t_09.c_041"
+  }
+ }
+}

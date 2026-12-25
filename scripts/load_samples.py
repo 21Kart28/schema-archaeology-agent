@@ -2,8 +2,12 @@
 
 Run `docker compose up -d --wait` first, then `python scripts/load_samples.py`.
 Downloads go in data/ (gitignored) and are skipped if already there.
+
+If PGHOST is set, psql is run directly against that server instead of inside
+the docker container (PGUSER and PGPASSWORD say who to log in as). CI uses this.
 """
 
+import os
 import subprocess
 import urllib.request
 from pathlib import Path
@@ -32,8 +36,9 @@ def download():
 
 
 def psql(db, sql_file=None, command=None):
-    cmd = ["docker", "compose", "exec", "-T", "db",
-           "psql", "-q", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", db]
+    cmd = ["psql", "-q", "-v", "ON_ERROR_STOP=1", "-d", db]
+    if "PGHOST" not in os.environ:
+        cmd = ["docker", "compose", "exec", "-T", "db"] + cmd + ["-U", "postgres"]
     if command:
         subprocess.run(cmd + ["-c", command], check=True)
     else:
