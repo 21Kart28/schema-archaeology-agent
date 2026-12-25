@@ -20,6 +20,10 @@ export interface Summary {
   rejected: number;
   steps: number;
   usd: number;
+  /** How many traps the database holds, and how many the system fell for per run.
+   *  A trap looks wrong and isn't. Only some databases have them. */
+  traps?: number;
+  trapped?: number;
 }
 
 /** score.json: how one run did against the answer key. */
@@ -28,6 +32,9 @@ export interface Score {
   correct: number;
   false: number;
   missed: number;
+  traps?: number;
+  /** Ids of the traps the run fell for. The claims themselves are listed as wrong. */
+  trapped?: string[];
   relationships: { found: string[]; missed: string[]; wrong: string[]; unsupported: string[] };
   issues: { found: string[]; missed: string[]; failed: string[]; unmatched: string[]; allowed: string[] };
 }
@@ -99,12 +106,15 @@ export interface RunFiles {
   steps: Step[] | null;
 }
 
-export const label = (s: Summary) => (s.model ? `${s.system}@${s.model}` : s.system);
+/** A system and the model it ran on, whichever table the row comes from. */
+type Ran = { system: string; model: string | null };
 
-export const fullName = (s: Summary) =>
+export const label = (s: Ran) => (s.model ? `${s.system}@${s.model}` : s.system);
+
+export const fullName = (s: Ran) =>
   aboutSystem(s.system, s.model !== null).title + (s.model ? `, ${modelName(s.model)}` : "");
 
-export function sortRows(rows: Summary[]): Summary[] {
+export function sortRows<T extends Ran>(rows: T[]): T[] {
   return [...rows].sort(
     (a, b) => systemOrder(a.system) - systemOrder(b.system) || (a.model ?? "").localeCompare(b.model ?? ""),
   );
@@ -120,11 +130,18 @@ export async function loadSummary(): Promise<Summary[]> {
   return (await get("results/summary.json")).json();
 }
 
+const folderOf = (s: Summary, run: number) => `results/${s.dataset}/${label(s)}/run${run}`;
+
+/** Only how a run scored. For the comparison of all runs, whose traces are megabytes. */
+export async function loadScore(s: Summary, run: number): Promise<Score> {
+  return (await get(`${folderOf(s, run)}/score.json`)).json();
+}
+
 const cache = new Map<string, Promise<RunFiles>>();
 
 /** Everything one run left behind. Fetched once, then remembered. */
 export function loadRun(s: Summary, run: number): Promise<RunFiles> {
-  const folder = `results/${s.dataset}/${label(s)}/run${run}`;
+  const folder = folderOf(s, run);
   let files = cache.get(folder);
   if (!files) {
     files = Promise.all([
@@ -178,9 +195,8 @@ export const pair = (from: string, to: string) => `${norm(from)} -> ${norm(to)}`
 export const tableOf = (column: string) => column.slice(0, column.lastIndexOf("."));
 export const columnOf = (column: string) => column.slice(column.lastIndexOf(".") + 1);
 
-/** right and wrong count in the score. allowed is true but was not planted, so it doesn't.
- *  trap is a false alarm the database was built to cause: it looks wrong and isn't. */
-export type Verdict = "right" | "wrong" | "trap" | "allowed";
+/** right and wrong count in the score. allowed is true but was not planted, so it doesn't. */
+export type Verdict = "right" | "wrong" | "allowed";
 
 /** What the answer key says about each accepted claim. */
 export interface Verdicts {
@@ -196,39 +212,51 @@ export function verdicts(score: Score): Verdicts {
   const wrong = new Set([...score.relationships.wrong, ...score.relationships.unsupported]);
   const unmatched = new Set(score.issues.unmatched);
   const allowed = new Set([...score.issues.allowed, ...allowedRelationships(score)]);
-  const traps = trapped(score);
-  const trap = (name: string) => traps.get(name) ?? [...traps.keys()].find((t) => t.startsWith(`${name} (`))?.slice(name.length + 1);
   // a failed claim is listed as "table: description (what went wrong)"
   const failure = (name: string) => score.issues.failed.find((f) => f.startsWith(`${name} (`));
   return {
     relationship(from, to) {
       const name = `${from} -> ${to}`;
       if (allowed.has(name)) return "allowed";
-      if (trap(name) !== undefined) return "trap";
       return wrong.has(name) ? "wrong" : "right";
     },
     issue(issue) {
       const name = issueName(issue);
       if (allowed.has(name)) return "allowed";
-      if (trap(name) !== undefined) return "trap";
       return unmatched.has(name) || failure(name) ? "wrong" : "right";
     },
-    why: (claim) => trap(claim) || failure(claim)?.slice(claim.length + 1) || "",
+    why: (claim) => failure(claim)?.slice(claim.length + 1) || "",
   };
 }
 
 const allowedRelationships = (score: Score) =>
   (score.relationships as { allowed?: string[] }).allowed ?? [];
 
-/** Claims that fell into a planted trap, with the reason if there is one.
- *  Older score files have no such list, so every shape is optional here. */
-export function trapped(score: Score): Map<string, string> {
-  type Entry = string | { claim?: string; label?: string; why?: string; reason?: string };
-  const places = [score, score.relationships, score.issues] as { trapped?: Entry[] }[];
-  const found = new Map<string, string>();
-  for (const entry of places.flatMap((place) => (Array.isArray(place.trapped) ? place.trapped : []))) {
-    if (typeof entry === "string") found.set(entry, "");
-    else if (entry.claim ?? entry.label) found.set((entry.claim ?? entry.label)!, entry.why ?? entry.reason ?? "");
-  }
-  return found;
+/** One row of results/field.json: a run on a real database, as counts. */
+export interface FieldRun {
+  dataset: string;
+  system: string;
+  model: string | null;
+  run: number;
+  documented: number;
+  found: number;
+  wrongly_rejected: number;
+  to_check: number;
+  issues_to_check: number;
+}
+
+/** score.json of such a run. There is no answer key, so nothing in it is called wrong. */
+export interface FieldScore {
+  missed: string[];
+  wrongly_rejected: string[];
+  to_check: string[];
+  issues_to_check: string[];
+}
+
+export async function loadField(): Promise<FieldRun[]> {
+  return (await get("results/field.json")).json();
+}
+
+export async function loadFieldScore(r: FieldRun): Promise<FieldScore> {
+  return (await get(`results/field/${r.dataset}/${label(r)}/run${r.run}/score.json`)).json();
 }

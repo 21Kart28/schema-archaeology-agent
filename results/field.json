@@ -1,0 +1,46 @@
+[
+ {
+  "dataset": "nycflights",
+  "system": "name_heuristic",
+  "model": null,
+  "run": 1,
+  "documented": 4,
+  "found": 1,
+  "wrongly_rejected": 1,
+  "to_check": 0,
+  "issues_to_check": 0
+ },
+ {
+  "dataset": "nycflights",
+  "system": "profiler",
+  "model": null,
+  "run": 1,
+  "documented": 4,
+  "found": 1,
+  "wrongly_rejected": 0,
+  "to_check": 0,
+  "issues_to_check": 1
+ },
+ {
+  "dataset": "ourairports",
+  "system": "name_heuristic",
+  "model": null,
+  "run": 1,
+  "documented": 9,
+  "found": 0,
+  "wrongly_rejected": 0,
+  "to_check": 0,
+  "issues_to_check": 0
+ },
+ {
+  "dataset": "ourairports",
+  "system": "profiler",
+  "model": null,
+  "run": 1,
+  "documented": 9,
+  "found": 1,
+  "wrongly_rejected": 0,
+  "to_check": 0,
+  "issues_to_check": 18
+ }
+]

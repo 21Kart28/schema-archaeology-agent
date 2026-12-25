@@ -25,7 +25,7 @@ test("only systems with no model", () => {
 
 test("the agent wins", () => {
   const text = say([names, row({}), agent()]);
-  assert.match(text, /the agent running on Opus 5\.6 found 100% .* 93% .* made no false claims\./);
+  assert.match(text, /the agent running on Opus 5\.6 found on average 100% .* 93% .* made no false claims\./);
   assert.match(text, /It scores 0\.95 out of 1 \(0\.90 to 1\.00 over 3 runs\)\. The profiler, the best method with no AI model, scores 0\.71\./);
   assert.match(text, /A run costs about \$0\.43\.|A run costs about \$0\.44\./);
 });
@@ -67,5 +67,15 @@ test("unknown databases and systems still read as a sentence", () => {
 });
 
 test("never rounds up to perfect", () => {
-  assert.match(say([row({}), agent({ relationship_recall: 0.997 })]), /found 99% of the links/);
+  assert.match(say([row({}), agent({ relationship_recall: 0.997 })]), /found on average 99% of the links/);
+  assert.match(say([row({}), agent({ f1: 0.997, f1_max: 0.997 })]), /scores 0\.99 out of 1 \(0\.90 to 0\.99/);
+});
+
+test("a share is called an average unless every run had all of it", () => {
+  assert.match(say([row({}), agent({ issue_recall: 1 })]), /5\.6 found 100% .* 100%/);
+  assert.match(say([row({}), agent({ runs: 1 })]), /5\.6 found 100% .* 93%/);
+});
+
+test("a very cheap run", () => {
+  assert.match(say([row({}), agent({ usd: 0.0073 })]), /A run costs about \$0\.007\./);
 });

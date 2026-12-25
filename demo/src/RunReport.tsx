@@ -9,7 +9,6 @@ import TableMap, { type Line } from "./TableMap.tsx";
 const MARK: Record<Verdict, string> = {
   right: "Right",
   wrong: "Wrong",
-  trap: "Wrong, a trap",
   allowed: "True, not counted",
 };
 
@@ -23,7 +22,7 @@ export default function RunReport({ files, verdicts }: { files: RunFiles; verdic
   });
   const lines = [...claimed, ...missed];
   // wrong ones first: they are what a careful reader looks for
-  const rank: Verdict[] = ["trap", "wrong", "allowed", "right"];
+  const rank: Verdict[] = ["wrong", "allowed", "right"];
   const issues = report.issues
     .map((issue) => ({ issue, verdict: verdicts.issue(issue) }))
     .sort((a, b) => rank.indexOf(a.verdict) - rank.indexOf(b.verdict));
@@ -86,8 +85,7 @@ export default function RunReport({ files, verdicts }: { files: RunFiles; verdic
 function sumUp(claims: { state: string }[], missed: number, thing: string): string {
   const n = (state: string) => claims.filter((c) => c.state === state).length;
   if (!claims.length && !missed) return `No ${thing}s claimed and none missed.`;
-  const parts = [`${n("right")} right`, `${n("wrong") + n("trap")} wrong`, `${missed} missed`];
-  if (n("trap")) parts[1] += ` (${n("trap")} of them planted traps)`;
+  const parts = [`${n("right")} right`, `${n("wrong")} wrong`, `${missed} missed`];
   if (n("allowed")) parts.push(`${n("allowed")} true but not planted, which don't count`);
   return `${plural(claims.length, thing)} claimed: ${parts.join(", ")}.`;
 }
