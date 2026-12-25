@@ -106,5 +106,6 @@ databases and systems are is in the [README](../README.md).
 | agent | claude-sonnet-5-6 | 3 | 1.00 (0.99-1.00) | 1.00 | 1.00 | 100% | 98% | 0.0 | 0.3 | 17 | 0.59 | 0.0 of 10 |
 | agent_v2 | claude-haiku-5-5 | 15 | 0.74 (0.64-0.86) | 0.90 | 0.64 | 81% | 22% | 4.7 | 0.9 | 27 | 0.03 | 0.3 of 10 |
 | agent_v2 | claude-sonnet-5-6 | 3 | 1.00 (1.00-1.00) | 1.00 | 1.00 | 100% | 100% | 0.0 | 0.0 | 16 | 0.60 | 0.0 of 10 |
+| agent_notes | claude-haiku-5-5 | 5 | 0.86 (0.83-0.89) | 0.92 | 0.81 | 89% | 64% | 4.8 | 0.8 | 37 | 0.04 | 0.4 of 10 |
 
-Haiku 5.5 ran on this one for two tests of `agent_v2` against `agent`: runs 1 to 5 are the first, 6 to 15 the second. The rows above hold both. Each test is judged with its own runs only, in [exam-plan.md](../docs/exam-plan.md).
+Haiku 5.5 ran on this one for three tests, each judged with its own runs only, in [exam-plan.md](../docs/exam-plan.md). The rows above hold all of them. Runs 1 to 5 of `agent` and `agent_v2` are the first test and 6 to 15 the second. Runs 16 to 25 of `agent` and 1 to 10 of `agent_notes` are the third.
