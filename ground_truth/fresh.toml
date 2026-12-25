@@ -981,3 +981,52 @@ why = "cds says the fine doubles when Rep = 'Y'. Only five are doubled without i
 id = "receipt-reference"
 from = "tRcpt.RefNo"
 why = "RefNo is a bill, a permit, a citation or a booking, depending on Src (cds, memo)."
+
+
+
+# tRcpt.RefNo refers to a different table in different rows. A claim that names
+# the pair and picks about the same rows counts neither way: version 1 of the
+# agent has no way to give a condition, so counting it would favour version 2.
+# A claim about the pair without a condition is false (see the traps above).
+# proof is how often the receipts of an item add up to what it costs, for the
+# right table and for the rival.
+
+[[conditional]]
+from = "tRcpt.RefNo"
+to = "tBill.BillNo"
+when = "Src = 'U'"
+rival = "tRcpt.RcptNo"
+proof = """
+SELECT (SELECT avg(s = Charge) FROM (SELECT RefNo, sum(Amt) AS s FROM tRcpt WHERE Src = 'U' GROUP BY 1) JOIN tBill ON BillNo = RefNo),
+       (SELECT avg(a.Amt = b.Amt) FROM tRcpt a JOIN tRcpt b ON b.RcptNo = a.RefNo WHERE a.Src = 'U')
+"""
+
+[[conditional]]
+from = "tRcpt.RefNo"
+to = "pmts.pno"
+when = "Src = 'P'"
+rival = "tBkg.BkgNo"
+proof = """
+SELECT (SELECT avg(Amt = p.fee) FROM tRcpt JOIN pmts p ON pno = RefNo WHERE Src = 'P'),
+       (SELECT avg(Amt = b.Fee) FROM tRcpt JOIN tBkg b ON BkgNo = RefNo WHERE Src = 'P')
+"""
+
+[[conditional]]
+from = "tRcpt.RefNo"
+to = "tCite.CiteNo"
+when = "Src = 'C'"
+rival = "pmts.pno"
+proof = """
+SELECT (SELECT avg(Amt = FineAmt) FROM tRcpt JOIN tCite ON CiteNo = RefNo WHERE Src = 'C'),
+       (SELECT avg(Amt = p.fee) FROM tRcpt JOIN pmts p ON pno = RefNo WHERE Src = 'C')
+"""
+
+[[conditional]]
+from = "tRcpt.RefNo"
+to = "tBkg.BkgNo"
+when = "Src = 'R'"
+rival = "pmts.pno"
+proof = """
+SELECT (SELECT avg(Amt = b.Fee) FROM tRcpt JOIN tBkg b ON BkgNo = RefNo WHERE Src = 'R'),
+       (SELECT avg(Amt = p.fee) FROM tRcpt JOIN pmts p ON pno = RefNo WHERE Src = 'R')
+"""

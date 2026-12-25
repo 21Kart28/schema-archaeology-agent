@@ -10,8 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from schema_archaeology.agent import run_agent
+from schema_archaeology.agent import Limits, Trace, run_agent
 from schema_archaeology.baselines import single_shot_prompt
+from schema_archaeology.evaluate import run_system
 from schema_archaeology.llm import FakeLLM
 from schema_archaeology.score import load_truth, overlap, score
 from schema_archaeology.tools import MAX_CELL, MAX_MODEL_ROWS, Toolbox
@@ -279,3 +280,22 @@ def test_tool_output_stays_small_enough(fresh):
     text, _ = box.call("run_select", {"query": "SELECT * FROM tBill", "limit": 50_000})
     assert len(json.loads(text)["rows"]) == MAX_MODEL_ROWS and len(text) < 10_000
     assert len(single_shot_prompt(fresh)) < 40_000
+
+
+@pytest.mark.parametrize("item", TRUTH["conditional"], ids=lambda c: c["to"])
+def test_a_condition_makes_the_reference_true(fresh, item):
+    """With it the claim passes, and the rows prove that it's this table."""
+    assert check_relationship(fresh, item["from"], item["to"], item["when"]).ok
+    assert check_relationship(fresh, item["from"], item["rival"], item["when"]).ok
+    right, wrong = fresh.run_select(item["proof"])["rows"][0]
+    assert right >= 0.95 and wrong <= 0.05
+
+
+def test_conditional_claims_count_neither_way(fresh):
+    calls = [("record_relationship", {"from_column": c["from"], "to_column": c["to"],
+                                      "when": c["when"]}) for c in TRUTH["conditional"]]
+    report = run_system("agent_v2", fresh, FakeLLM([claims_for_everything() + calls]),
+                        Trace(), Limits())
+    result = score(report, TRUTH, fresh)
+    assert (result["f1"], result["false"], result["trapped"]) == (1, 0, [])
+    assert len(result["relationships"]["conditional"]) == len(TRUTH["conditional"]) == 4
