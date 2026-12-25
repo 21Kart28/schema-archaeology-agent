@@ -9,6 +9,7 @@ Both checks return a Verdict. If ok is False, reason goes back to the model so
 it can fix the claim or drop it.
 """
 
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -69,7 +70,57 @@ def key(row):
     )
 
 
-def check_relationship(db, from_, to):
+# 'text' or "a name", with the quote doubled if it's part of it
+QUOTED = re.compile(r"""'(?:[^']|'')*'|"(?:[^"]|"")*\"""")
+
+NOT_A_CONDITION = [
+    (r";|--|/\*|\$\w*\$", "it can't hold a semicolon, a comment or a $$ quote"),
+    (r"['\"]", "a quote isn't closed"),
+    # SQLite reads x IN orders as a subquery too
+    (r"\b(select|values|table)\b|\bin\b\s*[^\s(]",
+     "it can only use the columns of its own row, not a subquery"),
+]
+
+
+def check_condition(db, table, when):
+    """Raise QueryError unless `when` is a yes-or-no question about one row of table.
+
+    It gets pasted between the brackets of WHERE (...), so it must not be able to
+    close them, or hide what follows. The database is safe anyway, the connection
+    is read-only. This is about counting the rows the report says were counted.
+    """
+    bare = QUOTED.sub("0", when)  # quoted text can hold anything
+    for pattern, problem in NOT_A_CONDITION:
+        if re.search(pattern, bare, re.IGNORECASE):
+            raise QueryError(f"the condition doesn't work: {problem}")
+    depth = 0
+    for char in bare:
+        depth += (char == "(") - (char == ")")
+        if depth < 0:
+            break
+    if depth != 0:
+        raise QueryError("the condition doesn't work: its brackets don't match")
+
+    # SQLite takes "S" for the text 'S' if there's no such column. Postgres doesn't.
+    known = [clean(c["name"]) for c in db.describe_table(table)["columns"]]
+    known += clean(table).split(".")
+    for quoted in QUOTED.findall(when):
+        if quoted[0] == '"' and clean(quoted) not in known:
+            raise QueryError(f"the condition doesn't work: {table} has no column {quoted}. "
+                             "Text goes in single quotes")
+
+    # Postgres refuses to compare anything but a yes or no with 1 = 1. SQLite has
+    # no booleans, there a yes is 1 and a no is 0, and other values get counted.
+    try:
+        other = db.run_select(f"SELECT count(*) FROM {sql_name(db, table)} "
+                              f"WHERE ({when}) != (1 = 1) AND ({when}) != (1 = 0)")["rows"][0][0]
+    except QueryError as e:
+        raise QueryError(f"the condition doesn't work: {str(e).splitlines()[0]}") from e
+    if other:
+        raise QueryError("the condition doesn't work: it isn't true or false")
+
+
+def check_relationship(db, from_, to, when=""):
     """Does every value in the child column exist in the parent column?
 
     from_ is the child ('album.artist_id'), to is the parent it points at
@@ -78,6 +129,9 @@ def check_relationship(db, from_, to):
     1. the parent column is unique, otherwise it can't identify a row
     2. the child column has some values, an all-null column proves nothing
     3. at most 5% of the child rows point at a parent that doesn't exist
+
+    when is for a column that means different things in different rows. It's a
+    SQL condition on the child table, and only rows where it's true are looked at.
     """
     try:
         child, child_col = resolve(db, from_)
@@ -89,12 +143,20 @@ def check_relationship(db, from_, to):
 
     c, cc = sql_name(db, child), quote(child_col)
     p, pc = sql_name(db, parent), quote(parent_col)
+    chosen_rows = ""
+    if when:
+        try:
+            check_condition(db, child, when)
+        except QueryError as e:
+            return Verdict(False, str(e))
+        chosen_rows = f"WITH chosen_rows AS (SELECT * FROM {c} WHERE ({when}))"
+        c = "chosen_rows"
     # Orphans are the child rows a left join finds no parent for. NOT IN would be
     # wrong: a single NULL in the parent column and it never finds any. NOT EXISTS
     # is right but slow: without an index SQLite reads the whole parent table once
     # per child row, and on 50,000 x 86,000 rows that ran into the time limit and
     # turned true relationships away. For the join it builds an index first.
-    sql = f"""
+    sql = chosen_rows + f"""
         SELECT (SELECT count(*) FROM {p} WHERE {pc} IS NOT NULL) AS parent_rows,
                (SELECT count(DISTINCT {pc}) FROM {p}) AS parent_distinct,
                (SELECT count(*) FROM {c} WHERE {cc} IS NOT NULL) AS child_rows,
@@ -119,6 +181,9 @@ def check_relationship(db, from_, to):
             False, f"{parent}.{parent_col} isn't unique, so it can't be a key", sql, stats
         )
     if stats["child_rows"] == 0:
+        if when:
+            return Verdict(False, f"no row with a value in {child}.{child_col} meets the condition",
+                           sql, stats)
         return Verdict(False, f"{child}.{child_col} is null in every row", sql, stats)
     share = stats["orphans"] / stats["child_rows"]
     if share > MAX_ORPHAN_SHARE:
@@ -129,6 +194,12 @@ def check_relationship(db, from_, to):
             sql,
             stats,
         )
+    if when:
+        # or "1 = 1" would turn a claim about every row into a conditional one
+        filled = db.run_select(f"SELECT count({cc}) FROM {sql_name(db, child)}")["rows"][0][0]
+        if filled == stats["child_rows"]:
+            return Verdict(False, f"the condition is true for every row with a value in "
+                                  f"{child}.{child_col}, so make the claim without it", sql, stats)
     return Verdict(True, "", sql, stats)
 
 
