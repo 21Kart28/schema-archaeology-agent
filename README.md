@@ -2,8 +2,6 @@
 
 **Point it at a database nobody documented. It works out how the tables connect and which rows are broken, and gives you the query behind every claim.**
 
-<!-- TODO: put this back once GitHub Pages is on:
-[**Watch it work, call by call**](https://21kart28.github.io/schema-archaeology-agent/) · -->
 [All results](results/RESULTS.md) · [How the benchmark works](docs/benchmark.md) · [Limits](#limits)
 
 **On 44 tables it had never seen, the agent found all 69 relationships and 29 of the 30 planted problems, in three runs out of three with Opus 5.6.** Without tools, in one call, the same model finds about 5 of the problems.
