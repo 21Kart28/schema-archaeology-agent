@@ -14,7 +14,8 @@ Every missed item gets one cause, the first that applies:
     wrong parent                the column was recorded as pointing somewhere else
     never looked                no query or sample touched its table
     ran out                     the run hit a limit
-    looked and didn't say       the table was queried, and nothing was claimed
+    looked and didn't say       the table was queried, and nothing was claimed, or it
+                                was claimed and taken back (only agent_v2 can)
 
 and so does every false claim:
 
@@ -31,7 +32,8 @@ from collections import Counter, defaultdict
 from .db import SQLiteDB, connect
 from .evaluate import DATASETS, LLM, RESULTS
 from .fieldtest import FIELD
-from .score import MIN_OVERLAP, all_rows, expected_rows, load_truth, norm, overlap, score
+from .score import (MIN_OVERLAP, all_rows, expected_rows, label, load_truth, norm, overlap,
+                    score)
 from .verify import key
 
 MISSED = ["turned down", "wrong rows", "wrong parent", "never looked", "ran out",
@@ -67,7 +69,14 @@ def read_claims(events, report):
                 c.update({"from": c["from_column"], "to": c["to_column"]})
             c["refused"] = (e["result"].removeprefix("rejected: ") if e["error"]
                             else unchecked.get(claim_id(c)))
+            # agent_v2 is told an id for each claim, and can take it back by that id
+            id_ = re.match(r"(?:accepted|already recorded) as (\w+)", e["result"])
+            c["id"] = id_ and id_[1]
             claims.append(c)
+        if e["type"] == "tool" and e["name"] == "retract_claim" and not e["error"]:
+            for c in claims:
+                if c["id"] == e["input"]["id"]:
+                    c["taken_back"] = e["input"]["reason"]
     return claims
 
 
@@ -99,6 +108,8 @@ def last_look(events, system, table):
 
 def why_missed(item, claims, look, stopped, truth, db):
     """(cause, detail, where in the trace) for one item of the answer key."""
+    taken_back = [c for c in claims if "taken_back" in c]
+    claims = [c for c in claims if "taken_back" not in c]
     if "from" in item:
         mine = [c for c in claims if "from" in c and norm(c["from"]) == norm(item["from"])]
         for c in mine:
@@ -123,6 +134,10 @@ def why_missed(item, claims, look, stopped, truth, db):
             if 0 < overlap(rows, expected_rows(db, item)) < MIN_OVERLAP:
                 return "wrong rows", (f"it reported {len(rows)} rows, the problem has "
                                       f"{len(item['keys'])}: {c['description']}"), c
+    for c in taken_back:
+        verdict = alone(c, truth, db)["relationships" if "from" in c else "issues"]
+        if (item["id"] if "id" in item else label(item)) in verdict["found"]:
+            return "looked and didn't say", f"claimed and taken back: {c['taken_back']}", c
     if look is None:
         return "never looked", "", {}
     if stopped in LIMITS:
@@ -133,14 +148,16 @@ def why_missed(item, claims, look, stopped, truth, db):
 def is_about(label, claim):
     """Does this label from score.json name this claim?"""
     if "from" in claim:
-        return tuple(norm(end) for end in label.split(" -> ")) == claim_id(claim)
+        pair, _, when = label.partition(" when ")
+        return (tuple(norm(end) for end in pair.split(" -> ")) == claim_id(claim)
+                and when == (claim.get("when") or "").strip())
     # a failed issue has the error after its description
     return label.startswith(f"{claim['table']}: {claim['description']}")
 
 
 def why_false(label, claims, truth, db):
     """(cause, where in the trace) for one false claim, by its label in score.json."""
-    c = next(c for c in claims if is_about(label, c))
+    c = next(c for c in claims if "taken_back" not in c and is_about(label, c))
     if alone(c, truth, db).get("trapped"):
         return "trap", c
     if c["refused"]:
@@ -155,6 +172,8 @@ def judge_rejection(claim, truth, db):
     if "from" in claim:
         if claim["refused"].endswith("is null in every row"):
             return "empty column"
+        if claim.get("when") and "conditional" in alone(claim, truth, db)["relationships"]:
+            return "wrong"
         known = truth["relationships"] + truth.get("allowed_relationships", [])
         if claim_id(claim) in [claim_id(r) for r in known]:
             return "wrong"

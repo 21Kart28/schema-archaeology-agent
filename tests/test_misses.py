@@ -6,6 +6,7 @@ from schema_archaeology import misses
 from schema_archaeology.agent import Limits, Trace, run_agent
 from schema_archaeology.llm import FakeLLM
 from schema_archaeology.score import score
+from schema_archaeology.tools_v2 import ToolboxV2
 
 NEGATIVE = {"id": "negative", "kind": "bad_value", "table": "orders", "only_in": "sqlite",
             "description": "A negative total", "query": "SELECT id FROM orders WHERE total < 0"}
@@ -30,13 +31,15 @@ def explain(shop, tmp_path, monkeypatch):
     """Run a scripted model on the shop, save the run, and explain what it got wrong."""
     monkeypatch.setattr(misses, "RESULTS", tmp_path)
 
-    def run(calls, relationships=(), issues=(), traps=(), steps=60, system="agent", verify=True):
+    def run(calls, relationships=(), issues=(), traps=(), steps=60, system="agent", verify=True,
+            conditional=()):
         truth = {"relationships": list(relationships), "issues": list(issues), "allowed": [],
-                 "traps": list(traps)}
+                 "traps": list(traps), "conditional": list(conditional)}
         folder = tmp_path / "shop" / f"{system}@fake" / "run1"
         script = [calls, [("finish", {"summary": ""})]]
         report = run_agent(shop, FakeLLM(script), Limits(steps=steps),
-                           Trace(folder / "trace.jsonl"), verify=verify).report
+                           Trace(folder / "trace.jsonl"), verify=verify,
+                           toolbox=ToolboxV2(shop) if system == "agent_v2" else None).report
         result = score(report, truth, shop)
         (folder / "report.json").write_text(json.dumps(report, default=str))
         (folder / "score.json").write_text(json.dumps(result))
@@ -99,6 +102,48 @@ def test_every_cause_of_a_false_claim(explain, cause, call, verify):
              {"id": "positions", "from": "line.pos"}]
     _, false, _ = explain([call], [REF], [NEGATIVE], traps, verify=verify)
     assert [f["cause"] for f in false] == [cause]
+
+
+def take_back(id_):
+    return "retract_claim", {"id": id_, "reason": "a mistake"}
+
+
+def test_a_claim_that_was_taken_back(explain):
+    right, wrong = relate("customer.ref", "customer.id"), relate("customer.ref", "orders.id")
+    negative = report_issue("SELECT id FROM orders WHERE total < 0")
+    # a right one: that's why it is missed
+    missed, _, _ = explain([right, negative, right, take_back("r1"), take_back("i1")], [REF],
+                           [NEGATIVE], system="agent_v2")
+    assert [(m["cause"], m["detail"]) for m in missed] == [
+        ("looked and didn't say", "claimed and taken back: a mistake")] * 2
+    # a wrong one: it's neither a false claim nor the reason for the miss
+    missed, false, _ = explain([("sample_rows", {"table": "customer"}), wrong, take_back("r1")],
+                               [REF], system="agent_v2")
+    assert [(m["cause"], m["detail"]) for m in missed] == [("looked and didn't say", "")]
+    # made again with a condition, it's the second one that is false
+    _, false, _ = explain([wrong, take_back("r1"), relate_when("customer.ref", "orders.id", "id > 1")],
+                          [REF], system="agent_v2")
+    assert [(f["what"], f["cause"], f["line"]) for f in false] == [
+        ("customer.ref -> orders.id when id > 1", "coincidence", 5)]
+
+
+def relate_when(from_, to, when):
+    name, args = relate(from_, to)
+    return name, {**args, "when": when}
+
+
+def test_claims_with_a_condition(explain):
+    conditional = [{**BROKEN, "when": "id > 16"}]
+    _, false, refused = explain(
+        [relate_when("orders.broken_id", "customer.id", "id > 17"),   # true, counts neither way
+         relate_when("orders.broken_id", "customer.id", "id > 14"),   # about the same rows, 2 orphans
+         relate_when("orders.broken_id", "customer.id", "id < 10"),   # the rows that point nowhere
+         relate_when("orders.broken_id", "customer.id", "id > 39")],  # a single row
+        [], [NEGATIVE], [{"id": "broken", "from": "orders.broken_id"}], system="agent_v2",
+        conditional=conditional)
+    assert [(f["what"], f["cause"]) for f in false] == [
+        ("orders.broken_id -> customer.id when id > 39", "trap")]
+    assert [r["cause"] for r in refused] == ["wrong", "right"]
 
 
 def test_was_the_verifier_right(explain):

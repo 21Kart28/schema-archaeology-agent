@@ -28,7 +28,7 @@ from .db import connect
 from .evaluate import (LLM, NO_LLM, PER_RUN_USD, RESULTS, ROOT, cut_off, empty, run_system,
                        save)
 from .llm import DEFAULT_MODEL, ClaudeLLM
-from .score import load_truth, norm
+from .score import label, load_truth, norm
 
 FIELD = {
     "ourairports": ROOT / "data" / "ourairports.sqlite",
@@ -37,7 +37,7 @@ FIELD = {
 
 
 def pairs(relationships):
-    return {(norm(r["from"]), norm(r["to"])): f"{r['from']} -> {r['to']}" for r in relationships}
+    return {(norm(r["from"]), norm(r["to"])): label(r) for r in relationships}
 
 
 def compare(report, truth):
