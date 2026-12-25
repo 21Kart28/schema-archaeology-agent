@@ -110,6 +110,18 @@ def test_explore_uses_version_1_unless_told_otherwise(sqlite_path, tmp_path, cap
         assert out.startswith("1 relationships") and "no such tool: retract_claim" in trace
 
 
+def test_explore_can_be_told_to_read_the_notes_first(sqlite_path, tmp_path, monkeypatch):
+    from schema_archaeology import llm
+    from schema_archaeology.agent import SYSTEM_NOTES
+
+    fake = llm.FakeLLM([[("finish", {"summary": ""})]])
+    monkeypatch.setattr(llm, "ClaudeLLM", lambda model, effort: fake)
+    main([sqlite_path, "explore", "-o", str(tmp_path / "run"), "--notes"])
+    assert fake.requests[0]["system"] == SYSTEM_NOTES
+    with pytest.raises(SystemExit):
+        main([sqlite_path, "explore", "--notes", "--v2"])
+
+
 def test_mcp_without_the_extra_says_what_to_install(sqlite_path, monkeypatch):
     # None in sys.modules makes Python act as if the package isn't there
     monkeypatch.setitem(sys.modules, "mcp", None)
