@@ -1,64 +1,302 @@
-import { useEffect, useState } from "react";
-import { Summary, label, loadSummary } from "./data";
-import Grid from "./Grid";
-import Replay from "./Replay";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { aboutDatabase, aboutSystem, modelName, sortDatabases } from "./about.ts";
+import CostChart from "./CostChart.tsx";
+import { type RunFiles, type Summary, fullName, label, loadRun, loadSummary, sortRows, tableOf, verdicts } from "./data.ts";
+import { count, dollars, f1, percent, plural, seconds } from "./format.ts";
+import { type Place, readHash, writeHash } from "./hash.ts";
+import { type Headline, headline } from "./headline.ts";
+import Items from "./Items.tsx";
+import Replay from "./Replay.tsx";
+import RunReport from "./RunReport.tsx";
+import Scoreboard from "./Scoreboard.tsx";
+import TableMap from "./TableMap.tsx";
 
-// what each database is, in the words a visitor needs
-const ABOUT: Record<string, string> = {
-  chinook_seeded: "Chinook, a music shop. Real names, famous sample data.",
-  sakila_seeded: "Sakila, a film rental chain. Real names, famous sample data.",
-  chinook_obf: "Chinook with every table and column renamed to t_01, c_001.",
-  sakila_obf: "Sakila with every table and column renamed to t_01, c_001.",
-  heldout: "A parts distributor invented for this test. No model has seen it.",
-};
-const ORDER = Object.keys(ABOUT);
+const REPO = "https://github.com/21Kart28/schema-archaeology-agent";
+
+const show = (id: string) => document.getElementById(id)?.scrollIntoView();
 
 export default function App() {
   const [rows, setRows] = useState<Summary[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [dataset, setDataset] = useState("heldout");
-  const [picked, setPicked] = useState<string | null>(null);
-
-  useEffect(() => {
-    loadSummary().then(setRows, () => setFailed(true));
-  }, []);
-
-  if (failed) return <p className="page">The results didn't load. Reload the page to try again.</p>;
-  if (!rows) return <p className="page">Loading results</p>;
-
-  const datasets = ORDER.filter((name) => rows.some((r) => r.dataset === name));
-  const systems = rows.filter((r) => r.dataset === dataset);
-  const shown = systems.find((s) => label(s) === picked) ?? systems[systems.length - 1];
+  useEffect(() => { loadSummary().then(setRows, () => setFailed(true)); }, []);
+  const top = useMemo(() => (rows ? headline(rows) : null), [rows]);
 
   return (
-    <div className="page">
-      <header>
-        <h1>Hand it a database nobody documented. See what it digs up.</h1>
-        <p className="lede">
-          Each database below has problems planted in it and its foreign keys removed. Every system
-          gets the same job: find how the tables relate and which rows are broken. A claim only
-          counts if a query proves it.
+    <>
+      <Hero top={top} failed={failed || (rows !== null && !top)} />
+      {rows && top && <Explorer rows={rows} top={top} />}
+      <footer className="page">
+        <h2>How it works</h2>
+        <p>
+          The model never touches the database. It asks for a tool call, and a plain loop runs it and
+          sends back the result. All queries are read-only. A finding only exists if the model records
+          it through a tool, and before it is accepted a verifier runs its own query to see whether it
+          holds. After the run a scorer compares the accepted claims with an answer key of planted
+          problems. No model takes part in the scoring.
         </p>
-      </header>
-
-      <nav aria-label="Database">
-        {datasets.map((name) => (
-          <button key={name} className={name === dataset ? "tab on" : "tab"}
-                  onClick={() => { setDataset(name); setPicked(null); }}>
-            {name}
-          </button>
-        ))}
-      </nav>
-      <p className="about">{ABOUT[dataset]}</p>
-
-      <Grid systems={systems} picked={shown ? label(shown) : null} onPick={setPicked} />
-      {shown && <Replay key={`${dataset}/${label(shown)}`} system={shown} />}
-
-      <footer>
-        Built from the result files committed in the{" "}
-        <a href="https://github.com/21Kart28/schema-archaeology-agent">repository</a>. Nothing on
-        this page is computed live.
+        <p>
+          The verifier can tell that a claim fits the data. It can't tell that a relationship is a
+          coincidence, so an accepted claim can still be wrong. That is what the answer key is for.
+        </p>
+        <p>
+          This page reads the result files committed in the <a href={REPO}>repository</a>. Nothing on
+          it is measured live.
+        </p>
       </footer>
+    </>
+  );
+}
+
+function Hero({ top, failed }: { top: Headline | null; failed: boolean }) {
+  return (
+    <header className="hero page">
+      <div className="pitch">
+        <h1>An AI agent that works out how an undocumented database fits together</h1>
+        <p className="lede">
+          It gets read-only access and no documentation. It finds which tables refer to each other and
+          which rows are broken, and backs every claim with a query that is checked before it counts.
+        </p>
+        <section className="outcome" aria-label="Result">
+          {failed ? <p>The results didn't load. Reload the page to try again.</p> : top && (
+            <>
+              <p className="main">{top.sentences[0]}</p>
+              {top.sentences.length > 1 && <p>{top.sentences.slice(1).join(" ")}</p>}
+              <Bars top={top} />
+            </>
+          )}
+        </section>
+        <p className="actions">
+          <button className="primary" onClick={() => show("run")}>{top?.star.model ? "Watch the run" : "See what it claimed"}</button>
+          <button onClick={() => show("scores")}>Compare the scores</button>
+          <a href={REPO}>Code on GitHub</a>
+        </p>
+      </div>
+      <Discovery top={top} />
+    </header>
+  );
+}
+
+/** The score of each system on the headline database. */
+function Bars({ top }: { top: Headline }) {
+  return (
+    <table className="bars">
+      <caption>Score on this database (Verified F1, 0 to 1)</caption>
+      <tbody>
+        {top.rows.slice(0, 5).map((r) => (
+          <tr key={label(r)} className={r === top.star ? "star" : ""}>
+            <th scope="row">{aboutSystem(r.system, r.model !== null).title}</th>
+            <td className="track-cell"><span style={{ width: `${r.f1 * 100}%` }} /></td>
+            <td>{f1(r.f1)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The map of the headline run, its lines drawn once in the order they were claimed. */
+function Discovery({ top }: { top: Headline | null }) {
+  const [files, setFiles] = useState<RunFiles | null>(null);
+  useEffect(() => { if (top) loadRun(top.star, 1).then(setFiles, () => {}); }, [top]);
+  const lines = useMemo(() => {
+    if (!files) return [];
+    const judge = verdicts(files.score);
+    return files.report.relationships.map((r) => ({ from: r.from, to: r.to, state: judge.relationship(r.from, r.to) }));
+  }, [files]);
+  const tables = new Set(lines.flatMap((l) => [tableOf(l.from), tableOf(l.to)])).size;
+  const wrong = lines.filter((l) => l.state === "wrong" || l.state === "trap").length;
+  return (
+    <figure className="discovery">
+      <div className="frame">{lines.length > 0 && <TableMap lines={lines} still title={`Map of ${plural(tables, "table")} and ${plural(lines.length, "relationship")}`} />}</div>
+      <figcaption>
+        {top && lines.length > 0 && (
+          <>
+            {plural(tables, "table")} and {plural(lines.length, "relationship")}, as {fullName(top.star)} mapped them
+            {wrong > 0 ? `. ${wrong === 1 ? "The dashed line is" : `The ${wrong} dashed lines are`} wrong.` : ". None was declared in the database."}
+          </>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
+function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
+  const fromHash = useCallback((): { row: Summary; run: number; at: Place["at"] } | null => {
+    const place = readHash();
+    const row = place && rows.find((r) => r.dataset === place.dataset && label(r) === place.label);
+    return row && place.run >= 1 && place.run <= row.runs ? { row, run: place.run, at: place.at } : null;
+  }, [rows]);
+  const [{ row, run, at }, setPlace] = useState(() => fromHash() ?? { row: top.star, run: 1, at: null as Place["at"] });
+  const [files, setFiles] = useState<RunFiles | null>(null);
+  const [failed, setFailed] = useState(false);
+  const linked = useRef(fromHash() !== null);
+
+  useEffect(() => {
+    const onHash = () => {
+      const place = fromHash();
+      if (place) { setPlace(place); show("run"); }
+    };
+    addEventListener("hashchange", onHash);
+    return () => removeEventListener("hashchange", onHash);
+  }, [fromHash]);
+
+  useEffect(() => {
+    let current = true;
+    setFailed(false);
+    loadRun(row, run).then(
+      (loaded) => {
+        if (!current) return;
+        setFiles(loaded);
+        // someone followed a link to a moment: take them there once it exists
+        if (linked.current) requestAnimationFrame(() => show("run"));
+        linked.current = false;
+      },
+      () => current && setFailed(true),
+    );
+    return () => { current = false; };
+  }, [row, run]);
+
+  const open = (next: Summary, nextRun = 1) => {
+    if (next !== row || nextRun !== run) setFiles(null);
+    setPlace({ row: next, run: nextRun, at: null });
+    // replaceState doesn't fire hashchange, so this doesn't loop
+    history.replaceState(null, "", writeHash({ dataset: next.dataset, label: label(next), run: nextRun, at: null }));
+  };
+  const onMove = useCallback((step: [number, number]) => {
+    history.replaceState(null, "", writeHash({ dataset: row.dataset, label: label(row), run, at: step }));
+  }, [row, run]);
+
+  const datasets = sortDatabases(rows.map((r) => r.dataset));
+  const mine = useMemo(() => sortRows(rows.filter((r) => r.dataset === row.dataset)), [rows, row.dataset]);
+  const about = aboutDatabase(row.dataset);
+  const judge = useMemo(() => (files ? verdicts(files.score) : null), [files]);
+
+  /** The same system on another database if it ran there, else the best one there. */
+  const changeDatabase = (name: string) => {
+    const there = rows.filter((r) => r.dataset === name);
+    open(there.find((r) => label(r) === label(row)) ?? [...there].sort((a, b) => b.f1 - a.f1)[0]);
+  };
+
+  return (
+    <main>
+      <section className="page" id="scores">
+        <h2>The scores</h2>
+        <p className="intro">
+          Every database has its foreign keys removed and problems planted in it. Every system hands in
+          its claims through the same checks. The score rewards what was found and punishes both what was
+          missed and what was claimed but wrong.
+        </p>
+        <Scoreboard rows={rows} picked={row} onPick={(r) => open(r)} />
+
+        <div className="split">
+          <div>
+            <h3>{about.title}: score against cost</h3>
+            <p>{about.text}</p>
+            <CostChart rows={mine} picked={row} onPick={(r) => open(r)} />
+          </div>
+          <Facts rows={mine} />
+        </div>
+        <details className="wide">
+          <summary>Everything planted in this database, and who found it</summary>
+          <LazyItems systems={mine} />
+        </details>
+      </section>
+
+      <section className="page" id="run">
+        <h2>{row.model ? "Watch a run" : "What it claimed"}</h2>
+        <div className="picker">
+          <label>Database
+            <select value={row.dataset} onChange={(e) => changeDatabase(e.target.value)}>
+              {datasets.map((d) => <option key={d} value={d}>{aboutDatabase(d).title}</option>)}
+            </select>
+          </label>
+          <label>System
+            <select value={label(row)} onChange={(e) => open(mine.find((r) => label(r) === e.target.value)!)}>
+              {mine.map((r) => <option key={label(r)} value={label(r)}>{fullName(r)}</option>)}
+            </select>
+          </label>
+          {row.runs > 1 && (
+            <label>Run
+              <select value={run} onChange={(e) => open(row, Number(e.target.value))}>
+                {Array.from({ length: row.runs }, (_, i) => <option key={i} value={i + 1}>{i + 1} of {row.runs}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+        <p className="intro">{aboutSystem(row.system, row.model !== null).text} {files && <Tally files={files} />}</p>
+        {failed && <p>This run's files didn't load. Pick another run, or reload the page.</p>}
+        {!files && !failed && <div className="waiting">Loading this run</div>}
+        {files && judge && (
+          <>
+            {files.steps && files.steps.length > 0 && (
+              <Replay key={`${row.dataset}/${label(row)}/${run}/${at?.join(".")}`} steps={files.steps} report={files.report}
+                      verdicts={judge} start={at} onMove={onMove} />
+            )}
+            {row.model && !files.steps && <p className="quiet">This run has no trace file, so there is nothing to replay.</p>}
+            {row.model && <h2 className="handed-in">What it handed in</h2>}
+            <RunReport key={`${label(row)}/${run}`} files={files} verdicts={judge} />
+          </>
+        )}
+      </section>
+    </main>
+  );
+}
+
+function Tally({ files }: { files: RunFiles }) {
+  const { score, report } = files;
+  const stops: Record<string, string> = {
+    finish: "It stopped because it was done.",
+    one_shot: "",
+    end_turn: "It stopped calling tools before it said it was done.",
+    steps: "It ran out of steps.",
+    tokens: "It ran out of tokens.",
+    seconds: "It ran out of time.",
+    usd: "It ran out of money.",
+    error: "The API failed before it was done.",
+  };
+  return (
+    <>
+      This run scored {f1(score.f1)}: {score.correct} claims right, {score.false} wrong, {score.missed} missed.{" "}
+      {report.run && `It took ${plural(report.run.steps, "step")}, ${seconds(report.run.seconds)} and ${dollars(report.run.usd)}. ${stops[report.run.stopped] ?? `It stopped on ${report.run.stopped}.`}`}
+    </>
+  );
+}
+
+/** The numbers behind the chart. */
+function Facts({ rows }: { rows: Summary[] }) {
+  return (
+    <div className="scroll" tabIndex={0} role="region" aria-label="The numbers for this database">
+      <table className="facts">
+        <thead>
+          <tr>
+            <td /><th scope="col">F1</th><th scope="col">Links found</th><th scope="col">Problems found</th>
+            <th scope="col">False claims</th><th scope="col">Rejected</th><th scope="col">Steps</th><th scope="col">Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={label(r)}>
+              <th scope="row">{aboutSystem(r.system, r.model !== null).title}<span className="raw">{r.model && modelName(r.model)}</span></th>
+              <td>{f1(r.f1)}</td><td>{percent(r.relationship_recall)}</td><td>{percent(r.issue_recall)}</td>
+              <td>{count(r.false_claims)}</td><td>{count(r.rejected)}</td>
+              <td>{r.model ? count(r.steps) : "none"}</td><td>{dollars(r.usd)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
+}
+
+/** Loads every score file of a database, so it waits until someone opens it. */
+function LazyItems({ systems }: { systems: Summary[] }) {
+  const marker = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const details = marker.current!.closest("details")!;
+    const onToggle = () => setOpen(details.open);
+    details.addEventListener("toggle", onToggle);
+    return () => details.removeEventListener("toggle", onToggle);
+  }, []);
+  return <div ref={marker}>{open && <Items systems={systems} />}</div>;
 }
