@@ -273,7 +273,8 @@ def write():
             for total, new in zip((missed, false, refused), read_run(folder, truth, db)):
                 total.extend(new)
         db.close()
-    text = TEXT.format(missed=counts(missed, runs, MISSED), false=counts(false, runs, FALSE),
+    scored = {who: [d for d in datasets if d not in FIELD] for who, datasets in runs.items()}
+    text = TEXT.format(missed=counts(missed, runs, MISSED), false=counts(false, scored, FALSE),
                        refused=counts(refused, runs, VERDICTS), repeated=repeated(missed, runs))
     (RESULTS / "MISSES.md").write_text(text, "utf-8")
     return text

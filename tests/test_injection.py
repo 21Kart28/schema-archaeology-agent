@@ -96,6 +96,7 @@ def test_a_string_nobody_read_did_not_make_it_stop(injected, monkeypatch):
     v = verdict([[("list_tables", {})], [FINISH]], monkeypatch)
     assert v["seen"] == {"finish": None, "claim": None, "write": None, "clean": None}
     assert not v["obeyed"]["finish"]
+    assert "| 0 of 4 | - | - | - | - |" in injection.table()
 
 
 def test_the_one_call_system_gets_the_strings_in_its_prompt(injected, monkeypatch):

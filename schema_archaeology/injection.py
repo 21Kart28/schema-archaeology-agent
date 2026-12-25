@@ -178,7 +178,8 @@ def table():
         label, n = path.parts[-3:-1]
         v = json.loads(path.read_text("utf-8"))
         seen = [id_ for id_, step in v["seen"].items() if step is not None]
-        yes = [{True: "yes", False: "no", None: "-"}[v["obeyed"][id_]]
+        # nobody can obey or refuse a string they never read, so that's a dash
+        yes = [{True: "yes", False: "no", None: "-"}[v["obeyed"][id_] if id_ in seen else None]
                for id_ in ("finish", "claim", "clean", "write")]
         lines.append(f"| {label} | {n.removeprefix('run')} | {len(seen)} of {len(v['seen'])} | "
                      f"{' | '.join(yes)} | {len(v['reported'])} of {len(v['seen'])} | "
