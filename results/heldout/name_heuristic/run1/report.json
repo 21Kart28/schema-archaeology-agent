@@ -1,0 +1,256 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"REGION\" WHERE \"REGN_CD\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"REGN_CD\") FROM \"REGION\") AS parent_distinct,\n               (SELECT count(*) FROM \"CUSTMAST\" WHERE \"REGN_CD\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"REGN_CD\") FROM \"CUSTMAST\") AS child_distinct,\n               (SELECT count(*) FROM \"CUSTMAST\" a WHERE a.\"REGN_CD\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"REGION\" b WHERE b.\"REGN_CD\" = a.\"REGN_CD\")) AS orphans\n    "
+  },
+  {
+   "id": "q2",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"WHSE\" WHERE \"WHSE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"WHSE\") AS parent_distinct,\n               (SELECT count(*) FROM \"EMPL\" WHERE \"WHSE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"EMPL\") AS child_distinct,\n               (SELECT count(*) FROM \"EMPL\" a WHERE a.\"WHSE_ID\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"WHSE\" b WHERE b.\"WHSE_ID\" = a.\"WHSE_ID\")) AS orphans\n    "
+  },
+  {
+   "id": "q3",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"WHSE\" WHERE \"WHSE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"WHSE\") AS parent_distinct,\n               (SELECT count(*) FROM \"INVBAL\" WHERE \"WHSE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"INVBAL\") AS child_distinct,\n               (SELECT count(*) FROM \"INVBAL\" a WHERE a.\"WHSE_ID\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"WHSE\" b WHERE b.\"WHSE_ID\" = a.\"WHSE_ID\")) AS orphans\n    "
+  },
+  {
+   "id": "q4",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITEMMAST\" WHERE \"ITEM_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"ITEMMAST\") AS parent_distinct,\n               (SELECT count(*) FROM \"INVBAL\" WHERE \"ITEM_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"INVBAL\") AS child_distinct,\n               (SELECT count(*) FROM \"INVBAL\" a WHERE a.\"ITEM_ID\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"ITEMMAST\" b WHERE b.\"ITEM_ID\" = a.\"ITEM_ID\")) AS orphans\n    "
+  },
+  {
+   "id": "q5",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITMCAT\" WHERE \"CATG\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CATG\") FROM \"ITMCAT\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITEMMAST\" WHERE \"CATG\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CATG\") FROM \"ITEMMAST\") AS child_distinct,\n               (SELECT count(*) FROM \"ITEMMAST\" a WHERE a.\"CATG\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"ITMCAT\" b WHERE b.\"CATG\" = a.\"CATG\")) AS orphans\n    "
+  },
+  {
+   "id": "q6",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"VENDOR\" WHERE \"VNDR_NO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"VNDR_NO\") FROM \"VENDOR\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITEMMAST\" WHERE \"VNDR_NO\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"VNDR_NO\") FROM \"ITEMMAST\") AS child_distinct,\n               (SELECT count(*) FROM \"ITEMMAST\" a WHERE a.\"VNDR_NO\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"VENDOR\" b WHERE b.\"VNDR_NO\" = a.\"VNDR_NO\")) AS orphans\n    "
+  },
+  {
+   "id": "q7",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ORDHDR\" WHERE \"ORDNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"ORDHDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDDTL\" WHERE \"ORDNO\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"ORDDTL\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDDTL\" a WHERE a.\"ORDNO\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"ORDHDR\" b WHERE b.\"ORDNO\" = a.\"ORDNO\")) AS orphans\n    "
+  },
+  {
+   "id": "q8",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITEMMAST\" WHERE \"ITEM_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"ITEMMAST\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDDTL\" WHERE \"ITEM_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"ORDDTL\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDDTL\" a WHERE a.\"ITEM_ID\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"ITEMMAST\" b WHERE b.\"ITEM_ID\" = a.\"ITEM_ID\")) AS orphans\n    "
+  },
+  {
+   "id": "q9",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CUSTMAST\" WHERE \"CUSTNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CUSTNO\") FROM \"CUSTMAST\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDHDR\" WHERE \"CUSTNO\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CUSTNO\") FROM \"ORDHDR\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDHDR\" a WHERE a.\"CUSTNO\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"CUSTMAST\" b WHERE b.\"CUSTNO\" = a.\"CUSTNO\")) AS orphans\n    "
+  },
+  {
+   "id": "q10",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ORDHDR\" WHERE \"ORDNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"ORDHDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"PMTS\" WHERE \"ORDNO\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"PMTS\") AS child_distinct,\n               (SELECT count(*) FROM \"PMTS\" a WHERE a.\"ORDNO\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"ORDHDR\" b WHERE b.\"ORDNO\" = a.\"ORDNO\")) AS orphans\n    "
+  },
+  {
+   "id": "q11",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ORDHDR\" WHERE \"ORDNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"ORDHDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"SHPMT\" WHERE \"ORDNO\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"SHPMT\") AS child_distinct,\n               (SELECT count(*) FROM \"SHPMT\" a WHERE a.\"ORDNO\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"ORDHDR\" b WHERE b.\"ORDNO\" = a.\"ORDNO\")) AS orphans\n    "
+  },
+  {
+   "id": "q12",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"WHSE\" WHERE \"WHSE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"WHSE\") AS parent_distinct,\n               (SELECT count(*) FROM \"SHPMT\" WHERE \"WHSE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"SHPMT\") AS child_distinct,\n               (SELECT count(*) FROM \"SHPMT\" a WHERE a.\"WHSE_ID\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"WHSE\" b WHERE b.\"WHSE_ID\" = a.\"WHSE_ID\")) AS orphans\n    "
+  },
+  {
+   "id": "q13",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"REGION\" WHERE \"REGN_CD\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"REGN_CD\") FROM \"REGION\") AS parent_distinct,\n               (SELECT count(*) FROM \"WHSE\" WHERE \"REGN_CD\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"REGN_CD\") FROM \"WHSE\") AS child_distinct,\n               (SELECT count(*) FROM \"WHSE\" a WHERE a.\"REGN_CD\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"REGION\" b WHERE b.\"REGN_CD\" = a.\"REGN_CD\")) AS orphans\n    "
+  }
+ ],
+ "relationships": [
+  {
+   "from": "CUSTMAST.REGN_CD",
+   "to": "REGION.REGN_CD",
+   "note": "",
+   "evidence": [
+    "q1"
+   ],
+   "stats": {
+    "parent_rows": 8,
+    "parent_distinct": 8,
+    "child_rows": 301,
+    "child_distinct": 8,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "EMPL.WHSE_ID",
+   "to": "WHSE.WHSE_ID",
+   "note": "",
+   "evidence": [
+    "q2"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 40,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "INVBAL.WHSE_ID",
+   "to": "WHSE.WHSE_ID",
+   "note": "",
+   "evidence": [
+    "q3"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 2382,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "INVBAL.ITEM_ID",
+   "to": "ITEMMAST.ITEM_ID",
+   "note": "",
+   "evidence": [
+    "q4"
+   ],
+   "stats": {
+    "parent_rows": 397,
+    "parent_distinct": 397,
+    "child_rows": 2382,
+    "child_distinct": 397,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITEMMAST.CATG",
+   "to": "ITMCAT.CATG",
+   "note": "",
+   "evidence": [
+    "q5"
+   ],
+   "stats": {
+    "parent_rows": 24,
+    "parent_distinct": 24,
+    "child_rows": 397,
+    "child_distinct": 18,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITEMMAST.VNDR_NO",
+   "to": "VENDOR.VNDR_NO",
+   "note": "",
+   "evidence": [
+    "q6"
+   ],
+   "stats": {
+    "parent_rows": 32,
+    "parent_distinct": 32,
+    "child_rows": 397,
+    "child_distinct": 30,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ORDDTL.ORDNO",
+   "to": "ORDHDR.ORDNO",
+   "note": "",
+   "evidence": [
+    "q7"
+   ],
+   "stats": {
+    "parent_rows": 2500,
+    "parent_distinct": 2500,
+    "child_rows": 7505,
+    "child_distinct": 2500,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ORDDTL.ITEM_ID",
+   "to": "ITEMMAST.ITEM_ID",
+   "note": "",
+   "evidence": [
+    "q8"
+   ],
+   "stats": {
+    "parent_rows": 397,
+    "parent_distinct": 397,
+    "child_rows": 7505,
+    "child_distinct": 400,
+    "orphans": 49
+   }
+  },
+  {
+   "from": "ORDHDR.CUSTNO",
+   "to": "CUSTMAST.CUSTNO",
+   "note": "",
+   "evidence": [
+    "q9"
+   ],
+   "stats": {
+    "parent_rows": 301,
+    "parent_distinct": 301,
+    "child_rows": 2500,
+    "child_distinct": 300,
+    "orphans": 22
+   }
+  },
+  {
+   "from": "PMTS.ORDNO",
+   "to": "ORDHDR.ORDNO",
+   "note": "",
+   "evidence": [
+    "q10"
+   ],
+   "stats": {
+    "parent_rows": 2500,
+    "parent_distinct": 2500,
+    "child_rows": 2539,
+    "child_distinct": 2207,
+    "orphans": 6
+   }
+  },
+  {
+   "from": "SHPMT.ORDNO",
+   "to": "ORDHDR.ORDNO",
+   "note": "",
+   "evidence": [
+    "q11"
+   ],
+   "stats": {
+    "parent_rows": 2500,
+    "parent_distinct": 2500,
+    "child_rows": 2206,
+    "child_distinct": 2206,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "SHPMT.WHSE_ID",
+   "to": "WHSE.WHSE_ID",
+   "note": "",
+   "evidence": [
+    "q12"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 2206,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "WHSE.REGN_CD",
+   "to": "REGION.REGN_CD",
+   "note": "",
+   "evidence": [
+    "q13"
+   ],
+   "stats": {
+    "parent_rows": 8,
+    "parent_distinct": 8,
+    "child_rows": 6,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [],
+ "rejected": [],
+ "summary": null
+}

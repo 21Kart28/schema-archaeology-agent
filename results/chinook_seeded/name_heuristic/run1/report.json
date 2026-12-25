@@ -1,0 +1,180 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"artist\" WHERE \"artist_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"artist_id\") FROM \"artist\") AS parent_distinct,\n               (SELECT count(*) FROM \"album\" WHERE \"artist_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"artist_id\") FROM \"album\") AS child_distinct,\n               (SELECT count(*) FROM \"album\" a WHERE a.\"artist_id\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"artist\" b WHERE b.\"artist_id\" = a.\"artist_id\")) AS orphans\n    "
+  },
+  {
+   "id": "q2",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"customer\" WHERE \"customer_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"customer_id\") FROM \"customer\") AS parent_distinct,\n               (SELECT count(*) FROM \"invoice\" WHERE \"customer_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"customer_id\") FROM \"invoice\") AS child_distinct,\n               (SELECT count(*) FROM \"invoice\" a WHERE a.\"customer_id\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"customer\" b WHERE b.\"customer_id\" = a.\"customer_id\")) AS orphans\n    "
+  },
+  {
+   "id": "q3",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"invoice\" WHERE \"invoice_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"invoice_id\") FROM \"invoice\") AS parent_distinct,\n               (SELECT count(*) FROM \"invoice_line\" WHERE \"invoice_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"invoice_id\") FROM \"invoice_line\") AS child_distinct,\n               (SELECT count(*) FROM \"invoice_line\" a WHERE a.\"invoice_id\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"invoice\" b WHERE b.\"invoice_id\" = a.\"invoice_id\")) AS orphans\n    "
+  },
+  {
+   "id": "q4",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"track\" WHERE \"track_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"track_id\") FROM \"track\") AS parent_distinct,\n               (SELECT count(*) FROM \"invoice_line\" WHERE \"track_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"track_id\") FROM \"invoice_line\") AS child_distinct,\n               (SELECT count(*) FROM \"invoice_line\" a WHERE a.\"track_id\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"track\" b WHERE b.\"track_id\" = a.\"track_id\")) AS orphans\n    "
+  },
+  {
+   "id": "q5",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"playlist\" WHERE \"playlist_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"playlist_id\") FROM \"playlist\") AS parent_distinct,\n               (SELECT count(*) FROM \"playlist_track\" WHERE \"playlist_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"playlist_id\") FROM \"playlist_track\") AS child_distinct,\n               (SELECT count(*) FROM \"playlist_track\" a WHERE a.\"playlist_id\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"playlist\" b WHERE b.\"playlist_id\" = a.\"playlist_id\")) AS orphans\n    "
+  },
+  {
+   "id": "q6",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"track\" WHERE \"track_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"track_id\") FROM \"track\") AS parent_distinct,\n               (SELECT count(*) FROM \"playlist_track\" WHERE \"track_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"track_id\") FROM \"playlist_track\") AS child_distinct,\n               (SELECT count(*) FROM \"playlist_track\" a WHERE a.\"track_id\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"track\" b WHERE b.\"track_id\" = a.\"track_id\")) AS orphans\n    "
+  },
+  {
+   "id": "q7",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"album\" WHERE \"album_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"album_id\") FROM \"album\") AS parent_distinct,\n               (SELECT count(*) FROM \"track\" WHERE \"album_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"album_id\") FROM \"track\") AS child_distinct,\n               (SELECT count(*) FROM \"track\" a WHERE a.\"album_id\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"album\" b WHERE b.\"album_id\" = a.\"album_id\")) AS orphans\n    "
+  },
+  {
+   "id": "q8",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"media_type\" WHERE \"media_type_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"media_type_id\") FROM \"media_type\") AS parent_distinct,\n               (SELECT count(*) FROM \"track\" WHERE \"media_type_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"media_type_id\") FROM \"track\") AS child_distinct,\n               (SELECT count(*) FROM \"track\" a WHERE a.\"media_type_id\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"media_type\" b WHERE b.\"media_type_id\" = a.\"media_type_id\")) AS orphans\n    "
+  },
+  {
+   "id": "q9",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"genre\" WHERE \"genre_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"genre_id\") FROM \"genre\") AS parent_distinct,\n               (SELECT count(*) FROM \"track\" WHERE \"genre_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"genre_id\") FROM \"track\") AS child_distinct,\n               (SELECT count(*) FROM \"track\" a WHERE a.\"genre_id\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"genre\" b WHERE b.\"genre_id\" = a.\"genre_id\")) AS orphans\n    "
+  }
+ ],
+ "relationships": [
+  {
+   "from": "album.artist_id",
+   "to": "artist.artist_id",
+   "note": "",
+   "evidence": [
+    "q1"
+   ],
+   "stats": {
+    "parent_rows": 273,
+    "parent_distinct": 273,
+    "child_rows": 347,
+    "child_distinct": 204,
+    "orphans": 5
+   }
+  },
+  {
+   "from": "invoice.customer_id",
+   "to": "customer.customer_id",
+   "note": "",
+   "evidence": [
+    "q2"
+   ],
+   "stats": {
+    "parent_rows": 62,
+    "parent_distinct": 62,
+    "child_rows": 412,
+    "child_distinct": 59,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "invoice_line.invoice_id",
+   "to": "invoice.invoice_id",
+   "note": "",
+   "evidence": [
+    "q3"
+   ],
+   "stats": {
+    "parent_rows": 412,
+    "parent_distinct": 412,
+    "child_rows": 2240,
+    "child_distinct": 412,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "invoice_line.track_id",
+   "to": "track.track_id",
+   "note": "",
+   "evidence": [
+    "q4"
+   ],
+   "stats": {
+    "parent_rows": 3503,
+    "parent_distinct": 3503,
+    "child_rows": 2240,
+    "child_distinct": 1987,
+    "orphans": 11
+   }
+  },
+  {
+   "from": "playlist_track.playlist_id",
+   "to": "playlist.playlist_id",
+   "note": "",
+   "evidence": [
+    "q5"
+   ],
+   "stats": {
+    "parent_rows": 18,
+    "parent_distinct": 18,
+    "child_rows": 8715,
+    "child_distinct": 14,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "playlist_track.track_id",
+   "to": "track.track_id",
+   "note": "",
+   "evidence": [
+    "q6"
+   ],
+   "stats": {
+    "parent_rows": 3503,
+    "parent_distinct": 3503,
+    "child_rows": 8715,
+    "child_distinct": 3503,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "track.album_id",
+   "to": "album.album_id",
+   "note": "",
+   "evidence": [
+    "q7"
+   ],
+   "stats": {
+    "parent_rows": 347,
+    "parent_distinct": 347,
+    "child_rows": 3503,
+    "child_distinct": 347,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "track.media_type_id",
+   "to": "media_type.media_type_id",
+   "note": "",
+   "evidence": [
+    "q8"
+   ],
+   "stats": {
+    "parent_rows": 5,
+    "parent_distinct": 5,
+    "child_rows": 3503,
+    "child_distinct": 5,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "track.genre_id",
+   "to": "genre.genre_id",
+   "note": "",
+   "evidence": [
+    "q9"
+   ],
+   "stats": {
+    "parent_rows": 25,
+    "parent_distinct": 25,
+    "child_rows": 3503,
+    "child_distinct": 25,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [],
+ "rejected": [],
+ "summary": null
+}

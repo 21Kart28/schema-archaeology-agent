@@ -1,0 +1,62 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      # with PGHOST set, the scripts run psql directly instead of through docker
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+
+      - name: Build the benchmark databases
+        run: |
+          psql -q -d postgres -f docker/init.sql
+          python scripts/load_samples.py
+          python scripts/seed_issues.py
+          python scripts/obfuscate.py
+          python scripts/make_heldout.py
+
+      - name: The committed answer keys match a fresh build
+        run: git diff --exit-code ground_truth/
+
+      - run: pytest -q
+
+      - name: The no-LLM results in the README can be reproduced
+        run: |
+          python -m schema_archaeology.evaluate --force --systems name_heuristic,profiler
+          git diff --exit-code README.md results/
+
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: demo
+      - name: Type-check and build the demo site
+        run: npm run build
+        working-directory: demo

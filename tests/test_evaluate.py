@@ -1,0 +1,111 @@
+import json
+
+import pytest
+
+from schema_archaeology import evaluate
+
+
+@pytest.fixture
+def sandbox(tmp_path, heldout_path, monkeypatch):
+    """Point the runner at a temporary results folder and the held-out database."""
+    monkeypatch.setattr(evaluate, "RESULTS", tmp_path / "results")
+    monkeypatch.setattr(evaluate, "ROOT", tmp_path)
+    monkeypatch.setattr(evaluate, "DATASETS", {"heldout": heldout_path})
+    (tmp_path / "README.md").write_text(
+        f"intro\n{evaluate.START}\nold table\n{evaluate.END}\noutro\n", "utf-8")
+    return tmp_path
+
+
+def test_no_llm_systems_run_once_and_are_saved(sandbox):
+    spent = evaluate.evaluate(["heldout"], ["name_heuristic", "profiler"], ["m"], 3, 5.0, 60,
+                              "medium")
+    assert spent == 0
+    runs = sorted(p.relative_to(sandbox).as_posix() for p in sandbox.glob("results/*/*/*"))
+    assert runs == ["results/heldout/name_heuristic/run1", "results/heldout/profiler/run1"]
+    result = json.loads((sandbox / "results/heldout/profiler/run1/score.json").read_text())
+    assert 0.5 < result["f1"] < 0.9
+
+
+def test_existing_runs_are_skipped(sandbox, capsys):
+    evaluate.evaluate(["heldout"], ["name_heuristic"], ["m"], 1, 5.0, 60, "medium")
+    assert "F1" in capsys.readouterr().out
+    evaluate.evaluate(["heldout"], ["name_heuristic"], ["m"], 1, 5.0, 60, "medium")
+    assert capsys.readouterr().out == ""
+
+
+def test_llm_runs_stop_at_the_spending_cap(sandbox, monkeypatch, capsys):
+    from schema_archaeology.llm import FakeLLM
+
+    class Paid(FakeLLM):
+        model = "claude-opus-5-6"
+
+        def __init__(self, model, effort):
+            super().__init__([[("finish", {"summary": "done"})]])
+
+        def complete(self, *args):
+            reply = super().complete(*args)
+            reply.usage = {"input": 500_000, "output": 0}  # two dollars
+            return reply
+
+    monkeypatch.setattr(evaluate, "ClaudeLLM", Paid)
+    spent = evaluate.evaluate(["heldout"], ["agent"], ["claude-opus-5-6"], 3, 3.0, 60, "medium")
+    # run 1 and run 2 cost $2 each. Run 3 never starts: $4 is past the $3 cap.
+    assert spent == 4.0
+    assert "run3: spending cap reached" in capsys.readouterr().out
+    folder = sandbox / "results/heldout/agent@claude-opus-5-6"
+    assert sorted(p.name for p in folder.iterdir()) == ["run1", "run2"]
+    assert (folder / "run1/trace.jsonl").exists()
+
+
+def test_summary_table_goes_into_the_readme(sandbox):
+    evaluate.evaluate(["heldout"], ["name_heuristic", "profiler"], ["m"], 1, 5.0, 60, "medium")
+    text = evaluate.write_summary()
+    assert "**heldout**" in text
+    assert "| name_heuristic | - | 1 | 0.54 |" in text
+    readme = (sandbox / "README.md").read_text("utf-8")
+    assert readme.startswith("intro\n") and readme.endswith("outro\n")
+    assert "old table" not in readme and "| profiler | - |" in readme
+    rows = json.loads((sandbox / "results/summary.json").read_text())
+    assert [r["system"] for r in rows] == ["name_heuristic", "profiler"]
+
+
+def test_mean_and_range_over_runs(sandbox):
+    for n, f1 in enumerate([0.5, 0.7, 0.9], 1):
+        folder = sandbox / f"results/heldout/agent@m/run{n}"
+        folder.mkdir(parents=True)
+        blank = {"recall": 0.5, "found": [], "missed": []}
+        evaluate.save(folder / "score.json", {
+            "f1": f1, "precision": 1, "recall": 0.5, "false": n,
+            "relationships": blank, "issues": blank})
+        evaluate.save(folder / "report.json", {"rejected": [1] * n,
+                                              "run": {"steps": 10 * n, "usd": 0.1 * n}})
+    (row,) = evaluate.summarize()
+    assert (row["system"], row["model"], row["runs"]) == ("agent", "m", 3)
+    assert row["f1"] == pytest.approx(0.7)
+    assert (row["f1_min"], row["f1_max"]) == (0.5, 0.9)
+    assert row["false_claims"] == 2 and row["rejected"] == 2 and row["steps"] == 20
+    assert "| agent | m | 3 | 0.70 (0.50-0.90) |" in evaluate.table([row])
+
+
+def test_a_failed_run_does_not_stop_the_others(sandbox, monkeypatch, capsys):
+    from schema_archaeology.llm import FakeLLM
+
+    class Flaky(FakeLLM):
+        made = 0
+
+        def __init__(self, model, effort):
+            super().__init__([[("finish", {"summary": "done"})]])
+            Flaky.made += 1
+            self.broken = Flaky.made == 1
+
+        def complete(self, *args):
+            if self.broken:
+                raise RuntimeError("rate limited")
+            return super().complete(*args)
+
+    monkeypatch.setattr(evaluate, "ClaudeLLM", Flaky)
+    evaluate.evaluate(["heldout"], ["agent"], ["m"], 2, 5.0, 60, "medium")
+    assert "run1 failed: RuntimeError: rate limited" in capsys.readouterr().out
+    folder = sandbox / "results/heldout/agent@m"
+    assert not (folder / "run1/score.json").exists()
+    assert (folder / "run2/score.json").exists()

@@ -1,0 +1,137 @@
+# Runs the LLM systems on the benchmark and saves what they did.
+#
+# This spends API credit, so it never starts by itself. Two ways to start it:
+#   - Actions tab, "eval", Run workflow (once this file is on main)
+#   - push a branch called run-eval. The settings then come from
+#     eval-request.env in that branch.
+# It needs a repository secret called ANTHROPIC_API_KEY (or KEY).
+#
+# max_usd is a hard stop for the whole evaluation. Each database runs as its
+# own job, in parallel, with an equal share of it.
+#
+# Each job pushes what it produced to a branch called
+# eval-results-<run number>-<database>, including a log of what happened.
+name: eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      systems:
+        description: Systems to run
+        default: names_only,single_shot,agent,hybrid
+      datasets:
+        description: Databases to run them on
+        default: chinook_seeded,sakila_seeded,chinook_obf,sakila_obf,heldout
+      models:
+        description: Models, comma separated
+        default: claude-opus-5-6
+      runs:
+        description: Runs per system
+        default: "3"
+      steps:
+        description: Step limit per agent run
+        default: "60"
+      effort:
+        description: Model effort
+        default: medium
+      max_usd:
+        description: Stop starting runs after this many dollars in total
+        default: "5"
+  push:
+    branches: [run-eval]
+
+permissions:
+  contents: write
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [chinook_seeded, sakila_seeded, chinook_obf, sakila_obf, heldout]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      DATASET: ${{ matrix.dataset }}
+      # inputs are passed through the environment, never pasted into a script
+      SYSTEMS: ${{ inputs.systems }}
+      DATASETS: ${{ inputs.datasets }}
+      MODELS: ${{ inputs.models }}
+      RUNS: ${{ inputs.runs }}
+      STEPS: ${{ inputs.steps }}
+      EFFORT: ${{ inputs.effort }}
+      MAX_USD: ${{ inputs.max_usd }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the settings from eval-request.env
+        if: github.event_name == 'push'
+        run: grep -E '^[A-Z_]+=[A-Za-z0-9_.,-]+$' eval-request.env >> "$GITHUB_ENV"
+
+      - name: Is this database part of the request?
+        id: wanted
+        run: |
+          case ",$DATASETS," in
+            *",$DATASET,"*) echo "yes=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "$DATASET was not requested" ;;
+          esac
+
+      - uses: actions/setup-python@v5
+        if: steps.wanted.outputs.yes
+        with:
+          python-version: "3.12"
+
+      - name: Build the benchmark databases
+        if: steps.wanted.outputs.yes
+        run: |
+          pip install -q -e ".[dev]"
+          psql -q -d postgres -f docker/init.sql
+          python scripts/load_samples.py
+          python scripts/seed_issues.py
+          python scripts/obfuscate.py
+          python scripts/make_heldout.py
+
+      - name: Run the evaluation
+        if: steps.wanted.outputs.yes
+        env:
+          # the secret may be saved under either name
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.KEY }}
+        run: |
+          set -o pipefail
+          mkdir -p results/logs
+          log="results/logs/eval-${{ github.run_number }}-$DATASET.txt"
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "No repository secret named ANTHROPIC_API_KEY or KEY was found." | tee "$log"
+            exit 1
+          fi
+          # this database's share of the cap
+          count=$(echo "$DATASETS" | tr ',' '\n' | grep -c .)
+          share=$(python -c "print(round($MAX_USD / $count, 2))")
+          echo "systems=$SYSTEMS models=$MODELS runs=$RUNS steps=$STEPS effort=$EFFORT cap=\$$share" | tee "$log"
+          python -m schema_archaeology.evaluate --systems "$SYSTEMS" --datasets "$DATASET" \
+            --models "$MODELS" --runs "$RUNS" --steps "$STEPS" --effort "$EFFORT" \
+            --max-usd "$share" 2>&1 | tee -a "$log"
+
+      - name: Push the results to a branch
+        if: always() && steps.wanted.outputs.yes
+        run: |
+          branch="eval-results-${{ github.run_number }}-$DATASET"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add results
+          git commit -q -m "Add eval results for $DATASET from run ${{ github.run_number }}" || exit 0
+          git push origin "$branch"

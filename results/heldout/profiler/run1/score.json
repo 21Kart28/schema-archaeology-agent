@@ -1,0 +1,75 @@
+{
+ "f1": 0.7076923076923077,
+ "precision": 0.7666666666666667,
+ "recall": 0.6571428571428571,
+ "correct": 23,
+ "false": 7,
+ "missed": 12,
+ "relationships": {
+  "precision": 0.8421052631578947,
+  "recall": 0.8,
+  "found": [
+   "CUSTMAST.REGN_CD -> REGION.REGN_CD",
+   "CUSTMAST.SLSREP -> EMPL.EMPNO",
+   "EMPL.WHSE_ID -> WHSE.WHSE_ID",
+   "INVBAL.WHSE_ID -> WHSE.WHSE_ID",
+   "INVBAL.ITEM_ID -> ITEMMAST.ITEM_ID",
+   "ITEMMAST.CATG -> ITMCAT.CATG",
+   "ITEMMAST.VNDR_NO -> VENDOR.VNDR_NO",
+   "ITMCAT.PARENT_CATG -> ITMCAT.CATG",
+   "ORDDTL.ORDNO -> ORDHDR.ORDNO",
+   "ORDDTL.ITEM_ID -> ITEMMAST.ITEM_ID",
+   "ORDHDR.CUSTNO -> CUSTMAST.CUSTNO",
+   "ORDHDR.ENTRD_BY -> EMPL.EMPNO",
+   "ORDHDR.SHIP_WHSE -> WHSE.WHSE_ID",
+   "PMTS.ORDNO -> ORDHDR.ORDNO",
+   "SHPMT.WHSE_ID -> WHSE.WHSE_ID",
+   "X_AUDIT_LOG.CHG_BY -> EMPL.EMPNO"
+  ],
+  "missed": [
+   "EMPL.SUPV_NO -> EMPL.EMPNO",
+   "WHSE.REGN_CD -> REGION.REGN_CD",
+   "WHSE.MGR_EMP -> EMPL.EMPNO",
+   "SHPMT.ORDNO -> ORDHDR.ORDNO"
+  ],
+  "wrong": [
+   "INVBAL.QTY_OH -> X_AUDIT_LOG.LOG_ID",
+   "INVBAL.QTY_RSV -> X_AUDIT_LOG.LOG_ID",
+   "ORDDTL.LINE_NO -> WHSE.WHSE_ID"
+  ],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.4666666666666667,
+  "found": [
+   "duplicate-customers",
+   "future-orders",
+   "lines-without-item",
+   "negative-costs",
+   "orders-without-customer",
+   "payments-without-order",
+   "shipped-before-ordered"
+  ],
+  "missed": [
+   "broken-emails",
+   "duplicate-vendors",
+   "entered-after-leaving",
+   "mixed-date-formats",
+   "negative-stock",
+   "placeholder-dates",
+   "wrong-line-amounts",
+   "wrong-order-totals"
+  ],
+  "failed": [],
+  "unmatched": [
+   "INVBAL: QTY_OH points at rows missing from X_AUDIT_LOG",
+   "INVBAL: QTY_RSV points at rows missing from X_AUDIT_LOG",
+   "INVBAL: QTY_OH is zero or negative in a few rows",
+   "INVBAL: QTY_RSV is zero or negative in a few rows"
+  ],
+  "allowed": []
+ },
+ "hallucinated": 3,
+ "queries": 30,
+ "queries_per_fact": 1.3043478260869565
+}

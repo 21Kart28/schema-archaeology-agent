@@ -8,7 +8,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+# only the agent needs the Claude API. The tools, profiler and scorer don't.
+agent = ["anthropic>=1.0"]
+dev = ["pytest", "anthropic>=1.0"]
 
 [project.scripts]
 schema-archaeology = "schema_archaeology.cli:main"
