@@ -152,3 +152,12 @@ def test_five_percent_orphans_pass_and_six_do_not(tmp_path):
     assert check_relationship(db, "c.five", "p.id").ok
     assert "6 of 100" in check_relationship(db, "c.six", "p.id").reason
     db.close()
+
+
+def test_the_check_proves_a_claim_possible_not_true(heldout):
+    """The README quotes these. Every column against every single-column key."""
+    from verifier_limits import count_pairs
+
+    from schema_archaeology.score import load_truth
+
+    assert count_pairs(heldout, load_truth("heldout")) == (770, 48, 20)

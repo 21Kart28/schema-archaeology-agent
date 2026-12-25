@@ -1,3 +1,9 @@
+# Results
+
+Written by `python -m schema_archaeology.evaluate` from the runs in this folder. Verified F1 is
+the mean over the runs, with the lowest and highest. The other columns are means. What the
+databases and systems are is in the [README](../README.md).
+
 **chinook_seeded**
 
 | System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run |
