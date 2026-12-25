@@ -60,7 +60,7 @@ flowchart LR
 
 It's a plain loop on the Anthropic SDK, no agent framework ([`agent.py`](schema_archaeology/agent.py)). The model asks for tool calls, the loop runs them, and it stops when the model calls `finish` or a limit on steps, tokens, seconds or dollars is reached. Only claims made through the two record tools count. Nothing is parsed out of prose.
 
-The database can't be changed: connections are read-only, SQLite has an authorizer on top, Postgres a role without write rights, and every query has a 5 second limit ([`db.py`](schema_archaeology/db.py)).
+The agent can't change the data: connections are read-only, SQLite has an authorizer on top, the benchmark's Postgres role has no write rights, and every query has a 5 second limit ([`db.py`](schema_archaeology/db.py)).
 
 Every claim goes through a verifier ([`verify.py`](schema_archaeology/verify.py)). For a relationship it runs its own query. For a problem it runs the model's query again and checks that it returns real rows of that table, which shows that the rows exist and not that they're wrong. If the table has no declared primary key, it only checks that the query returns something. **So an accepted claim is possible, not proven.** Of the 770 ways to pair a column with a key in the held-out database, it accepts 48, and 20 are real ([measured](results/VERIFIER.md)).
 
@@ -129,7 +129,7 @@ schema-archaeology postgresql://user:password@host/db explore -o run   # or a SQ
 schema-archaeology data/heldout.sqlite describe ORDHDR                 # also: tables, sample, select
 ```
 
-Give it a role that can only read. **What the agent reads goes to the model's provider**, and nothing here masks it.
+Give it a role that can only read. A Postgres superuser's SELECT can also read files on the server and change its settings, and a read-only connection doesn't stop that. **What the agent reads goes to the model's provider**, and nothing here masks it.
 
 **In Claude Code or Claude Desktop:** the same tools and the same verifier run as an MCP server. [Setup](docs/mcp.md)
 

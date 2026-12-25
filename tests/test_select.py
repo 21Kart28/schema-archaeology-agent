@@ -139,6 +139,12 @@ def test_sqlite_refuses_huge_values(sqlite_path, query):
     db.close()
 
 
+def test_the_reader_role_cannot_read_files_on_the_server(pg):
+    # read-only connections allow this, only the role's missing rights stop it
+    with pytest.raises(QueryError, match="permission denied"):
+        pg.run_select("SELECT pg_read_file('/etc/passwd')")
+
+
 def test_sqlite_authorizer_is_on_during_a_query(sqlite_path):
     # this passes the SELECT check and only reads, but it isn't a table
     db = db_module.connect(sqlite_path)
