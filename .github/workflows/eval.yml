@@ -4,7 +4,7 @@
 #   - Actions tab, "eval", Run workflow (once this file is on main)
 #   - push a branch called run-eval. The settings then come from
 #     eval-request.env in that branch.
-# It needs a repository secret called ANTHROPIC_API_KEY.
+# It needs a repository secret called ANTHROPIC_API_KEY (or KEY).
 #
 # max_usd is a hard stop for the whole evaluation. Each database runs as its
 # own job, in parallel, with an equal share of it.
@@ -107,13 +107,14 @@ jobs:
       - name: Run the evaluation
         if: steps.wanted.outputs.yes
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # the secret may be saved under either name
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.KEY }}
         run: |
           set -o pipefail
           mkdir -p results/logs
           log="results/logs/eval-${{ github.run_number }}-$DATASET.txt"
           if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "The ANTHROPIC_API_KEY repository secret is empty or missing." | tee "$log"
+            echo "No repository secret named ANTHROPIC_API_KEY or KEY was found." | tee "$log"
             exit 1
           fi
           # this database's share of the cap
