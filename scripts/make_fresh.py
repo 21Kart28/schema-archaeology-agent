@@ -327,10 +327,8 @@ def build_payables(conn, rng, staff, expense):
     bought, invoice = [], rng.sample(range(10000, 99999), 3200)
     for i, vno in enumerate(rng.choices(range(1, 201), k=2700)):
         when = some_day(rng, date(2022, 1, 3), LAST_DAY)
-        # no vendor sends two invoices for the same amount by accident
-        amount = rng.randrange(150, 30000) * 0.25
-        if (vno, amount) not in {(b[1], b[4]) for b in bought}:
-            bought.append((when, vno, f"{when:%y}-{invoice[i]}", "R", amount, 0))
+        bought.append((when, vno, f"{when:%y}-{invoice[i]}", "R",
+                       rng.randrange(150, 30000) * 0.25, 0))
     for vno in range(201, 213):
         # rent, cleaning, software: the same contract and amount every month
         amount = rng.randrange(400, 6000) * 0.25
@@ -340,6 +338,9 @@ def build_payables(conn, rng, staff, expense):
         when, amount = some_day(rng, date(2022, 1, 3), LAST_DAY), rng.randrange(40, 900) * 100
         bought.append((when, rng.randint(213, 240), f"PE-{invoice[2700 + i]}", "C", amount,
                        amount / 10))
+    # no vendor sends two different invoices for the same amount by accident
+    amounts = {(b[1], b[4]): b for b in bought if b[3] != "S"}
+    bought = [b for b in bought if b[3] == "S"] + list(amounts.values())
     bought.sort(key=lambda b: (b[0], b[1], b[2]))
     rows, lines, checks = [], [], []
     for vch, when, vno, number, kind, amount, held in numbered(rng, bought):
@@ -478,9 +479,9 @@ def build_water(conn, rng, land):
         for bill in group if when <= LAST_DAY else []:
             bill[8] = "P"
             if len(group) == 1 and rng.random() < 0.03 and bill[7] >= 40:
-                half = int(bill[7] / 2)
-                receipts += [(when - timedelta(days=2), "U", number[id(bill)], half),
-                             (when, "U", number[id(bill)], bill[7] - half)]
+                part = int(bill[7] / 3)
+                receipts += [(when - timedelta(days=2), "U", number[id(bill)], part),
+                             (when, "U", number[id(bill)], bill[7] - part)]
             else:
                 receipts.append((when, "U", number[id(bill)], bill[7], card))
     fill(conn, "tAcct", sorted(accounts))

@@ -133,7 +133,8 @@ def plant_permits(conn, rng):
             "WHERE Src = 'P' AND RefNo = ?", (pno,))
     # 13. five permits were issued on parcels that no longer existed
     late = ids(conn, """SELECT pno FROM pmts WHERE appl = ctr AND ptyp = 'FN' AND pst = 'F'
-                        AND appdt > '2023-11-15' ORDER BY pno""")
+                        AND appdt > '2023-11-15' AND pid IN (SELECT pid FROM parcl
+                        WHERE st = 'A') ORDER BY pno""")
     gone = ids(conn, "SELECT pid FROM parcl WHERE st = 'R' ORDER BY pid")
     for pno, pid in zip(rng.sample(late, 5), rng.sample(gone, 5)):
         run("UPDATE pmts SET pid = ? WHERE pno = ?", (pid, pno))
@@ -203,7 +204,7 @@ def plant_counter(conn, rng):
         run("""INSERT INTO tBkg SELECT ?, FacKey, ?, strftime('%Y-%m-%d %H:%M', StartTs, '+1 hour'),
                EndTs, Fee - (SELECT HrRate FROM tFac f WHERE f.FacKey = tBkg.FacKey), 'C', ApprBy,
                NULL FROM tBkg WHERE BkgNo = ?""", (new, rng.choice(clients), old))
-        receipt = free_number(conn, "tRcpt", "RcptNo", "RcptDt > (SELECT date(StartTs, '-20 days') "
+        receipt = free_number(conn, "tRcpt", "RcptNo", "RcptDt > (SELECT date(StartTs, '-40 days') "
                                                        f"FROM tBkg WHERE BkgNo = {new})")
         run("""INSERT INTO tRcpt SELECT ?, RcptDt, 'R', ?, (SELECT Fee FROM tBkg WHERE BkgNo = ?),
                'CK', NULL, (SELECT min(Cashier) FROM tRcpt WHERE Tender = 'CK')

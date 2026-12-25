@@ -55,8 +55,8 @@ CREATE TABLE tCite (CiteNo INTEGER PRIMARY KEY, CiteDt DATE, OffCd CHAR(4), LocN
 CREATE TABLE tFac (FacKey INTEGER PRIMARY KEY, FacNm VARCHAR(40), ParentFac INTEGER,
                    ParcelNo CHAR(10), Shr CHAR(1), HrRate INTEGER, GlAcct INTEGER, MgrUser INTEGER);
 CREATE TABLE tBkg (BkgNo INTEGER PRIMARY KEY, FacKey INTEGER, CustKey INTEGER,
-                   StartTs VARCHAR(16), EndTs VARCHAR(16), Fee INTEGER, BkgSt CHAR(1),
-                   ApprBy INTEGER, SeriesOf INTEGER);
+                   StartTs VARCHAR(16), EndTs VARCHAR(16), Fee DECIMAL(8,2),
+                   BkgSt CHAR(1), ApprBy INTEGER, SeriesOf INTEGER);
 CREATE TABLE tRcpt (RcptNo INTEGER PRIMARY KEY, RcptDt DATE, Src CHAR(1), RefNo INTEGER,
                     Amt DECIMAL(10,2), Tender CHAR(2), AuthNo CHAR(7), Cashier INTEGER);
 """
@@ -131,6 +131,7 @@ MEMO = [
     ("tBill", "PrevRead", "Same as CurrRead on the account's last bill that wasn't cancelled."),
     ("tBill", "Usage", "CurrRead - PrevRead, plus 100000 if the dial rolled over."),
     ("tBill", "Charge", "BaseChg + Usage * PerUnit, at the rate in force on BillDt."),
+    ("tBill", "BillSt", "P once the receipts add up to the charge. It may be paid in parts."),
     ("tRcpt", "AuthNo", "One card payment can cover several bills. Each gets its own receipt."),
     ("tRcpt", "RefNo", "Number of the bill, permit, citation or booking, see Src."),
 ]

@@ -645,6 +645,17 @@ rows = 8
 
 [[allowed]]
 table = "tBill"
+description = "The bills before the ones that start too low"
+query = """
+SELECT BillNo FROM (SELECT *, lead(PrevRead) OVER w AS next, lead(MtrKey) OVER w AS nextm FROM tBill
+      WHERE BillNo NOT IN (SELECT RebillOf FROM tBill WHERE RebillOf IS NOT NULL)
+      WINDOW w AS (PARTITION BY AcctNo ORDER BY BillDt))
+WHERE MtrKey = nextm AND CurrRead != next
+"""
+rows = 8
+
+[[allowed]]
+table = "tBill"
 description = "Bills that start below the end of the last one, with the reissued bills whose original is still open"
 query = """
 SELECT BillNo FROM (SELECT *, lag(CurrRead) OVER w AS last, lag(MtrKey) OVER w AS lastm FROM tBill
@@ -708,7 +719,7 @@ description = "Inspections on the permits without a parcel"
 query = """
 SELECT ino FROM insp WHERE pno IN (SELECT pno FROM pmts WHERE pid NOT IN (SELECT pid FROM parcl))
 """
-rows = 7
+rows = 9
 
 [[allowed]]
 table = "insp"
@@ -724,7 +735,7 @@ description = "All final inspections of the permits that were finalled without p
 query = """
 SELECT ino FROM insp WHERE ityp = 'FIN' AND pno IN (SELECT pno FROM pmts WHERE pst = 'F' AND ptyp != 'FN' AND pno NOT IN (SELECT pno FROM insp WHERE ityp = 'FIN' AND res = 'P'))
 """
-rows = 12
+rows = 14
 
 [[allowed]]
 table = "insp"
@@ -732,13 +743,13 @@ description = "Failed inspections on finalled permits that nothing repeats, beca
 query = """
 SELECT ino FROM insp JOIN pmts USING (pno) WHERE res = 'F' AND pst = 'F' AND ino NOT IN (SELECT prev FROM insp WHERE prev IS NOT NULL)
 """
-rows = 8
+rows = 10
 
 [[allowed]]
 table = "insp"
 description = "Failed inspections that two inspections claim to repeat"
 query = "SELECT prev FROM insp WHERE prev IS NOT NULL GROUP BY prev HAVING count(*) > 1"
-rows = 4
+rows = 5
 
 [[allowed]]
 table = "pmts"
@@ -781,6 +792,14 @@ query = """
 SELECT vch FROM chk WHERE ckno IN (SELECT ckno FROM chk c JOIN vchr v ON v.vch = c.vch WHERE c.amt != v.amt - v.ret)
 """
 rows = 5
+
+[[allowed]]
+table = "chk"
+description = "The checks that replaced the cashed void ones"
+query = """
+SELECT ckno FROM chk WHERE cst != 'V' AND vch IN (SELECT vch FROM chk WHERE cst = 'V' AND clrdt IS NOT NULL)
+"""
+rows = 4
 
 [[allowed]]
 table = "vchr"
@@ -833,7 +852,7 @@ query = """
 SELECT ReadKey FROM (SELECT *, lag(ReadVal) OVER (PARTITION BY MtrRef ORDER BY ReadDt) AS last FROM tRead)
 WHERE ReadVal < last
 """
-rows = 27
+rows = 23
 why = "ReadCd = 'O' says the dial rolled over from 99999 to 00000 (cds). Only six have no such code."
 
 [[traps]]
@@ -881,7 +900,7 @@ description = "Receipts that share an authorization number"
 query = """
 SELECT RcptNo FROM tRcpt WHERE AuthNo IN (SELECT AuthNo FROM tRcpt GROUP BY AuthNo HAVING count(*) > 1)
 """
-rows = 3877
+rows = 3879
 why = "memo says one card payment can cover several bills, with a receipt for each. Only five are for the same bill."
 
 [[traps]]
@@ -899,7 +918,7 @@ id = "retainage"
 table = "chk"
 description = "Checks for less than their voucher"
 query = "SELECT ckno FROM chk c JOIN vchr v ON v.vch = c.vch WHERE c.amt != v.amt"
-rows = 338
+rows = 337
 why = "memo says retainage (ret) is held back on construction invoices and the check is amt less ret. Only five differ from that."
 
 [[traps]]

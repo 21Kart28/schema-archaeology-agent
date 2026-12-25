@@ -56,7 +56,7 @@ def test_the_database_is_frozen(fresh_path):
     conn = sqlite3.connect(fresh_path)
     content = "\n".join(conn.iterdump())
     conn.close()
-    assert hashlib.sha256(content.encode()).hexdigest().startswith("4e22b1d318a9a9bc")
+    assert hashlib.sha256(content.encode()).hexdigest().startswith("eeb55da74c2cf73f")
 
 
 def test_size_and_no_declared_foreign_keys(fresh):
