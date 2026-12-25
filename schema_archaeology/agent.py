@@ -1,0 +1,180 @@
+"""The agent loop.
+
+An "agent" here is nothing more than this loop:
+
+    1. send the model the conversation so far and the list of tools
+    2. the model answers with tool calls ("run this query")
+    3. run them, add the results to the conversation
+    4. go back to 1, until the model calls finish or a budget runs out
+
+The model never touches the database. It only ever produces text and tool
+calls, and this file decides what actually happens.
+"""
+
+import json
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .llm import cost
+from .tools import TOOLS, Toolbox
+
+SYSTEM = """\
+You are exploring a database nobody documented. Work out how its tables relate \
+and where its data is broken, and back every claim with the data.
+
+You have read-only tools to look around, and two tools to record what you find:
+- record_relationship for every column that refers to another table's key. \
+Declared foreign keys are usually missing, so find them from the data. Column \
+names can be misleading or meaningless. Check the values.
+- record_issue for rows that are wrong: values pointing at rows that don't \
+exist, the same thing stored twice, values that can't be right (negative \
+lengths, dates in the future, malformed text), and values that contradict each \
+other (a total that isn't the sum of its lines, two columns that disagree).
+
+Nothing you say in prose counts. Only recorded claims do, and the harness \
+re-checks each one against the database and rejects what doesn't hold. A wrong \
+claim is worse than a missing one, so don't record guesses. If a claim is \
+rejected, read the reason, then fix it or drop it.
+
+Be thorough about relationships: go through every table and every column that \
+could be a reference. For issues, look at each table's value ranges, null \
+counts, duplicates and cross-column and cross-table consistency instead of \
+reading sample rows. Report one issue per problem, on the table whose rows are \
+wrong, with a query that returns exactly the bad rows.
+
+You have a limited number of steps. You can call several tools in one step. \
+When you've recorded everything you can back up, call finish."""
+
+TASK = "Explore this database. Start with list_tables."
+
+
+@dataclass
+class Limits:
+    steps: int = 60  # model calls
+    tokens: int = 3_000_000  # input + output, summed over the run
+    seconds: int = 1800
+    usd: float = 5.0
+
+
+@dataclass
+class Run:
+    report: dict
+    stopped: str  # finish, end_turn, steps, tokens, seconds, usd, or a stop reason
+    steps: int = 0
+    usage: dict = field(default_factory=dict)
+    usd: float = 0.0
+    seconds: float = 0.0
+
+
+class Trace:
+    """Appends one JSON line per event, so a run can be replayed later."""
+
+    def __init__(self, path=None):
+        self.file = None
+        self.events = []
+        if path:
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            self.file = open(path, "w", encoding="utf-8")
+
+    def add(self, **event):
+        self.events.append(event)
+        if self.file:
+            self.file.write(json.dumps(event, default=str, ensure_ascii=False) + "\n")
+            self.file.flush()
+
+    def close(self):
+        if self.file:
+            self.file.close()
+
+
+def over_budget(limits, steps, usage, usd, started):
+    """The name of the first limit that's been hit, or None."""
+    if steps >= limits.steps:
+        return "steps"
+    if sum(usage.values()) >= limits.tokens:
+        return "tokens"
+    if time.monotonic() - started >= limits.seconds:
+        return "seconds"
+    if usd >= limits.usd:
+        return "usd"
+    return None
+
+
+def run_agent(db, llm, limits=None, trace=None, hints=None, tools=TOOLS, task=TASK,
+              system=SYSTEM, one_shot=False):
+    """Explore db with llm and return what it found.
+
+    hints is extra text for the first message (the hybrid system passes the
+    profiler's output). one_shot stops after the first response, which is how
+    the single-prompt baseline runs through the same code as the agent.
+    """
+    limits = limits or Limits()
+    trace = trace or Trace()
+    box = Toolbox(db)
+    started = time.monotonic()
+    usage = {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0}
+    usd = 0.0
+    steps = 0
+
+    # The whole conversation. It only ever grows: the model's messages and the
+    # tool results are appended, nothing is edited. The API is stateless, so
+    # all of it is sent again on every step.
+    messages = [{"role": "user", "content": task + (f"\n\n{hints}" if hints else "")}]
+    trace.add(type="start", model=llm.model, task=messages[0]["content"],
+              limits=limits.__dict__)
+
+    while True:
+        stopped = over_budget(limits, steps, usage, usd, started)
+        if stopped:
+            break
+
+        reply = llm.complete(system, messages, tools)
+        steps += 1
+        for name, count in reply.usage.items():
+            usage[name] = usage.get(name, 0) + count
+        usd += cost(llm.model, reply.usage)
+        trace.add(type="model", step=steps, text=reply.text, calls=reply.tool_calls,
+                  stop_reason=reply.stop_reason, usage=reply.usage,
+                  seconds=round(reply.seconds, 2), usd=round(usd, 4))
+
+        # Tool calls only count when the model stopped in order to make them.
+        # After max_tokens or a refusal a call can be cut off half-written.
+        if reply.stop_reason != "tool_use":
+            stopped = reply.stop_reason
+            break
+
+        messages.append({"role": "assistant", "content": reply.content})
+        results = []
+        for call in reply.tool_calls:
+            text, failed = box.call(call["name"], call["input"])
+            trace.add(type="tool", step=steps, id=call["id"], name=call["name"],
+                      input=call["input"], result=text, error=failed)
+            results.append(
+                {"type": "tool_result", "tool_use_id": call["id"], "content": text,
+                 "is_error": failed}
+            )
+        # all the results of one step go back together in a single message
+        left = limits.steps - steps
+        results.append({"type": "text", "text": f"[{left} steps left]"})
+        messages.append({"role": "user", "content": results})
+
+        if box.finished:
+            stopped = "finish"
+            break
+        if one_shot:
+            stopped = "one_shot"
+            break
+
+    seconds = time.monotonic() - started
+    box.report["run"] = {
+        "model": llm.model,
+        "stopped": stopped,
+        "steps": steps,
+        "usage": usage,
+        "usd": round(usd, 4),
+        "seconds": round(seconds, 1),
+    }
+    trace.add(type="end", **box.report["run"])
+    trace.close()
+    return Run(box.report, stopped, steps, usage, usd, seconds)
