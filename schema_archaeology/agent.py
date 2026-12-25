@@ -20,8 +20,8 @@ from .llm import cost
 from .tools import TOOLS, Toolbox
 
 # Shared with the one-call baseline in baselines.py, so that comparing the two
-# compares the loop and not the wording. It names no kind of problem that the
-# benchmark plants.
+# compares the loop and not the wording. It names the general kinds of problem
+# and gives no examples, because examples would be hints at what was planted.
 WHAT_COUNTS = """\
 An issue is a set of rows that are wrong: they point at something that isn't \
 there, repeat something already stored, hold a value that can't be right, or \

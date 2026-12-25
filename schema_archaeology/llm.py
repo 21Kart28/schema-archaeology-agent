@@ -12,8 +12,7 @@ from dataclasses import dataclass, field
 DEFAULT_MODEL = "claude-opus-5-6"
 
 # Dollars per million tokens: (input, output, cached input read).
-# Anthropic's list prices in December 2026 (the Haiku cache price assumes the
-# usual tenth of the input price). Costs printed from these are estimates:
+# Anthropic's list prices in December 2026. Costs printed from these are estimates:
 # check https://platform.claude.com/docs/en/about-claude/pricing and the
 # Console's usage page before quoting one. Cache writes cost 1.25x input.
 PRICES = {
@@ -90,8 +89,8 @@ class ClaudeLLM:
             # version of it, which goes in the trace so a run can be understood
             thinking={"type": "adaptive", "display": "summarized"},
             # Every request repeats the whole conversation so far. This marks
-            # the end of it as cacheable, so the next request pays about a
-            # tenth of the price for the part it has in common with this one.
+            # the end of it as cacheable, so the next request pays a
+            # tenth of the price or less for the part it has in common with this one.
             cache_control={"type": "ephemeral"},
         ) as stream:
             response = stream.get_final_message()

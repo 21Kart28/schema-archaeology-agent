@@ -2,7 +2,7 @@
 
 Scoring an agent on Chinook and Sakila alone would prove very little, for three reasons. Each one has a fix in this repo.
 
-**Models have memorized these databases.** Chinook and Sakila are in every model's training data. So besides the plain copies there are obfuscated ones ([`scripts/obfuscate.py`](../scripts/obfuscate.py)): same rows, but tables are `t_01`, `t_02` and columns `c_001`, `c_002`, in shuffled order, with views, functions and types removed. And there's a held-out database that exists nowhere else ([`scripts/make_heldout.py`](../scripts/make_heldout.py)): 13 tables of an imaginary parts distributor with names like `CUSTMAST.SLSREP` and `ORDHDR.ENTRD_BY`, generated from a fixed seed. Nothing is tuned on it. The `names_only` system measures memorization directly: one model call that sees only the table names.
+**Models have memorized these databases.** Chinook and Sakila are in every model's training data. So besides the plain copies there are obfuscated ones ([`scripts/obfuscate.py`](../scripts/obfuscate.py)): same rows, but tables are `t_01`, `t_02` and columns `c_001`, `c_002`, in shuffled order, with views, functions and types removed. And there's a held-out database that exists nowhere else ([`scripts/make_heldout.py`](../scripts/make_heldout.py)): 13 tables of an imaginary parts distributor with names like `CUSTMAST.SLSREP` and `ORDHDR.ENTRD_BY`, generated from a fixed seed. No prompt or limit is tuned on it. The `names_only` system measures memorization directly: one model call that sees only the table names.
 
 Renaming turned out to be a weak defence. It hides the schema and not the data, and the renamed Sakila even has "sakila" in its customers' email addresses. In nearly every run on the renamed copies the model names the original in its reasoning. Only the made-up databases rule memory out.
 
@@ -14,8 +14,8 @@ Renaming turned out to be a weak defence. It hides the schema and not the data, 
 |---|---|---|---|---|
 | `chinook_seeded`, `sakila_seeded` | 11, 21 | 11, 22 | 9, 11 | Real names. Easy mode, and what a memorizing model looks like. |
 | `chinook_obf`, `sakila_obf` | 11, 15 | 11, 22 | 9, 11 | Same data, meaningless names. Development set. Models still recognize them. |
-| `heldout` | 13 | 20 | 15 | Never seen by any model, never tuned on. The exam. |
-| `merged` | 44 | 69 | 30 | The hard exam: two companies' systems in one database, with 18 traps. Also made up, also never tuned on. |
+| `heldout` | 13 | 20 | 15 | Never seen by any model. The exam. |
+| `merged` | 44 | 69 | 30 | The hard exam: two companies' systems in one database, with 18 traps. Also made up. |
 
 The issues are orphaned references, duplicates, impossible values (negative lengths, dates in the future, emails without an @) and contradictions (a total that isn't the sum of its lines, an order entered by someone who had already left). Declared foreign keys are dropped everywhere, so relationships have to be found in the data.
 
@@ -53,4 +53,6 @@ A hard question is only fair if it has an answer. So for every column that fits 
 
 **Verified F1** is the headline: relationships and issues in one pool, precision punishing false claims and recall punishing misses. Every system, including the baselines, submits its claims through the same record tools and the same verifier.
 
-**What was changed after the first runs.** The agent's prompt used to name kinds of problems that the benchmark plants (negative lengths, totals that don't add up), and the one-call baseline's didn't. Now both get the same paragraph and it names none. Runs from before that aren't in the results.
+**What was changed after the first runs.** The agent's prompt used to name kinds of problems that the benchmark plants (negative lengths, totals that don't add up), and the one-call baseline's didn't. Now both get the same paragraph: four general kinds, no examples. At the same time, true findings that the first runs had made on Chinook and Sakila went on the `[[allowed]]` list. 66 runs from before that, 60 of them with the cheapest model, aren't in the results. The answer keys haven't changed since.
+
+**What is known to be unfair, and stays.** The profiler's check of text shapes also reads date columns. That was added knowing that the held-out database has mixed date formats. A few true findings still count as false: a postal code in Chinook that lost its leading zero, and four held-out audit entries about deleted records. Two store references in the renamed Sakila can't be told apart from the data, so claiming them is a guess that the key rewards. Changing the key after seeing the results would be worse than leaving it.
