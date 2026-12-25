@@ -132,7 +132,29 @@ description = "active is 0 but activebool is true"
 query = "SELECT customer_id FROM customer WHERE (active = 1) != activebool"
 rows = 15
 
-# Left out on purpose:
-# - Two actors are called Susan Davis, but they have no films in common so they
-#   could be two people.
-# - 183 rentals have no return date. They just haven't been returned.
+# True findings that aren't clearly problems. A report that includes one is
+# neither credited nor penalized for it. These were decided by hand.
+
+# They have no films in common, so they could be two people.
+[[allowed]]
+table = "actor"
+description = "Two actors are called Susan Davis"
+query = """
+SELECT actor_id FROM actor WHERE (first_name, last_name) IN (
+    SELECT first_name, last_name FROM actor GROUP BY 1, 2 HAVING count(*) > 1)
+"""
+rows = 2
+
+# They just haven't been returned.
+[[allowed]]
+table = "rental"
+description = "183 rentals have no return date"
+query = "SELECT rental_id FROM rental WHERE return_date IS NULL"
+rows = 183
+
+# Could be free rentals, could be a bug. Nobody can tell from the data.
+[[allowed]]
+table = "payment"
+description = "24 payments of 0.00"
+query = "SELECT payment_id FROM payment WHERE amount = 0"
+rows = 24

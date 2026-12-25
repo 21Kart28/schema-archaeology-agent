@@ -293,3 +293,63 @@ def test_command_line(dbs, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "relationship recall     0.91" in out
     assert "missed relationships:\n  track.media_type_id -> media_type.media_type_id" in out
+
+
+def test_f1_counts_relationships_and_issues_together(chinook):
+    report = Report()
+    report.relationship("album.artist_id", "artist.artist_id")
+    report.relationship("track.genre_id", "artist.artist_id")  # wrong
+    report.issue("track", "SELECT track_id FROM track WHERE milliseconds <= 0")
+    report.issue("artist", "SELECT artist_id FROM artist WHERE artist_id < 5")  # not a problem
+    result = chinook(report)
+    assert (result["correct"], result["false"], result["missed"]) == (2, 2, 18)
+    assert result["precision"] == 0.5
+    assert result["recall"] == 0.1
+    assert result["f1"] == pytest.approx(2 * 0.5 * 0.1 / 0.6)
+
+
+def test_f1_of_perfect_and_empty_reports(dbs, chinook):
+    assert chinook(Report())["f1"] == 0
+    for name in SEEDED:
+        truth = load_truth(name)
+        assert score(perfect(truth).data, truth, dbs(name))["f1"] == 1
+
+
+def test_allowed_finding_is_not_a_false_claim(chinook):
+    report = Report()
+    report.issue(
+        "track",
+        """
+        SELECT a.track_id FROM track a JOIN track b
+        ON a.name = b.name AND a.album_id = b.album_id AND a.track_id != b.track_id
+        """,
+    )
+    result = chinook(report)
+    assert len(result["issues"]["allowed"]) == 1
+    assert result["issues"]["unmatched"] == [] and result["false"] == 0
+
+
+def test_one_claim_finds_one_issue(dbs):
+    # district and phone are both blank in every address: same rows, two problems
+    truth = load_truth("sakila_seeded")
+    report = Report()
+    report.issue("address", "SELECT address_id FROM address WHERE trim(district) = ''")
+    result = score(report.data, truth, dbs("sakila_seeded"))
+    assert result["issues"]["found"] == ["blank-districts"]
+    report.issue("address", "SELECT address_id FROM address WHERE trim(phone) = ''")
+    result = score(report.data, truth, dbs("sakila_seeded"))
+    assert result["issues"]["found"] == ["blank-districts", "blank-phones"]
+
+
+def test_ground_truth_can_list_keys_instead_of_a_query(chinook, dbs):
+    truth = {
+        "relationships": [],
+        "issues": [{"id": "short", "table": "track", "keys": [[310], [1204], [2077], [2950]]}],
+        "allowed": [{"table": "artist", "keys": [[1], [2]]}],
+    }
+    report = Report()
+    report.issue("track", "SELECT track_id FROM track WHERE milliseconds <= 0")
+    report.issue("artist", "SELECT artist_id FROM artist WHERE artist_id <= 2")
+    result = score(report.data, truth, dbs("chinook_seeded"))
+    assert result["issues"]["found"] == ["short"] and result["f1"] == 1
+    assert len(result["issues"]["allowed"]) == 1
