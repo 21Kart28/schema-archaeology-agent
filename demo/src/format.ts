@@ -23,3 +23,5 @@ export function seconds(value: number): string {
 export const count = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export const allRuns = (n: number) => (n === 2 ? "both runs" : `all ${n} runs`);

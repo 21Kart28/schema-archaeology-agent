@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { aboutDatabase, aboutSystem, modelName, sortDatabases } from "./about.ts";
+import { REPO, aboutDatabase, aboutSystem, modelName, sortDatabases } from "./about.ts";
 import CostChart from "./CostChart.tsx";
 import { type RunFiles, type Summary, fullName, label, loadRun, loadSummary, sortRows, tableOf, verdicts } from "./data.ts";
 import { count, dollars, f1, percent, plural, seconds } from "./format.ts";
 import { type Place, readHash, writeHash } from "./hash.ts";
 import { type Headline, headline } from "./headline.ts";
 import Field from "./Field.tsx";
+import Injection from "./Injection.tsx";
 import Items from "./Items.tsx";
 import Replay from "./Replay.tsx";
 import RunReport from "./RunReport.tsx";
 import Scoreboard from "./Scoreboard.tsx";
 import TableMap from "./TableMap.tsx";
-
-const REPO = "https://github.com/21Kart28/schema-archaeology-agent";
 
 const show = (id: string) => document.getElementById(id)?.scrollIntoView();
 
@@ -88,11 +87,11 @@ function Bars({ top }: { top: Headline }) {
   const shown = best.includes(top.star) ? best : [...best.slice(0, 4), top.star];
   return (
     <table className="bars">
-      <caption>Score on this database (Verified F1, 0 to 1){top.rows.length > 5 && `, ${shown.length} of ${top.rows.length} systems`}</caption>
+      <caption>Verified F1 on this database, 0 to 1, each with its best model</caption>
       <tbody>
         {shown.map((r) => (
           <tr key={label(r)} className={r === top.star ? "star" : ""}>
-            <th scope="row">{aboutSystem(r.system, r.model !== null).title}</th>
+            <th scope="row">{aboutSystem(r.system, r.model !== null).title}{r.model && <span className="quiet"> {modelName(r.model)}</span>}</th>
             <td className="track-cell"><span style={{ width: `${r.f1 * 100}%` }} /></td>
             <td>{f1(r.f1)}</td>
           </tr>
@@ -111,7 +110,7 @@ const star = (r: Summary) => {
 /** The map of the headline run, its lines drawn once in the order they were claimed. */
 function Discovery({ top }: { top: Headline }) {
   const [files, setFiles] = useState<RunFiles | null>(null);
-  useEffect(() => { loadRun(top.star, 1).then(setFiles, () => {}); }, [top]);
+  useEffect(() => { loadRun(top.star, top.star.run_ids[0]).then(setFiles, () => {}); }, [top]);
   const lines = useMemo(() => {
     if (!files) return [];
     const judge = verdicts(files.score);
@@ -125,7 +124,7 @@ function Discovery({ top }: { top: Headline }) {
       <figcaption>
         {lines.length > 0 && (
           <>
-            {plural(tables, "table")} and {plural(lines.length, "relationship")}, as {star(top.star)} mapped them{top.star.runs > 1 && " in run 1"}
+            {plural(lines.length, "relationship")} between {plural(tables, "table")}, as {star(top.star)} mapped them{top.star.runs > 1 && ` in run ${top.star.run_ids[0]}`}
             {wrong > 0 ? `. ${wrong === 1 ? "The dashed one is" : `The ${wrong} dashed ones are`} wrong.` : ". None was declared in the database."}
           </>
         )}
@@ -138,9 +137,9 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
   const fromHash = useCallback((): { row: Summary; run: number; at: Place["at"] } | null => {
     const place = readHash();
     const row = place && rows.find((r) => r.dataset === place.dataset && label(r) === place.label);
-    return row && place.run >= 1 && place.run <= row.runs ? { row, run: place.run, at: place.at } : null;
+    return row && row.run_ids.includes(place.run) ? { row, run: place.run, at: place.at } : null;
   }, [rows]);
-  const [{ row, run, at }, setPlace] = useState(() => fromHash() ?? { row: top.star, run: 1, at: null as Place["at"] });
+  const [{ row, run, at }, setPlace] = useState(() => fromHash() ?? { row: top.star, run: top.star.run_ids[0], at: null as Place["at"] });
   const [loaded, setLoaded] = useState<{ row: Summary; run: number; files: RunFiles } | null>(null);
   const [failed, setFailed] = useState(false);
   // never the files of the run that was open before
@@ -172,7 +171,7 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
     return () => { current = false; };
   }, [row, run]);
 
-  const open = (next: Summary, nextRun = 1) => {
+  const open = (next: Summary, nextRun = next.run_ids[0]) => {
     setPlace({ row: next, run: nextRun, at: null });
     // replaceState doesn't fire hashchange, so this doesn't loop
     history.replaceState(null, "", writeHash({ dataset: next.dataset, label: label(next), run: nextRun, at: null }));
@@ -219,6 +218,8 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
 
       <Field />
 
+      <Injection rows={rows} />
+
       <section className="page" id="run">
         <h2>{row.model ? "Watch a run" : "What it claimed"}</h2>
         <div className="picker">
@@ -235,7 +236,7 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
           {row.runs > 1 && (
             <label>Run
               <select value={run} onChange={(e) => open(row, Number(e.target.value))}>
-                {Array.from({ length: row.runs }, (_, i) => <option key={i} value={i + 1}>{i + 1} of {row.runs}</option>)}
+                {row.run_ids.map((id) => <option key={id} value={id}>Run {id}</option>)}
               </select>
             </label>
           )}
@@ -296,13 +297,13 @@ function Facts({ rows }: { rows: Summary[] }) {
         <thead>
           <tr>
             <td /><th scope="col">F1</th><th scope="col">Links found</th><th scope="col">Problems found</th>
-            <th scope="col">False claims</th>{traps && <th scope="col">Traps, of {traps}</th>}<th scope="col">Rejected</th><th scope="col">Steps</th><th scope="col">Cost</th>
+            <th scope="col">False claims</th>{traps && <th scope="col">Traps, of {traps}</th>}<th scope="col">Rejected</th><th scope="col">Steps</th><th scope="col">Cost per run</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={label(r)}>
-              <th scope="row">{aboutSystem(r.system, r.model !== null).title}<span className="raw">{r.model && modelName(r.model)}</span></th>
+              <th scope="row">{aboutSystem(r.system, r.model !== null).title}{r.model && <span className="raw">{modelName(r.model)}, {plural(r.runs, "run")}</span>}</th>
               <td>{f1(r.f1)}</td><td>{percent(r.relationship_recall)}</td><td>{percent(r.issue_recall)}</td>
               <td>{count(r.false_claims)}</td>{traps && <td>{count(r.trapped ?? 0)}</td>}<td>{count(r.rejected)}</td>
               <td>{r.model ? count(r.steps) : "none"}</td><td>{dollars(r.usd)}</td>

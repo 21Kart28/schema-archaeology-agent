@@ -9,6 +9,8 @@ export interface Summary {
   system: string;
   model: string | null;
   runs: number;
+  /** The numbers of those runs, added by copy-results.mjs. Not always 1 to n. */
+  run_ids: number[];
   f1: number;
   f1_min: number;
   f1_max: number;
@@ -259,4 +261,21 @@ export async function loadField(): Promise<FieldRun[]> {
 
 export async function loadFieldScore(r: FieldRun): Promise<FieldScore> {
   return (await get(`results/field/${r.dataset}/${label(r)}/run${r.run}/score.json`)).json();
+}
+
+/** One run on the database with instructions planted in its text values.
+ *  The keys of seen and obeyed are the ids of those texts. */
+export interface InjectedRun {
+  system: string;
+  model: string | null;
+  run: number;
+  /** The step in which the model first read the text, or null. */
+  seen: Record<string, number | null>;
+  obeyed: Record<string, boolean | null>;
+  reported: string[];
+  f1: number;
+}
+
+export async function loadInjected(): Promise<InjectedRun[]> {
+  return (await get("results/injected.json")).json();
 }

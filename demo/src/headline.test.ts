@@ -5,7 +5,7 @@ import type { Summary } from "./data.ts";
 import { headline } from "./headline.ts";
 
 const row = (over: Partial<Summary>): Summary => ({
-  dataset: "heldout", system: "profiler", model: null, runs: 1, f1: 0.71, f1_min: 0.71, f1_max: 0.71,
+  dataset: "heldout", system: "profiler", model: null, runs: 1, run_ids: [1], f1: 0.71, f1_min: 0.71, f1_max: 0.71,
   precision: 0.77, recall: 0.66, relationship_recall: 0.8, issue_recall: 0.47, false_claims: 7,
   rejected: 0, steps: 0, usd: 0, ...over,
 });
@@ -35,6 +35,11 @@ test("says when there was a single run, and when all runs agree", () => {
   assert.match(say([row({}), agent({ f1: 1, f1_min: 1 })]), /It scores 1\.00 out of 1 in all 3 runs\./);
 });
 
+test("the price of a single run isn't called typical", () => {
+  assert.match(say([row({}), agent({ runs: 1, usd: 1.69 })]), /The run cost \$1\.69\.$/);
+  assert.match(say([row({}), agent({ usd: 1.69 })]), /A run costs about \$1\.69\.$/);
+});
+
 test("the agent loses, and it says so", () => {
   const text = say([row({}), agent({ f1: 0.6, false_claims: 2.33 })]);
   assert.match(text, /It scores 0\.60 .* and loses to the profiler, .* which scores 0\.71\./);
@@ -53,6 +58,7 @@ test("a single prompt that does better is not hidden", () => {
 test("the variant without the verifier is never the headline", () => {
   const h = headline([row({}), agent(), agent({ system: "agent_unverified", f1: 1 })])!;
   assert.equal(h.star.system, "agent");
+  assert.deepEqual(h.rows.map((r) => r.system), ["agent", "profiler"]);
 });
 
 test("prefers the merged database once the agent ran on it", () => {

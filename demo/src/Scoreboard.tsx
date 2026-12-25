@@ -1,12 +1,13 @@
 import { aboutDatabase, aboutSystem, modelName, sortDatabases } from "./about.ts";
 import { type Summary, label, sortRows } from "./data.ts";
-import { f1 } from "./format.ts";
+import { allRuns, f1 } from "./format.ts";
 
 // Every system against every database, one Verified F1 per cell. The darker a
 // cell, the higher the score. Picking a cell opens that run further down.
 
 const range = (r: Summary) =>
-  f1(r.f1_min) === f1(r.f1_max) ? `in all ${r.runs} runs` : `${f1(r.f1_min)} to ${f1(r.f1_max)}`;
+  r.runs === 1 ? "1 run" :
+  f1(r.f1_min) === f1(r.f1_max) ? `in ${allRuns(r.runs)}` : `${f1(r.f1_min)} to ${f1(r.f1_max)}`;
 
 export default function Scoreboard(props: {
   rows: Summary[];
@@ -17,12 +18,9 @@ export default function Scoreboard(props: {
   const systems = [...new Map(sortRows(props.rows).map((r) => [label(r), r])).values()];
 
   return (
+    <>
     <div className="scroll" tabIndex={0} role="region" aria-label="Scoreboard">
       <table className="board">
-        <caption>
-          Verified F1, from 0 to 1. For a system run several times it is the mean, with the lowest and
-          highest run below it. Pick a score to open the runs behind it.
-        </caption>
         <thead>
           <tr>
             <td />
@@ -47,7 +45,7 @@ export default function Scoreboard(props: {
                     <button className={on ? "score on" : "score"} aria-pressed={on} style={{ ["--score" as string]: `${row.f1 * 100}%` }}
                             onClick={() => props.onPick(row)}>
                       {f1(row.f1)}
-                      {row.runs > 1 && <small>{range(row)}</small>}
+                      {row.model && <small>{range(row)}</small>}
                     </button>
                   </td>
                 );
@@ -57,5 +55,15 @@ export default function Scoreboard(props: {
         </tbody>
       </table>
     </div>
+    <p className="small quiet">
+      Verified F1, from 0 to 1. For a system run several times it is the mean, with the lowest and
+      highest run below it. Pick a score to open the runs behind it.
+    </p>
+    <dl className="systems">
+      {[...new Map(systems.map((s) => [s.system, aboutSystem(s.system, s.model !== null)])).values()].map((s) => (
+        <div key={s.title}><dt>{s.title}</dt><dd>{s.text}</dd></div>
+      ))}
+    </dl>
+    </>
   );
 }
