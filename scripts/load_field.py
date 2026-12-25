@@ -23,9 +23,10 @@ import io
 import re
 import sqlite3
 import tarfile
-import urllib.request
 import zipfile
 from pathlib import Path
+
+from load_samples import fetch
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -53,7 +54,7 @@ def download(url, sha256, dest):
     if not dest.exists():
         print(f"downloading {dest.name}")
         dest.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(url, dest)
+        fetch(url, dest)
     data = dest.read_bytes()
     if hashlib.sha256(data).hexdigest() != sha256:
         raise SystemExit(f"{dest} isn't the file this was written for, delete it and try again")
