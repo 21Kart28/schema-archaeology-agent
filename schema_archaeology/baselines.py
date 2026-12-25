@@ -76,9 +76,9 @@ def single_shot_prompt(db, rows=5):
     return "\n\n".join(parts)
 
 
-def run_one_call(db, llm, prompt, trace=None, limits=None):
+def run_one_call(db, llm, prompt, trace=None):
     """One model call with only the record tools, then stop."""
     return run_agent(
-        db, llm, limits=limits or Limits(steps=1), trace=trace, task=prompt,
+        db, llm, limits=Limits(steps=1), trace=trace, task=prompt,
         system=ONE_CALL, tools=RECORD_TOOLS + [FINISH_TOOL], one_shot=True,
     )
