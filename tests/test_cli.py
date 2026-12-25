@@ -41,3 +41,19 @@ def test_profile_writes_a_report(heldout_path, tmp_path, capsys):
     assert "ORDDTL: ITEM_ID points at rows missing from ITEMMAST (49 rows)" in out
     assert (tmp_path / "out" / "report.md").read_text("utf-8").startswith("# Database report")
     assert (tmp_path / "out" / "report.json").exists()
+
+
+def test_explore_says_why_it_stopped(sqlite_path, tmp_path, capsys, monkeypatch):
+    from schema_archaeology import llm
+
+    class NoKey(llm.FakeLLM):
+        def __init__(self, model, effort):
+            super().__init__([])
+
+        def complete(self, *args):
+            raise TypeError("Could not resolve authentication method")
+
+    monkeypatch.setattr(llm, "ClaudeLLM", NoKey)
+    main([sqlite_path, "explore", "-o", str(tmp_path / "run")])
+    out = capsys.readouterr().out
+    assert "stopped on: error" in out and "Could not resolve authentication" in out
