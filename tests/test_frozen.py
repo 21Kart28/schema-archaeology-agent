@@ -17,6 +17,8 @@ SENT = {
     "single_shot": "76f7aabe8bb2815b",
     # frozen after its development run on merged, before any other database
     "agent_v2": "9c0ce1db9ff8feb5",
+    # version 1 and one more paragraph, frozen before its first run
+    "agent_notes": "01f89986d3b96486",
 }
 
 

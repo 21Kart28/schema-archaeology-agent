@@ -20,7 +20,7 @@ import os
 from pathlib import Path
 from statistics import mean
 
-from .agent import SYSTEM_UNVERIFIED, SYSTEM_V2, Limits, Trace, run_agent
+from .agent import SYSTEM_NOTES, SYSTEM_UNVERIFIED, SYSTEM_V2, Limits, Trace, run_agent
 from .baselines import names_only_prompt, run_name_heuristic, run_one_call, single_shot_prompt
 from .db import connect
 from .llm import DEFAULT_MODEL, PRICES, ClaudeLLM
@@ -45,7 +45,7 @@ DATASETS = {
 }
 NO_LLM = ["name_heuristic", "profiler"]
 PER_RUN_USD = 5.0  # the most one run may cost
-LLM = ["names_only", "single_shot", "agent", "agent_unverified", "hybrid", "agent_v2"]
+LLM = ["names_only", "single_shot", "agent", "agent_unverified", "hybrid", "agent_v2", "agent_notes"]
 
 
 def run_system(system, db, llm, trace, limits):
@@ -68,6 +68,8 @@ def run_system(system, db, llm, trace, limits):
     if system == "agent_v2":
         return run_agent(db, llm, limits, trace, tools=TOOLS_V2, system=SYSTEM_V2,
                          toolbox=ToolboxV2(db)).report
+    if system == "agent_notes":
+        return run_agent(db, llm, limits, trace, system=SYSTEM_NOTES).report
     raise ValueError(f"no such system: {system}")
 
 
@@ -191,9 +193,10 @@ def summarize():
 
 # printed under a database's table in RESULTS.md
 NOTES = {
-    "fresh": "Haiku 5.5 ran on this one for two tests of `agent_v2` against `agent`: runs 1 to 5 are "
-             "the first, 6 to 15 the second. The rows above hold both. Each test is judged with its own "
-             "runs only, in [exam-plan.md](../docs/exam-plan.md).",
+    "fresh": "Haiku 5.5 ran on this one for three tests, each judged with its own runs only, in "
+             "[exam-plan.md](../docs/exam-plan.md). The rows above hold all of them. Runs 1 to 5 of `agent` "
+             "and `agent_v2` are the first test and 6 to 15 the second. Runs 16 to 25 of `agent` and 1 to 10 "
+             "of `agent_notes` are the third.",
 }
 
 

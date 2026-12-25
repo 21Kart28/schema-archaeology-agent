@@ -49,7 +49,7 @@ VERDICTS = {
 # its claims. hybrid is handed the profiler's list, so what it finds it didn't always
 # find by itself.
 EXPLORE = {"agent": ("agent", "agent_unverified"), "hybrid": ("hybrid",),
-           "agent_v2": ("agent_v2",)}
+           "agent_v2": ("agent_v2",), "agent_notes": ("agent_notes",)}
 LIMITS = ("steps", "tokens", "seconds", "usd", "max_tokens")
 
 

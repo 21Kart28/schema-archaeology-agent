@@ -4,8 +4,8 @@ Written on Dec 25, 2026, 13:29 UTC, by a separate Claude session that reviewed b
 
 Frozen:
 
-- Version 2: commit ef9f0a3 plus the fixes of the review, made in the next commit on schema_archaeology/. Whoever wrote those fixes had already seen `fresh`. They were found and tested on `merged`. `cat agent.py tools.py tools_v2.py rivals.py verify.py score.py | sha256sum` in schema_archaeology/ starts with 99c2e82b035a60b5.
-- The database: commit b0ce69b. Compare the content, not the file (the file holds the SQLite version that wrote it): sha256 over `iterdump()` starts with eeb55da74c2cf73f (tests/test_fresh.py checks it).
+- Version 2: commit f904cd5 plus the fixes of the review, made in the next commit on schema_archaeology/. Whoever wrote those fixes had already seen `fresh`. They were found and tested on `merged`. `cat agent.py tools.py tools_v2.py rivals.py verify.py score.py | sha256sum` in schema_archaeology/ starts with 99c2e82b035a60b5.
+- The database: commit 8cc3f62. Compare the content, not the file (the file holds the SQLite version that wrote it): sha256 over `iterdump()` starts with eeb55da74c2cf73f (tests/test_fresh.py checks it).
 - The answer key: ground_truth/fresh.toml of the same commit plus the four [[conditional]] entries for tRcpt.RefNo, nothing else. The sha256 of the file starts with e59d7cd55fb8350a.
 - The scorer: score.py of the commit the runs are started from. After the first run none of this changes.
 
@@ -150,6 +150,26 @@ This doesn't show that the two are the same. By a t interval, version 2 could ma
 
 **Something neither test was about.** `fresh` has a table, `memo`, where the rules of the place are written down. Of the 30 Haiku runs in the two tests, 7 read it. They found 7 to 11 of the 20 problems. The 23 others found 0 to 4. That was noticed afterwards, like the false claims were, so it's a reason for the next test and not a result.
 
-# What changed after both tests
+# A third test, of one paragraph: read the notes first
 
-The text at the top of verify.py, which claimed more than the file does. No code changed, but the sha256 of the six files is a different one now. The runs were made with the one at the top of this page.
+Written on Dec 25, 2026, 14:18 UTC, before any run. No model has been given this prompt yet.
+
+The 7 of 30 Haiku runs that read the notes table of `fresh` found more problems. That can have two reasons: reading helps, or the runs that are more thorough anyway also read more. So `agent_notes` is told to read. It is version 1 with one more paragraph in its prompt:
+
+> First read what the database says about itself. Look for tables of notes, codes, settings or comments and read them in full. A row that breaks a rule written there is an issue, and a reason written there can explain a row that only looks wrong.
+
+- **What runs:** Haiku 5.5 on `fresh`, 10 new runs of `agent` and 10 of `agent_notes`, 100 steps, effort medium. Four jobs of 5 at the same time. The prompt and tools of `agent` are the ones that were measured before (tests/test_frozen.py), and so are the answer key, the database and the scorer.
+- **What counts:** only these 20 runs.
+- **Test 1:** problems found per run, of 20. **Test 2:** Verified F1, with a difference of at least 0.03. A two-sided permutation test over all splits for both, and Holm's rule: 0.025 for the smaller p, 0.05 for the other.
+- **If test 1 is real:** "told to read the notes first, Haiku finds more problems on a database that has notes", with both means and the price per run.
+- **If test 2 is real too:** "and it scores higher". If only test 1 is, the sentence has to say that the score didn't measurably change. If F1 or problems are really lower, that is the sentence.
+- **Shown next to them, and deciding nothing:** how many runs read the table, relationships found, false claims, traps.
+- A run that ends in an API error may be started again once. One that the cap cuts off is left out, and that is said.
+
+**What it can't show.** The paragraph was written after seeing what reading does on this very database, so this isn't an exam on something unseen. It can only say whether the instruction causes the gain here. Every agent run on `merged` read the notes there without being told, so there was nothing to test on it. A database without notes gains nothing, and whether the paragraph costs something there isn't measured.
+
+# What changed after the first two tests
+
+The text at the top of verify.py, which claimed more than the file does, and the paragraph of `agent_notes` in agent.py. What `agent` and `agent_v2` send and how claims are checked is the same, but the sha256 of the six files is a different one now. The first two tests were made with the one at the top of this page.
+
+The commits were also written again on that day to correct their author lines. Contents and dates are the same, the hashes are new, and the ones on this page are the new ones. The logs in Actions show the old ones.
