@@ -18,8 +18,8 @@ const say = (rows: Summary[]) => headline(rows)!.sentences.join(" ");
 
 test("only systems with no model", () => {
   const text = say([names, row({})]);
-  assert.match(text, /^The agent has no scored run yet\. On a database invented for this test/);
-  assert.match(text, /the profiler, the best system so far, found 80% .* 47% .* made 7 false claims/);
+  assert.match(text, /^The agent has no scored run yet\. The best system so far is the profiler, which uses no AI model\./);
+  assert.match(text, /On a database invented for this test, which no model has seen, it found 80% .* 47% .* made 7 false claims\./);
   assert.match(text, /scores 0\.71 out of 1\./);
 });
 
@@ -63,7 +63,7 @@ test("prefers the merged database once the agent ran on it", () => {
 
 test("unknown databases and systems still read as a sentence", () => {
   const text = say([row({ dataset: "hr_dump", system: "new_thing" })]);
-  assert.match(text, /On the hr_dump database, new thing, the best system so far, found/);
+  assert.match(text, /The best system so far is new thing, .* On the hr_dump database, it found/);
 });
 
 test("never rounds up to perfect", () => {

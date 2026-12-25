@@ -193,18 +193,18 @@ export default function Replay(props: {
             <span>{now.step.seconds > 0 && `The model took ${seconds(now.step.seconds)}. `}{dollars(now.step.usd)} spent by now.</span>
           </p>
           <Reasoning key={now.step.step} step={now.step} open={now.n === 1} />
-          {now.step.text && <div className="said"><h4>What it says</h4><p>{now.step.text}</p></div>}
+          {now.step.text && <div className="said"><h3>What it says</h3><p>{now.step.text}</p></div>}
           {now.step.failure && (
             <div className="verdict wrong"><strong>The API failed and the run ended here.</strong> {now.step.failure}</div>
           )}
           {now.call && (
             <article className="call">
-              <h4>{what} <code>{now.call.call.name}</code></h4>
+              <h3>{what} <code>{now.call.call.name}</code></h3>
               <Input call={now.call.call} />
               {isClaim(now.call.call.name)
                 ? <ClaimResult moment={now} report={report} verdicts={verdicts} checked={props.checked} />
                 : <div className={now.call.error ? "came-back failed" : "came-back"}>
-                    <h5>{now.call.error ? "What came back: an error" : "What came back"}</h5>
+                    <h4>{now.call.error ? "What came back: an error" : "What came back"}</h4>
                     {/* a new key folds a long table up again for the next call */}
                     <Result key={index} text={now.call.result} />
                   </div>}
@@ -212,7 +212,7 @@ export default function Replay(props: {
           )}
         </div>
         <div className="sofar">
-          <h4>Found so far</h4>
+          <h3>Found so far</h3>
           <p>{plural(links, "relationship")}, {plural(problems, "data problem")}, {turnedDown} rejected</p>
           <TableMap lines={lines} extra={extra} title="Relationships accepted so far" />
         </div>
@@ -232,7 +232,7 @@ function Reasoning({ step, open }: { step: Step; open: boolean }) {
   const long = step.thinking.length > 420;
   return (
     <div className="thinking">
-      <h4>What it is thinking <span className="quiet small">(the API's summary)</span></h4>
+      <h3>What it is thinking <span className="quiet small">(the API's summary)</span></h3>
       <p className={long && !all ? "cut" : ""}>
         {step.thinking.trim().replace(/\*\*\n+/g, "**\n").split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
       </p>

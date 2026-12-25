@@ -67,9 +67,13 @@ export function headline(rows: Summary[]): Headline | null {
 
   if (!agent) {
     const star = best(mine)!;
+    const which = star.model
+      ? `is ${inText(star)} on ${modelName(star.model)}`
+      : `is ${inText(star)}, which uses no AI model`;
     const sentences = [
-      `The agent has no scored run yet. ${about.on}, ${inText(star)}, the best system so far, ` +
-        `${foundText(star)}. It scores ${f1(star.f1)} out of 1${spread(star)}.`,
+      `The agent has no scored run yet. The best system so far ${which}.`,
+      `${about.on}, it ${foundText(star)}.`,
+      `It scores ${f1(star.f1)} out of 1${spread(star)}.`,
     ];
     return { dataset, star, rows: ranked(mine, star), sentences };
   }

@@ -139,13 +139,16 @@ The last two are the space an LLM has to win in. Whether it does is what the mis
 
 ## Demo site
 
-[`demo/`](demo/) is a small React and TypeScript site that shows these results as a grid (every planted item against every system) and replays any run step by step: each tool call, the SQL, what came back, and which claims the verifier accepted or sent back. It reads the committed files in `results/` and computes nothing live.
+[`demo/`](demo/) is a React and TypeScript site that shows these results. It opens with the result in a sentence, then the scores of every system on every database, score against cost, and what each system found and missed. Any run with a trace can be replayed call by call: the model's reasoning, the SQL, what came back, which claims the verifier accepted or sent back, and the map of the tables as it grows. The address follows along, so a link opens the exact call you were looking at. It reads the committed files in `results/` and computes nothing live.
 
 ```
 cd demo
 npm install
 npm run dev
+npm test        # the result sentence and the map layout
 ```
+
+New databases and systems show up by themselves. Their descriptions are in [`demo/src/about.ts`](demo/src/about.ts).
 
 ## Use it from Claude Code or Claude Desktop
 

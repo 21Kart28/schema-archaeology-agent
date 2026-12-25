@@ -82,11 +82,14 @@ function Hero({ top, failed }: { top: Headline | null; failed: boolean }) {
 
 /** The score of each system on the headline database. */
 function Bars({ top }: { top: Headline }) {
+  // five at most, and always the one the sentence is about
+  const best = top.rows.slice(0, 5);
+  const shown = best.includes(top.star) ? best : [...best.slice(0, 4), top.star];
   return (
     <table className="bars">
-      <caption>Score on this database (Verified F1, 0 to 1)</caption>
+      <caption>Score on this database (Verified F1, 0 to 1){top.rows.length > 5 && `, ${shown.length} of ${top.rows.length} systems`}</caption>
       <tbody>
-        {top.rows.slice(0, 5).map((r) => (
+        {shown.map((r) => (
           <tr key={label(r)} className={r === top.star ? "star" : ""}>
             <th scope="row">{aboutSystem(r.system, r.model !== null).title}</th>
             <td className="track-cell"><span style={{ width: `${r.f1 * 100}%` }} /></td>
