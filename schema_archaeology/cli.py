@@ -1,5 +1,7 @@
 import argparse
+import json
 import sys
+from pathlib import Path
 
 import psycopg
 
@@ -62,7 +64,66 @@ def parse_args(argv):
     select.add_argument("query")
     select.add_argument("-n", "--limit", type=int, default=MAX_ROWS)
 
+    profile = commands.add_parser(
+        "profile", help="find relationships and issues by measuring the data (no LLM)")
+    profile.add_argument("-o", "--out", help="folder for report.json and report.md")
+
+    explore = commands.add_parser(
+        "explore", help="let the agent explore the database (uses the Claude API)")
+    explore.add_argument("-o", "--out", default="run", help="folder for the report and trace")
+    explore.add_argument("--model", default=None)
+    explore.add_argument("--effort", default="medium")
+    explore.add_argument("--steps", type=int, default=60, help="most model calls allowed")
+    explore.add_argument("--max-usd", type=float, default=2.0, help="stop at this cost")
+    explore.add_argument("--hybrid", action="store_true",
+                         help="give the agent the profiler's findings to start from")
+
     return parser.parse_args(argv)
+
+
+def save(folder, report, db):
+    from .report import render
+
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "report.json").write_text(json.dumps(report, indent=1, default=str), "utf-8")
+    (folder / "report.md").write_text(render(report, db), "utf-8")
+    print(f"\nwrote {folder / 'report.md'} and {folder / 'report.json'}")
+
+
+def print_findings(report):
+    print(f"{len(report['relationships'])} relationships")
+    for rel in report["relationships"]:
+        print(f"  {rel['from']} -> {rel['to']}")
+    print(f"\n{len(report['issues'])} issues")
+    for issue in report["issues"]:
+        print(f"  {issue['table']}: {issue['description']} ({issue['rows']} rows)")
+    if report["rejected"]:
+        print(f"\n{len(report['rejected'])} claims rejected by the verifier")
+
+
+def run_profile(db, args):
+    from .profiler import run_profiler
+
+    report = run_profiler(db)
+    print_findings(report)
+    if args.out:
+        save(args.out, report, db)
+
+
+def run_explore(db, args):
+    # imported here so the other commands work without the anthropic package
+    from .agent import Limits, Trace, run_agent
+    from .llm import DEFAULT_MODEL, ClaudeLLM
+    from .profiler import hints, profile
+
+    llm = ClaudeLLM(args.model or DEFAULT_MODEL, args.effort)
+    trace = Trace(Path(args.out) / "trace.jsonl")
+    start = hints(profile(db)) if args.hybrid else None
+    run = run_agent(db, llm, Limits(steps=args.steps, usd=args.max_usd), trace, hints=start)
+    print_findings(run.report)
+    print(f"\nstopped on: {run.stopped}. {run.steps} steps, about ${run.usd:.2f}")
+    save(args.out, run.report, db)
 
 
 def main(argv=None):
@@ -77,6 +138,10 @@ def main(argv=None):
             print_table(db.describe_table(args.table))
         elif args.command == "sample":
             print_result(db.sample_rows(args.table, args.limit))
+        elif args.command == "profile":
+            run_profile(db, args)
+        elif args.command == "explore":
+            run_explore(db, args)
         else:
             print_result(db.run_select(args.query, args.limit))
         db.close()

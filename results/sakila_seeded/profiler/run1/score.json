@@ -1,0 +1,84 @@
+{
+ "f1": 0.6,
+ "precision": 0.5526315789473685,
+ "recall": 0.65625,
+ "correct": 21,
+ "false": 17,
+ "missed": 11,
+ "relationships": {
+  "precision": 0.48,
+  "recall": 0.5714285714285714,
+  "found": [
+   "address.city_id -> city.city_id",
+   "city.country_id -> country.country_id",
+   "customer.store_id -> store.store_id",
+   "film_actor.actor_id -> actor.actor_id",
+   "film_actor.film_id -> film.film_id",
+   "film_category.category_id -> category.category_id",
+   "inventory.film_id -> film.film_id",
+   "inventory.store_id -> store.store_id",
+   "payment.staff_id -> staff.staff_id",
+   "payment.rental_id -> rental.rental_id",
+   "rental.inventory_id -> inventory.inventory_id",
+   "rental.staff_id -> staff.staff_id"
+  ],
+  "missed": [
+   "customer.address_id -> address.address_id",
+   "film.language_id -> language.language_id",
+   "film_category.film_id -> film.film_id",
+   "payment.customer_id -> customer.customer_id",
+   "rental.customer_id -> customer.customer_id",
+   "staff.store_id -> store.store_id",
+   "store.manager_staff_id -> staff.staff_id",
+   "staff.address_id -> address.address_id",
+   "store.address_id -> address.address_id"
+  ],
+  "wrong": [
+   "customer.store_id -> staff.staff_id",
+   "customer.address_id -> city.city_id",
+   "customer.active -> staff.staff_id",
+   "customer.active -> store.store_id",
+   "film.language_id -> staff.staff_id",
+   "film.language_id -> store.store_id",
+   "film.rental_duration -> category.category_id",
+   "film.length -> actor.actor_id",
+   "inventory.store_id -> staff.staff_id",
+   "payment.customer_id -> city.city_id",
+   "payment.staff_id -> store.store_id",
+   "rental.customer_id -> city.city_id",
+   "rental.staff_id -> store.store_id"
+  ],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.8181818181818182,
+  "found": [
+   "active-flags-disagree",
+   "blank-districts",
+   "blank-phones",
+   "duplicate-customers",
+   "film-actors-without-actor",
+   "payments-without-staff",
+   "rentals-without-inventory",
+   "returned-before-rented",
+   "zero-length-films"
+  ],
+  "missed": [
+   "negative-payments",
+   "payments-on-wrong-rental"
+  ],
+  "failed": [],
+  "unmatched": [
+   "address: postal_code is nearly unique but some values repeat",
+   "city: city is nearly unique but some values repeat",
+   "customer: address_id points at rows missing from city",
+   "customer: first_name is nearly unique but some values repeat"
+  ],
+  "allowed": [
+   "payment: amount is zero or negative in a few rows"
+  ]
+ },
+ "hallucinated": 13,
+ "queries": 42,
+ "queries_per_fact": 2.0
+}

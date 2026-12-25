@@ -32,3 +32,12 @@ def test_errors_are_readable(sqlite_path):
         main([sqlite_path, "select", "DROP TABLE artist"])
     with pytest.raises(SystemExit, match="error: no such database"):
         main(["missing.sqlite", "tables"])
+
+
+def test_profile_writes_a_report(heldout_path, tmp_path, capsys):
+    main([heldout_path, "profile", "-o", str(tmp_path / "out")])
+    out = capsys.readouterr().out
+    assert "ORDHDR.CUSTNO -> CUSTMAST.CUSTNO" in out
+    assert "ORDDTL: ITEM_ID points at rows missing from ITEMMAST (49 rows)" in out
+    assert (tmp_path / "out" / "report.md").read_text("utf-8").startswith("# Database report")
+    assert (tmp_path / "out" / "report.json").exists()
