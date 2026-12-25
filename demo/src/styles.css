@@ -94,7 +94,7 @@ summary:hover { text-decoration: underline; text-underline-offset: 3px; }
 .bars td { padding: 2px 0; font-variant-numeric: tabular-nums; }
 .bars td:last-child { width: 3.2em; text-align: right; }
 .track-cell span { display: block; height: 12px; min-width: 2px; background: var(--muted); border-radius: 0 3px 3px 0; opacity: 0.55; }
-.star th, .star td { font-weight: 700; }
+.star th, .star td, .star .quiet { font-weight: 700; }
 .star .track-cell span { background: var(--right); opacity: 1; }
 .discovery { margin: 0; }
 .frame { height: 500px; background: var(--sheet); border: 1px solid var(--rule); padding: 12px; }
@@ -107,7 +107,6 @@ summary:hover { text-decoration: underline; text-underline-offset: 3px; }
 table { font-variant-numeric: tabular-nums; }
 .raw { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
 .board { border-collapse: separate; border-spacing: 3px; width: 100%; }
-.board caption { text-align: left; caption-side: bottom; color: var(--muted); font-size: 0.875rem; padding: 8px 3px; }
 .board th { text-align: left; font-weight: 600; font-stretch: 90%; line-height: 1.25; padding: 4px 8px 4px 0; vertical-align: bottom; }
 .board thead th { min-width: 104px; padding-left: 4px; }
 .board tbody th { vertical-align: middle; min-width: 132px; }
@@ -121,12 +120,17 @@ table { font-variant-numeric: tabular-nums; }
 .score:hover { outline: 2px solid var(--muted); }
 .score.on { outline: 3px solid var(--ink); }
 .score:focus-visible { outline: 3px solid var(--here); }
+.scroll + p.small { margin-top: 10px; }
+.systems { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 10px 32px; margin: 24px 0 0; font-size: 0.875rem; }
+.systems dt { font-weight: 600; font-stretch: 90%; }
+.systems dd { margin: 0; color: var(--muted); }
 .none { text-align: center; color: var(--muted); font-size: 0.8125rem; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; margin-top: 48px; align-items: start; }
 .split h3 { margin-bottom: 8px; }
 .facts { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
 .facts th, .facts td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--rule); text-align: right; font-weight: 400; vertical-align: top; }
 .facts thead th { vertical-align: bottom; line-height: 1.2; color: var(--muted); font-size: 0.8125rem; }
+.facts thead th:first-child { text-align: left; }
 .facts tbody th { text-align: left; font-weight: 600; font-stretch: 90%; min-width: 120px; }
 .wide { margin-top: 24px; }
 .note { margin: 12px 0; }

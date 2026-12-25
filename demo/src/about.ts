@@ -2,6 +2,8 @@
 // only place to edit when a new one is added. Anything that isn't listed here
 // still shows up on the site, under its own name and without a description.
 
+export const REPO = "https://github.com/21Kart28/schema-archaeology-agent";
+
 export interface Database {
   title: string;
   text: string;
@@ -22,12 +24,12 @@ const DATABASES: Record<string, Database> = {
   },
   sakila_obf: {
     title: "Film rental, renamed",
-    text: "The film rental database with every table and column renamed to t_01, c_001.",
+    text: "The film rental database with every table and column renamed to t_01, c_001. The rows are the original ones, so models can still recognize it.",
     on: "On the Sakila sample database with every name scrambled",
   },
   chinook_obf: {
     title: "Music shop, renamed",
-    text: "The music shop database with every table and column renamed to t_01, c_001.",
+    text: "The music shop database with every table and column renamed to t_01, c_001. The rows are the original ones, so models can still recognize it.",
     on: "On the Chinook sample database with every name scrambled",
   },
   sakila_seeded: {

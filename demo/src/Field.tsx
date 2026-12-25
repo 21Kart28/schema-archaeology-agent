@@ -41,6 +41,7 @@ function Database({ name, runs }: { name: string; runs: FieldRun[] }) {
   const systems = [...new Set(runs.map(label))].map((l) => runs.filter((r) => label(r) === l));
   const about = aboutDatabase(name);
   const remembered = runs.filter((r) => r.system === "names_only");
+  const turnedDown = runs.filter((r) => r.wrongly_rejected > 0).length;
   return (
     <div>
       <h3>{about.title}</h3>
@@ -70,6 +71,12 @@ function Database({ name, runs }: { name: string; runs: FieldRun[] }) {
           The database is public, so a model may know it. One that saw only the names of the tables
           still found {range(remembered, (r) => r.found)} of the {runs[0].documented} documented
           links. Finding them all is not proof of exploring well.
+        </p>
+      )}
+      {turnedDown > 0 && (
+        <p className="small note">
+          In {turnedDown} of the {runs.length} runs here, a documented link was claimed and our own
+          verifier turned it down. Those count as not found.
         </p>
       )}
       <details onToggle={(e) => setOpen(e.currentTarget.open)}>

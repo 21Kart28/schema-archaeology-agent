@@ -32,7 +32,7 @@ export default function Items({ systems }: { systems: Summary[] }) {
   useEffect(() => {
     let current = true;
     const scoresOf = (s: Summary) =>
-      Promise.all(Array.from({ length: s.runs }, (_, i) => loadScore(s, i + 1)));
+      Promise.all(s.run_ids.map((run) => loadScore(s, run)));
     Promise.all(systems.map(scoresOf)).then((all) => {
       if (!current) return;
       const tallies = all.map(tally);
@@ -46,6 +46,8 @@ export default function Items({ systems }: { systems: Summary[] }) {
   if (!columns.length) return <p className="quiet">The score files didn't load. Reload the page to try again.</p>;
 
   return (
+    <>
+    <p className="small quiet">A full square was found in every run, a part-filled one in some of them, an empty one in none.</p>
     <div className="scroll" tabIndex={0} role="region" aria-label="Every item and who found it">
       <table className="items">
         <thead>
@@ -83,5 +85,6 @@ export default function Items({ systems }: { systems: Summary[] }) {
         })}
       </table>
     </div>
+    </>
   );
 }

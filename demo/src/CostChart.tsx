@@ -73,7 +73,7 @@ export default function CostChart(props: {
     .filter((v) => v >= floor - 1e-9 && (1 - floor < 0.55 || Math.round(v * 10) % 2 === 0));
 
   const points = props.rows.map((row) => ({ row, x: x(row.usd), y: y(row.f1) }));
-  const labels = width ? placeLabels(points, right, y) : new Map<string, Spot>();
+  const labels = width ? placeLabels([...points].sort((a, b) => Number(b.row === props.picked) - Number(a.row === props.picked)), right, y) : new Map<string, Spot>();
   const shown = props.rows.find((r) => label(r) === hover);
 
   return (
@@ -165,23 +165,24 @@ function Key({ rows }: { rows: Summary[] }) {
   );
 }
 
-interface Spot { x: number; y: number; anchor: "start" | "end" }
+interface Spot { x: number; y: number; anchor: "start" | "middle" | "end" }
 
 /** Puts a name next to each point where it fits, trying a few places. A name
- *  that would land on something else is left out. The tooltip and table have it. */
+ *  that would land on something else is left out. The tooltip and table have it.
+ *  The first points get the best places, so the picked one comes first. */
 function placeLabels(points: { row: Summary; x: number; y: number }[], right: number, y: (v: number) => number) {
   const taken = points.map((p) => ({ x1: p.x - 9, x2: p.x + 9, y1: Math.min(p.y - 9, y(p.row.f1_max)), y2: Math.max(p.y + 9, y(p.row.f1_min)) }));
   const spots = new Map<string, Spot>();
   for (const p of points) {
     const wide = fullName(p.row).length * 6.6;
-    for (const [dx, dy] of [[13, 0], [-13, 0], [13, -13], [13, 13], [-13, -13], [-13, 13], [13, 24], [-13, 24]]) {
-      const x1 = dx > 0 ? p.x + dx : p.x + dx - wide;
+    for (const [dx, dy] of [[13, 0], [-13, 0], [13, -13], [13, 13], [-13, -13], [-13, 13], [0, -20], [0, 20], [13, 24], [-13, 24]]) {
+      const x1 = dx > 0 ? p.x + dx : dx < 0 ? p.x + dx - wide : p.x - wide / 2;
       const area = { x1, x2: x1 + wide, y1: p.y + dy - 8, y2: p.y + dy + 8 };
       const free = area.x1 > LEFT && area.x2 < right + 14 && area.y1 > 2 && area.y2 < HEIGHT - BOTTOM &&
         taken.every((t) => area.x2 < t.x1 || area.x1 > t.x2 || area.y2 < t.y1 || area.y1 > t.y2);
       if (free) {
         taken.push(area);
-        spots.set(label(p.row), { x: p.x + dx, y: p.y + dy, anchor: dx > 0 ? "start" : "end" });
+        spots.set(label(p.row), { x: p.x + dx, y: p.y + dy, anchor: dx > 0 ? "start" : dx < 0 ? "end" : "middle" });
         break;
       }
     }
