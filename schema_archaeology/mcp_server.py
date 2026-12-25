@@ -1,6 +1,6 @@
 """The same tools the agent has, as an MCP server.
 
-    schema-archaeology my.sqlite mcp
+    schema-archaeology my.sqlite mcp          # --v2 for the tools of agent_v2
 
 MCP is the protocol Claude Code, Claude Desktop and other clients use to call
 tools that live in another process. The client starts this command and talks to
@@ -21,7 +21,8 @@ from mcp.server import Server
 from mcp.server.stdio import stdio_server
 
 from .report import render
-from .tools import READ_TOOLS, RECORD_TOOLS, Toolbox, tool
+from .tools import Toolbox, tool
+from .tools_v2 import ToolboxV2
 
 INSTRUCTIONS = """\
 Read-only access to one database, and a notebook for what you find in it. Look \
@@ -39,16 +40,15 @@ REPORT_TOOL = tool(
     [],
 )
 
-# finish is left out. It ends the agent's loop, and there is no loop to end.
-MCP_TOOLS = READ_TOOLS + RECORD_TOOLS + [REPORT_TOOL]
 
-
-def make_server(db):
+def make_server(db, v2=False):
     """A server for one database. Findings last as long as the process does."""
-    box = Toolbox(db)
+    box = ToolboxV2(db) if v2 else Toolbox(db)
+    # finish is left out. It ends the agent's loop, and there is no loop to end.
+    tools = [t for t in box.tools if t["name"] != "finish"] + [REPORT_TOOL]
 
     async def list_tools(ctx, params):
-        return types.ListToolsResult(tools=[types.Tool(**t) for t in MCP_TOOLS])
+        return types.ListToolsResult(tools=[types.Tool(**t) for t in tools])
 
     async def call_tool(ctx, params):
         if params.name == "get_report":
@@ -65,11 +65,11 @@ def make_server(db):
                   on_list_tools=list_tools, on_call_tool=call_tool)
 
 
-async def serve(db):
-    server = make_server(db)
+async def serve(db, v2):
+    server = make_server(db, v2)
     async with stdio_server() as (read, write):
         await server.run(read, write, server.create_initialization_options())
 
 
-def run(db):
-    asyncio.run(serve(db))
+def run(db, v2=False):
+    asyncio.run(serve(db, v2))

@@ -86,3 +86,12 @@ def test_mcp_without_the_extra_says_what_to_install(sqlite_path, monkeypatch):
     monkeypatch.delitem(sys.modules, "schema_archaeology.mcp_server", raising=False)
     with pytest.raises(SystemExit, match="pip install"):
         main([sqlite_path, "mcp"])
+
+
+@pytest.mark.parametrize("flags, v2", [([], False), (["--v2"], True)])
+def test_mcp_offers_version_1_unless_told_otherwise(sqlite_path, monkeypatch, flags, v2):
+    server = pytest.importorskip("schema_archaeology.mcp_server", exc_type=ImportError)
+    asked = []
+    monkeypatch.setattr(server, "run", lambda db, v2: asked.append(v2))
+    main([sqlite_path, "mcp", *flags])
+    assert asked == [v2]
