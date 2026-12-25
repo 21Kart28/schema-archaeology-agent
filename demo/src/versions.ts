@@ -16,7 +16,7 @@ const TESTS: Test[] = [
   },
   {
     model: "claude-haiku-5-5", name: "second test", from: 6, to: 15,
-    verdict: "Ten new runs of each, to test the false claims alone. No measurable difference, in false claims or in F1. The gap from the first test didn't come back.",
+    verdict: "Ten new runs of each, to test the false claims. No measurable difference, in false claims or in F1. The gap from the first test didn't come back.",
   },
   {
     model: "claude-sonnet-5-6", name: "first test", from: 1, to: 3,
