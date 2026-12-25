@@ -1,0 +1,19 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier",
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa"
+ ],
+ "missed": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "wrongly_rejected": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "to_check": [],
+ "issues_to_check": [
+  "airports: EEN (Dillant Hopkins Airport, NH) has latitude and longitude swapped: lat 72.27 and lon 42.90 (should be about 42.9 N, -72.27 W). (1 rows)",
+  "airports: tzone (IANA timezone) is NULL for three airports even though tz and dst are filled in. (3 rows)"
+ ]
+}

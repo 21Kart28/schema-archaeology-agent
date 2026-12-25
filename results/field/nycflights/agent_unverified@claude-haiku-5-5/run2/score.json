@@ -1,0 +1,17 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier",
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa",
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "missed": [],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "flights: dest code has no matching airport in airports.faa (7,602 rows, mostly Puerto Rico codes SJU, BQN, STT, PSE). (7602 rows)",
+  "flights: time_hour has no matching hourly observation in weather (1,293 rows, 37 distinct hours between 2013-08-19 and 2014-01-01). (1293 rows)",
+  "flights: tailnum is not null but has no matching aircraft in planes (50,094 rows). (50094 rows)"
+ ]
+}

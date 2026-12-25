@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "Judging by table names alone, this looks like an order management and inventory database. No relationships or issues were recorded, because column names and data weren't available.\n\nLikely links, all unverified:\n- ORDHDR \u2192 CUSTMAST (customer), and possibly EMPL (salesperson)\n- ORDDTL \u2192 ORDHDR (order) and ITEMMAST (item)\n- ITEMMAST \u2192 ITMCAT (category), and possibly VENDOR (supplier)\n- INVBAL \u2192 ITEMMAST (item) and WHSE (warehouse)\n- SHPMT \u2192 ORDHDR (order), and possibly WHSE (ship-from)\n- PMTS \u2192 ORDHDR or CUSTMAST\n- CUSTMAST, WHSE or EMPL \u2192 REGION\n- X_AUDIT_LOG: probably an audit log, with no link assumed\n\nTo confirm these, I need each table's columns, ideally with types and primary keys.",
+ "run": {
+  "model": "claude-sonnet-5-6",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 594,
+   "cache_read": 1276,
+   "cache_write": 0
+  },
+  "usd": 0.0061,
+  "seconds": 4.5
+ }
+}

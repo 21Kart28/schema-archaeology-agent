@@ -1,0 +1,225 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "SELECT (SELECT count(*) FROM flights) AS n_flights, (SELECT count(*) FROM flights WHERE carrier IS NOT NULL AND carrier NOT IN (SELECT carrier FROM airlines)) AS bad_carrier, (SELECT count(*) FROM flights WHERE origin IS NOT NULL AND origin NOT IN (SELECT faa FROM airports)) AS bad_origin, (SELECT count(*) FROM flights WHERE dest IS NOT NULL AND dest NOT IN (SELECT faa FROM airports)) AS bad_dest, (SELECT count(*) FROM flights WHERE tailnum IS NOT NULL AND tailnum NOT IN (SELECT tailnum FROM planes)) AS bad_tailnum, (SELECT count(*) FROM weather WHERE origin IS NOT NULL AND origin NOT IN (SELECT faa FROM airports)) AS bad_weather_origin, (SELECT count(*) FROM flights WHERE time_hour IS NOT NULL AND time_hour NOT IN (SELECT time_hour FROM weather)) AS bad_time_hour"
+  },
+  {
+   "id": "q2",
+   "sql": "SELECT (SELECT count(*) FROM airlines) a, (SELECT count(DISTINCT carrier) FROM airlines) ac, (SELECT count(*) FROM airports) p, (SELECT count(DISTINCT faa) FROM airports) pc, (SELECT count(*) FROM planes) pl, (SELECT count(DISTINCT tailnum) FROM planes) plc, (SELECT count(*) FROM weather) w, (SELECT count(*) FROM weather WHERE origin IS NULL) wnull"
+  },
+  {
+   "id": "q3",
+   "sql": "SELECT dest, count(*) n FROM flights WHERE dest NOT IN (SELECT faa FROM airports) AND dest IS NOT NULL GROUP BY dest ORDER BY n DESC"
+  },
+  {
+   "id": "q4",
+   "sql": "SELECT f.tailnum, count(*) n FROM flights f WHERE f.tailnum IS NOT NULL AND f.tailnum NOT IN (SELECT tailnum FROM planes) GROUP BY f.tailnum ORDER BY n DESC LIMIT 10"
+  },
+  {
+   "id": "q5",
+   "sql": "SELECT count(*) FROM flights WHERE tailnum IS NULL OR tailnum = ''"
+  },
+  {
+   "id": "q6",
+   "sql": "SELECT (SELECT count(*) FROM (SELECT year,month,day,hour,origin FROM weather GROUP BY 1,2,3,4,5 HAVING count(*)>1)) AS dup_weather_keys, (SELECT count(*) FROM (SELECT tailnum FROM planes GROUP BY 1 HAVING count(*)>1)) dup_planes, (SELECT count(*) FROM (SELECT year,month,day,flight,carrier,origin FROM flights GROUP BY 1,2,3,4,5,6 HAVING count(*)>1)) dup_flights, (SELECT count(*) FROM flights WHERE time_hour IS NULL) null_time_hour, (SELECT count(*) FROM flights WHERE time_hour NOT IN (SELECT time_hour FROM weather) AND time_hour IS NOT NULL) bad_th, (SELECT min(air_time)||'-'||max(air_time) FROM flights) air_rng, (SELECT min(distance)||'-'||max(distance) FROM flights) dist_rng, (SELECT min(month)||'-'||max(month) FROM flights) mon_rng, (SELECT min(dep_delay)||'-'||max(dep_delay) FROM flights) dep_rng, (SELECT min(arr_delay)||'-'||max(arr_delay) FROM flights) arr_rng"
+  },
+  {
+   "id": "q7",
+   "sql": "SELECT (SELECT min(year)||'-'||max(year) FROM planes) py, (SELECT min(seats)||'-'||max(seats) FROM planes) seats, (SELECT min(engines)||'-'||max(engines) FROM planes) eng, (SELECT count(*) FROM planes WHERE year>2013 OR year<1900) badyear, (SELECT min(temp)||'-'||max(temp) FROM weather) temp, (SELECT min(humid)||'-'||max(humid) FROM weather) humid, (SELECT min(wind_dir)||'-'||max(wind_dir) FROM weather) wd, (SELECT min(hour)||'-'||max(hour) FROM flights) hr, (SELECT count(*) FROM flights WHERE hour=24 OR minute>59) badtime"
+  },
+  {
+   "id": "q8",
+   "sql": "SELECT w.rowid, w.origin, w.year, w.month, w.day, w.hour, w.temp, w.time_hour FROM weather w JOIN (SELECT year,month,day,hour,origin FROM weather GROUP BY 1,2,3,4,5 HAVING count(*)>1) d ON w.year=d.year AND w.month=d.month AND w.day=d.day AND w.hour=d.hour AND w.origin=d.origin ORDER BY w.origin, w.year, w.month, w.day, w.hour"
+  },
+  {
+   "id": "q9",
+   "sql": "SELECT f.origin, f.year, f.month, f.day, f.hour, f.time_hour, count(*) n FROM flights f WHERE f.time_hour NOT IN (SELECT time_hour FROM weather) GROUP BY 1,2,3,4,5,6 ORDER BY n DESC LIMIT 8"
+  },
+  {
+   "id": "q10",
+   "sql": "SELECT (CAST(substr(time_hour,12,2) AS INTEGER) - hour + 24) % 24 AS utc_offset, count(*) n FROM flights WHERE time_hour IS NOT NULL AND hour IS NOT NULL GROUP BY 1 ORDER BY n DESC"
+  },
+  {
+   "id": "q11",
+   "sql": "SELECT count(*) bad_dep_delay FROM flights WHERE dep_time IS NOT NULL AND sched_dep_time IS NOT NULL AND dep_delay IS NOT NULL AND ((dep_time/100*60 + dep_time%100) - (sched_dep_time/100*60 + sched_dep_time%100) + 1440) % 1440 NOT IN (dep_delay % 1440, (dep_delay+1440)%1440) ; "
+  },
+  {
+   "id": "q12",
+   "sql": "SELECT count(*) n, sum(air_time IS NULL) null_air, sum(air_time <= 0) nonpos_air, sum(distance <= 0) nonpos_dist, sum(air_time > 0 AND distance*1.0/air_time > 12) too_fast FROM flights"
+  },
+  {
+   "id": "q13",
+   "sql": "SELECT (SELECT min(lat)||'/'||max(lat) FROM airports) lat, (SELECT min(lon)||'/'||max(lon) FROM airports) lon, (SELECT min(alt)||'/'||max(alt) FROM airports) alt, (SELECT min(tz)||'/'||max(tz) FROM airports) tz, (SELECT count(*) FROM airports WHERE lat IS NULL) null_lat, (SELECT count(*) FROM planes WHERE seats IS NULL OR seats<=0) bad_seats, (SELECT count(*) FROM planes WHERE speed IS NOT NULL AND speed<=0) bad_speed, (SELECT count(*) FROM planes WHERE tailnum IS NULL OR tailnum='') null_tail"
+  },
+  {
+   "id": "q14",
+   "sql": "SELECT faa, name, lat, lon, alt, tz, tzone FROM airports WHERE lon > -60 ORDER BY lon DESC"
+  },
+  {
+   "id": "q15",
+   "sql": "SELECT tz, tzone, count(*) n FROM airports GROUP BY tz, tzone ORDER BY tz, n DESC"
+  },
+  {
+   "id": "q16",
+   "sql": "SELECT faa FROM airports WHERE faa = 'SYA' AND lon > 0"
+  },
+  {
+   "id": "q17",
+   "sql": "SELECT faa FROM airports WHERE tz = 8 OR tzone = 'Asia/Chongqing'"
+  },
+  {
+   "id": "q18",
+   "sql": "SELECT faa FROM airports WHERE faa = 'EEN' AND lat > 60 AND lon > 0"
+  },
+  {
+   "id": "q19",
+   "sql": "SELECT rowid FROM flights WHERE dest IS NOT NULL AND dest NOT IN (SELECT faa FROM airports)"
+  },
+  {
+   "id": "q20",
+   "sql": "SELECT rowid FROM flights WHERE tailnum IS NOT NULL AND tailnum NOT IN (SELECT tailnum FROM planes)"
+  },
+  {
+   "id": "q21",
+   "sql": "SELECT rowid FROM flights WHERE time_hour IS NOT NULL AND time_hour NOT IN (SELECT time_hour FROM weather)"
+  },
+  {
+   "id": "q22",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airlines\" WHERE \"carrier\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"carrier\") FROM \"airlines\") AS parent_distinct,\n               (SELECT count(*) FROM \"flights\" WHERE \"carrier\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"carrier\") FROM \"flights\") AS child_distinct,\n               (SELECT count(*) FROM \"flights\" a\n                LEFT JOIN (SELECT DISTINCT \"carrier\" AS parent_key FROM \"airlines\") b\n                       ON b.parent_key = a.\"carrier\"\n                WHERE a.\"carrier\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q23",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airports\" WHERE \"faa\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"faa\") FROM \"airports\") AS parent_distinct,\n               (SELECT count(*) FROM \"flights\" WHERE \"origin\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"origin\") FROM \"flights\") AS child_distinct,\n               (SELECT count(*) FROM \"flights\" a\n                LEFT JOIN (SELECT DISTINCT \"faa\" AS parent_key FROM \"airports\") b\n                       ON b.parent_key = a.\"origin\"\n                WHERE a.\"origin\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q24",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airports\" WHERE \"faa\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"faa\") FROM \"airports\") AS parent_distinct,\n               (SELECT count(*) FROM \"flights\" WHERE \"dest\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"dest\") FROM \"flights\") AS child_distinct,\n               (SELECT count(*) FROM \"flights\" a\n                LEFT JOIN (SELECT DISTINCT \"faa\" AS parent_key FROM \"airports\") b\n                       ON b.parent_key = a.\"dest\"\n                WHERE a.\"dest\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q25",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airports\" WHERE \"faa\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"faa\") FROM \"airports\") AS parent_distinct,\n               (SELECT count(*) FROM \"weather\" WHERE \"origin\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"origin\") FROM \"weather\") AS child_distinct,\n               (SELECT count(*) FROM \"weather\" a\n                LEFT JOIN (SELECT DISTINCT \"faa\" AS parent_key FROM \"airports\") b\n                       ON b.parent_key = a.\"origin\"\n                WHERE a.\"origin\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  }
+ ],
+ "relationships": [
+  {
+   "from": "flights.carrier",
+   "to": "airlines.carrier",
+   "note": "Airline of the flight. 0 unmatched values.",
+   "evidence": [
+    "q22"
+   ],
+   "stats": {
+    "parent_rows": 16,
+    "parent_distinct": 16,
+    "child_rows": 336776,
+    "child_distinct": 16,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "flights.origin",
+   "to": "airports.faa",
+   "note": "Departure airport. 0 unmatched values.",
+   "evidence": [
+    "q23"
+   ],
+   "stats": {
+    "parent_rows": 1458,
+    "parent_distinct": 1458,
+    "child_rows": 336776,
+    "child_distinct": 3,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "flights.dest",
+   "to": "airports.faa",
+   "note": "Arrival airport. About 98% match; the rest are Puerto Rico codes (SJU, BQN, STT, PSE) absent from airports.",
+   "evidence": [
+    "q24"
+   ],
+   "stats": {
+    "parent_rows": 1458,
+    "parent_distinct": 1458,
+    "child_rows": 336776,
+    "child_distinct": 105,
+    "orphans": 7602
+   }
+  },
+  {
+   "from": "weather.origin",
+   "to": "airports.faa",
+   "note": "Station airport for the weather observation. 0 unmatched values.",
+   "evidence": [
+    "q25"
+   ],
+   "stats": {
+    "parent_rows": 1458,
+    "parent_distinct": 1458,
+    "child_rows": 26115,
+    "child_distinct": 3,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [
+  {
+   "table": "airports",
+   "kind": "bad_value",
+   "description": "SYA (Eareckson Air Station, Alaska) has a positive longitude 174.11; it should be negative (Western Hemisphere, matching its America/Anchorage timezone).",
+   "evidence": "q16",
+   "rows": 1
+  },
+  {
+   "table": "airports",
+   "kind": "mismatch",
+   "description": "MYF (Montgomery Field, CA, lon -117) and DVT (Deer Valley, AZ, lon -112) have tz=8 and tzone=Asia/Chongqing, which contradicts their US locations (should be about -8 / America/Los_Angeles and -7 / America/Phoenix).",
+   "evidence": "q17",
+   "rows": 2
+  },
+  {
+   "table": "airports",
+   "kind": "mismatch",
+   "description": "EEN (Dillant Hopkins Airport, Keene NH) has lat and lon swapped: lat 72.27 and lon 42.90, where it should be lat 42.90 and lon -72.27.",
+   "evidence": "q18",
+   "rows": 1
+  },
+  {
+   "table": "flights",
+   "kind": "orphan",
+   "description": "dest code is not in airports.faa. All are Puerto Rico airports (SJU, BQN, STT, PSE), which are missing from the airports table. Rows identified by rowid because flights has no primary key.",
+   "evidence": "q19",
+   "rows": 7602
+  },
+  {
+   "table": "flights",
+   "kind": "orphan",
+   "description": "tailnum is set but does not exist in planes.tailnum (about 15% of flights). Rows identified by rowid because flights has no primary key.",
+   "evidence": "q20",
+   "rows": 50094
+  },
+  {
+   "table": "flights",
+   "kind": "orphan",
+   "description": "time_hour has no matching hourly observation in weather.time_hour, so the flight cannot be joined to its weather. Rows identified by rowid because flights has no primary key.",
+   "evidence": "q21",
+   "rows": 1293
+  }
+ ],
+ "rejected": [],
+ "summary": "This is a flight-operations database modeled on the NYC flights data (New York airports, 2013). It has five tables: airlines (16 carriers), airports (1458), planes (3322 aircraft keyed by tailnum), flights (336,776 rows, no primary key) and weather (26,115 hourly observations at EWR, JFK and LGA).\n\nRelationships recorded: flights.carrier to airlines.carrier (no unmatched values), flights.origin and weather.origin to airports.faa (no unmatched values), and flights.dest to airports.faa (about 98% match; the gap is Puerto Rico airports).\n\nI did not record flights.tailnum to planes.tailnum: about 15% of flights have a tail number absent from planes, which is too many to call a clean reference. I also did not record flights.time_hour to weather.time_hour because weather's time_hour is not unique on its own.\n\nIssues recorded:\n- airports: SYA has a positive longitude (should be negative); MYF and DVT carry an Asian timezone (tz 8, Asia/Chongqing) despite being in the US; EEN has latitude and longitude swapped.\n- flights: 7,602 rows have a Puerto Rico destination missing from airports; 50,094 have a tailnum missing from planes; 1,293 have a time_hour with no weather observation.\n\nNot treated as errors: the three duplicated weather keys are the November 3 DST fall-back hour, and they carry distinct UTC time_hour values. The 2,512 flights with null tailnum and the 9,430 with null air_time look like ordinary cancellations or missing data, so I did not record them.\n\nNot checked in depth: weather value ranges beyond temp, humidity and wind direction, and planes beyond seats, engines and year. Flights rows are identified by rowid in the evidence queries because the table has no primary key.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 13,
+  "usage": {
+   "input": 52,
+   "output": 10005,
+   "cache_read": 101693,
+   "cache_write": 11887
+  },
+  "usd": 0.0075,
+  "seconds": 48.5
+ }
+}

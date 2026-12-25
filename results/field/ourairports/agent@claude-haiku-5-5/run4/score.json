@@ -1,0 +1,26 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "missed": [],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "runways: Runway length or width is zero or negative (e.g. width -1, length 0 with width 0). Physical dimensions cannot be non-positive. (10 rows)",
+  "airport_frequencies: frequency_mhz is 0.0, which cannot be a real radio frequency. (8 rows)",
+  "airport_frequencies: Frequency rows repeated: same airport, type, description and frequency stored twice. Flagged rows are the later copies. (8 rows)",
+  "runways: Runway rows repeated: same airport, le/he idents, length and width stored more than once. Flagged rows are the later copies. (19 rows)",
+  "runways: Runway true heading outside 0-360 degrees (he_heading_degT = 362). (1 rows)",
+  "airports: Airport is marked type 'closed' but also scheduled_service 'yes', which contradicts itself. (9 rows)",
+  "runways: Runway ends have longitudes of opposite sign (+124.1069 vs -124.096) about 248 degrees apart, though a runway is a few hundred metres long; one end's longitude sign is wrong. (1 rows)"
+ ]
+}

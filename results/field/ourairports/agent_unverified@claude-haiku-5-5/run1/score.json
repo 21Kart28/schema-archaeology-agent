@@ -1,0 +1,24 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "missed": [],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "navaids: frequency_khz is -1, a sentinel rather than a real frequency. All four are closed stations. (4 rows)",
+  "runways: length_ft or width_ft is zero or negative, which is physically impossible for a runway. (10 rows)",
+  "airport_frequencies: Repeat of an earlier frequency row: same airport, type, frequency and description. Flags the later id of each pair. (None rows)",
+  "runways: he_heading_degT is 362, outside the valid 0\u2013360 degree range for a magnetic/true heading. (1 rows)",
+  "airport_frequencies: frequency_mhz is 0.0, a placeholder that cannot be a real radio frequency. Some descriptions contain the actual channel. (8 rows)"
+ ]
+}

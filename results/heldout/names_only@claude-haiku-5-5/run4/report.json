@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "I recorded no relationships and no issues. The only information I have is the 13 table names (CUSTMAST, EMPL, INVBAL, ITEMMAST, ITMCAT, ORDDTL, ORDHDR, PMTS, REGION, SHPMT, VENDOR, WHSE, X_AUDIT_LOG), with no column names, keys, or data. The harness requires exact table.column names for relationship claims and a query for each issue, and I can't check either. Guessing column names from the table names would produce claims that are likely wrong and would count against me.\n\nFrom the names alone, the database looks like a small order-management and inventory system. CUSTMAST holds customers, ORDHDR and ORDDTL hold order headers and lines, ITEMMAST and ITMCAT hold items and item categories, INVBAL holds inventory balances, WHSE holds warehouses, SHPMT holds shipments, PMTS holds payments, VENDOR holds suppliers, EMPL holds employees, REGION holds sales regions, and X_AUDIT_LOG looks like an audit trail. The likely links (for example ORDHDR to CUSTMAST, ORDDTL to ORDHDR and ITEMMAST, INVBAL to ITEMMAST and WHSE) are plausible but unverified.\n\nTo document this properly, I need the column list for each table, or a sample of rows, so I can check the key relationships.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 902,
+   "cache_read": 1277,
+   "cache_write": 0
+  },
+  "usd": 0.0005,
+  "seconds": 4.4
+ }
+}

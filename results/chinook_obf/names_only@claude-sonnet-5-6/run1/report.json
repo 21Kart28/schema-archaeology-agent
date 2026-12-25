@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "Only the table names t_01 to t_11 are known. They are opaque, and no columns, keys or data are visible, so the database's purpose can't be determined. I recorded no relationships or data issues because any claim would be a guess. To document it, I need each table's column names and types, ideally with a few sample rows.",
+ "run": {
+  "model": "claude-sonnet-5-6",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 194,
+   "cache_read": 0,
+   "cache_write": 1234
+  },
+  "usd": 0.005,
+  "seconds": 2.0
+ }
+}

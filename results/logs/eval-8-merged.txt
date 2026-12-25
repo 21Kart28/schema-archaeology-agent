@@ -1,0 +1,70 @@
+systems=names_only,single_shot,agent,agent_unverified models=claude-haiku-5-5 runs=5 steps=100 effort=medium cap=$0.35
+merged          names_only@claude-haiku-5-5      run1  F1 0.00  spent $0.00
+merged          names_only@claude-haiku-5-5      run2  F1 0.00  spent $0.00
+merged          names_only@claude-haiku-5-5      run3  F1 0.00  spent $0.00
+merged          names_only@claude-haiku-5-5      run4  F1 0.00  spent $0.00
+merged          names_only@claude-haiku-5-5      run5  F1 0.00  spent $0.00
+merged          single_shot@claude-haiku-5-5     run1  F1 0.65  spent $0.01
+merged          single_shot@claude-haiku-5-5     run2  F1 0.69  spent $0.02
+merged          single_shot@claude-haiku-5-5     run3  F1 0.67  spent $0.02
+merged          single_shot@claude-haiku-5-5     run4  F1 0.68  spent $0.03
+merged          single_shot@claude-haiku-5-5     run5  F1 0.63  spent $0.04
+merged          agent@claude-haiku-5-5           run1  F1 0.76  spent $0.08
+merged          agent@claude-haiku-5-5           run2  F1 0.70  spent $0.12
+merged          agent@claude-haiku-5-5           run3  F1 0.78  spent $0.16
+merged          agent@claude-haiku-5-5           run4  F1 0.73  spent $0.21
+merged          agent@claude-haiku-5-5           run5  F1 0.79  spent $0.25
+merged          agent_unverified@claude-haiku-5-5 run1  F1 0.80  spent $0.29
+merged          agent_unverified@claude-haiku-5-5 run2  F1 0.80  spent $0.35
+merged agent_unverified@claude-haiku-5-5 run3 was cut off by the spending cap, not saved. Spent $0.35.
+skipping merged agent_unverified@claude-haiku-5-5 run4: spending cap reached
+skipping merged agent_unverified@claude-haiku-5-5 run5: spending cap reached
+
+spent about $0.35
+
+**chinook_seeded**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.62 | 1.00 | 0.45 | 82% | 0% | 0.0 | 0.0 | - | - |
+| profiler | - | 1 | 0.83 | 0.94 | 0.75 | 91% | 56% | 1.0 | 0.0 | - | - |
+
+**sakila_seeded**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.77 | 1.00 | 0.62 | 95% | 0% | 0.0 | 24.0 | - | - |
+| profiler | - | 1 | 0.60 | 0.55 | 0.66 | 57% | 82% | 17.0 | 0.0 | - | - |
+
+**chinook_obf**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.00 | 0.00 | 0.00 | 0% | 0% | 0.0 | 0.0 | - | - |
+| profiler | - | 1 | 0.83 | 0.94 | 0.75 | 91% | 56% | 1.0 | 0.0 | - | - |
+
+**sakila_obf**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.00 | 0.00 | 0.00 | 0% | 0% | 0.0 | 0.0 | - | - |
+| profiler | - | 1 | 0.60 | 0.55 | 0.66 | 57% | 82% | 17.0 | 0.0 | - | - |
+
+**heldout**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.54 | 1.00 | 0.37 | 65% | 0% | 0.0 | 0.0 | - | - |
+| profiler | - | 1 | 0.71 | 0.77 | 0.66 | 80% | 47% | 7.0 | 0.0 | - | - |
+
+**merged**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run | Fell for traps |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.35 | 0.95 | 0.21 | 30% | 0% | 1.0 | 1.0 | - | - | 0.0 of 18 |
+| profiler | - | 1 | 0.55 | 0.60 | 0.51 | 67% | 13% | 34.0 | 0.0 | - | - | 6.0 of 18 |
+| names_only | claude-haiku-5-5 | 5 | 0.00 (0.00-0.00) | 0.00 | 0.00 | 0% | 0% | 0.0 | 0.0 | 1 | 0.00 | 0.0 of 18 |
+| single_shot | claude-haiku-5-5 | 5 | 0.66 (0.63-0.69) | 0.93 | 0.51 | 71% | 5% | 3.6 | 9.6 | 1 | 0.01 | 1.2 of 18 |
+| agent | claude-haiku-5-5 | 5 | 0.75 (0.70-0.79) | 0.86 | 0.66 | 79% | 38% | 10.4 | 0.8 | 23 | 0.04 | 3.4 of 18 |
+| agent_unverified | claude-haiku-5-5 | 2 | 0.80 (0.80-0.80) | 0.87 | 0.74 | 87% | 43% | 11.0 | 0.0 | 22 | 0.05 | 5.5 of 18 |
+

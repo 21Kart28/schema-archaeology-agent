@@ -1,0 +1,65 @@
+{
+ "f1": 0.90625,
+ "precision": 1.0,
+ "recall": 0.8285714285714286,
+ "correct": 29,
+ "false": 0,
+ "missed": 6,
+ "relationships": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "found": [
+   "CUSTMAST.REGN_CD -> REGION.REGN_CD",
+   "CUSTMAST.SLSREP -> EMPL.EMPNO",
+   "EMPL.SUPV_NO -> EMPL.EMPNO",
+   "EMPL.WHSE_ID -> WHSE.WHSE_ID",
+   "INVBAL.WHSE_ID -> WHSE.WHSE_ID",
+   "INVBAL.ITEM_ID -> ITEMMAST.ITEM_ID",
+   "ITEMMAST.CATG -> ITMCAT.CATG",
+   "ITEMMAST.VNDR_NO -> VENDOR.VNDR_NO",
+   "ITMCAT.PARENT_CATG -> ITMCAT.CATG",
+   "ORDDTL.ORDNO -> ORDHDR.ORDNO",
+   "ORDDTL.ITEM_ID -> ITEMMAST.ITEM_ID",
+   "ORDHDR.CUSTNO -> CUSTMAST.CUSTNO",
+   "ORDHDR.ENTRD_BY -> EMPL.EMPNO",
+   "ORDHDR.SHIP_WHSE -> WHSE.WHSE_ID",
+   "PMTS.ORDNO -> ORDHDR.ORDNO",
+   "SHPMT.ORDNO -> ORDHDR.ORDNO",
+   "SHPMT.WHSE_ID -> WHSE.WHSE_ID",
+   "WHSE.REGN_CD -> REGION.REGN_CD",
+   "WHSE.MGR_EMP -> EMPL.EMPNO",
+   "X_AUDIT_LOG.CHG_BY -> EMPL.EMPNO"
+  ],
+  "missed": [],
+  "wrong": [],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.6,
+  "found": [
+   "duplicate-customers",
+   "entered-after-leaving",
+   "lines-without-item",
+   "negative-stock",
+   "orders-without-customer",
+   "payments-without-order",
+   "shipped-before-ordered",
+   "wrong-line-amounts",
+   "wrong-order-totals"
+  ],
+  "missed": [
+   "broken-emails",
+   "duplicate-vendors",
+   "future-orders",
+   "mixed-date-formats",
+   "negative-costs",
+   "placeholder-dates"
+  ],
+  "failed": [],
+  "unmatched": [],
+  "allowed": []
+ },
+ "hallucinated": 0,
+ "queries": 29,
+ "queries_per_fact": 1.0
+}

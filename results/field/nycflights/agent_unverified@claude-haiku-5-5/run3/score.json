@@ -1,0 +1,16 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier",
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa"
+ ],
+ "missed": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "flights: Destination code (dest) does not exist in airports.faa. (7602 rows)"
+ ]
+}

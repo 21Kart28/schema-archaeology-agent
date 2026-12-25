@@ -1,0 +1,22 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "missed": [],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "runways: Runway width is negative (-1 ft), which is impossible. (2 rows)",
+  "runways: Runway length is 0 ft, which cannot be a real runway (placeholder or missing data). (6 rows)",
+  "airport_frequencies: Frequency is 0.0 MHz, which is not a usable radio frequency (placeholder or missing data). (8 rows)"
+ ]
+}

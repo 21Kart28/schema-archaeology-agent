@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "I recorded no relationships and no issues. I only have the 41 table names, with no column names, types, keys, or data, so I can't name any referring column or write a query that returns bad rows. Guessing column names would produce unverifiable claims.\n\nThe names suggest some likely groupings, which a column-level look would need to confirm: header/line pairs (ORDHED/ORDLIN, SO_HDR/SO_LN, PO_HDR/PO_LN, GL_JRNL/GL_LINE, INVHED/AR_INV, SHPHED/SO_SHIP), item and site tables (IM_ITEM, IM_SITE, IM_STOCK, IM_TXN, ITMMAS, ITMBAL, ITMCLS, ITMMOV, ITMMAS and XREF_ITEM), customer and vendor masters (CUSMAS, AR_CUST, XREF_CUST, VNDMAS, AP_VEND), employee and department tables (EMPMAS, HR_PERS, HR_DEPT), and GL accounts and cost centres (GL_ACCT, GL_BUDGET, COST_CTR). The database appears to be an ERP-style system covering orders, purchasing, receivables, payables, inventory, general ledger and HR. Column definitions or sample rows would be needed to confirm any of these links.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 832,
+   "cache_read": 1504,
+   "cache_write": 0
+  },
+  "usd": 0.0004,
+  "seconds": 4.0
+ }
+}

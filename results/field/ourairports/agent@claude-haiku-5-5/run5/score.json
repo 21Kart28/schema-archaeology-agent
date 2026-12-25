@@ -1,0 +1,24 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "missed": [],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "runways: Runway with non-positive length or width (0 or -1 placeholders), which cannot be physical dimensions. (10 rows)",
+  "navaids: Navaid frequency stored as -1, a sentinel for closed stations, not a real frequency. (4 rows)",
+  "airport_frequencies: Airport frequency above 1000 MHz or non-positive; outside any plausible radio band for airport communications. (38 rows)",
+  "runways: Runway row repeated: same airport, idents, dimensions and surface as an earlier row. Flags the later copy of each group. (19 rows)",
+  "airport_frequencies: Frequency row repeated: same airport, type, description and frequency as an earlier row. Flags the later copy. (8 rows)"
+ ]
+}

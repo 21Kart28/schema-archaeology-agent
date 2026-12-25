@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "Undetermined. The only information available was 15 anonymized table names (t_01 to t_15), with no columns, keys, types or sample data. The database's subject can't be identified from that. No relationships or data issues were recorded because none could be backed up; this does not mean that none exist. Column lists and sample rows are needed to document it.",
+ "run": {
+  "model": "claude-opus-5-6",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 397,
+   "cache_read": 1250,
+   "cache_write": 0
+  },
+  "usd": 0.0082,
+  "seconds": 4.4
+ }
+}

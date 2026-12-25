@@ -1,0 +1,58 @@
+systems=names_only,single_shot,agent models=claude-sonnet-5-6 runs=3 steps=60 effort=medium cap=$1.0
+chinook_obf     names_only@claude-sonnet-5-6     run1  F1 0.00  spent $0.01
+chinook_obf     names_only@claude-sonnet-5-6     run2  F1 0.00  spent $0.01
+chinook_obf     names_only@claude-sonnet-5-6     run3  F1 0.00  spent $0.01
+chinook_obf     single_shot@claude-sonnet-5-6    run1  F1 0.82  spent $0.06
+chinook_obf     single_shot@claude-sonnet-5-6    run2  F1 0.79  spent $0.09
+chinook_obf     single_shot@claude-sonnet-5-6    run3  F1 0.82  spent $0.13
+chinook_obf     agent@claude-sonnet-5-6          run1  F1 0.97  spent $0.28
+chinook_obf     agent@claude-sonnet-5-6          run2  F1 0.92  spent $0.42
+chinook_obf     agent@claude-sonnet-5-6          run3  F1 0.97  spent $0.54
+
+spent about $0.54
+
+**chinook_seeded**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.62 | 1.00 | 0.45 | 82% | 0% | 0.0 | 0.0 | - | - |
+| profiler | - | 1 | 0.83 | 0.94 | 0.75 | 91% | 56% | 1.0 | 0.0 | - | - |
+
+**sakila_seeded**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.77 | 1.00 | 0.62 | 95% | 0% | 0.0 | 24.0 | - | - |
+| profiler | - | 1 | 0.60 | 0.55 | 0.66 | 57% | 82% | 17.0 | 0.0 | - | - |
+
+**chinook_obf**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.00 | 0.00 | 0.00 | 0% | 0% | 0.0 | 0.0 | - | - |
+| profiler | - | 1 | 0.83 | 0.94 | 0.75 | 91% | 56% | 1.0 | 0.0 | - | - |
+| names_only | claude-sonnet-5-6 | 3 | 0.00 (0.00-0.00) | 0.00 | 0.00 | 0% | 0% | 0.0 | 0.0 | 1 | 0.00 |
+| single_shot | claude-sonnet-5-6 | 3 | 0.81 (0.79-0.82) | 1.00 | 0.68 | 100% | 30% | 0.0 | 0.7 | 1 | 0.04 |
+| agent | claude-sonnet-5-6 | 3 | 0.96 (0.92-0.97) | 0.98 | 0.93 | 100% | 85% | 0.3 | 0.3 | 7 | 0.14 |
+
+**sakila_obf**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.00 | 0.00 | 0.00 | 0% | 0% | 0.0 | 0.0 | - | - |
+| profiler | - | 1 | 0.60 | 0.55 | 0.66 | 57% | 82% | 17.0 | 0.0 | - | - |
+
+**heldout**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.54 | 1.00 | 0.37 | 65% | 0% | 0.0 | 0.0 | - | - |
+| profiler | - | 1 | 0.71 | 0.77 | 0.66 | 80% | 47% | 7.0 | 0.0 | - | - |
+
+**merged**
+
+| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run | Fell for traps |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| name_heuristic | - | 1 | 0.35 | 0.95 | 0.21 | 30% | 0% | 1.0 | 1.0 | - | - | 0.0 of 18 |
+| profiler | - | 1 | 0.55 | 0.60 | 0.51 | 67% | 13% | 34.0 | 0.0 | - | - | 6.0 of 18 |
+

@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "I recorded no relationships and no issues. The only information I have is the names of 15 tables (t_01 through t_15). I have no column names, key definitions, or sample data, and I can't run queries, so I can't tell which columns refer to which keys or what the data looks like. Any relationship I named would be a guess, and wrong claims count against me. To document this database, I need the column list for each table (names and types, plus any declared primary or foreign keys) or a way to run queries against the data.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 357,
+   "cache_read": 0,
+   "cache_write": 1251
+  },
+  "usd": 0.0003,
+  "seconds": 2.8
+ }
+}

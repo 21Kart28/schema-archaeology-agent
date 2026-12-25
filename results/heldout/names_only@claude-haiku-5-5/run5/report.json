@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "I did not record any relationships or issues. I can see only the table names (CUSTMAST, EMPL, INVBAL, ITEMMAST, ITMCAT, ORDDTL, ORDHDR, PMTS, REGION, SHPMT, VENDOR, WHSE, X_AUDIT_LOG), not their columns, keys, or data. The harness rejects wrong claims and needs real column names for every relationship and evidence query, so guessing would only add errors.\n\nFrom the names alone, these pairings are plausible, but each is unverified:\n- ORDHDR (order header) to CUSTMAST (customer), probably via a customer id.\n- ORDDTL (order detail) to ORDHDR, probably via an order number.\n- ORDDTL to ITEMMAST (item master), probably via an item number.\n- ITEMMAST to ITMCAT (item category), probably via a category code.\n- ITEMMAST to VENDOR, probably via a vendor id.\n- INVBAL (inventory balance) to ITEMMAST and WHSE (warehouse), probably via item and warehouse ids.\n- SHPMT (shipment) to ORDHDR, and possibly to WHSE.\n- PMTS (payments) to ORDHDR or CUSTMAST.\n- EMPL (employee) to WHSE or REGION, possibly as a manager or assignment.\n- CUSTMAST to REGION, probably via a region code.\n- X_AUDIT_LOG is probably standalone, or may reference a user or employee id.\n\nTo document this properly, I need the column names and a sample of values for each table, or direct query access to check these pairings.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 926,
+   "cache_read": 1277,
+   "cache_write": 0
+  },
+  "usd": 0.0005,
+  "seconds": 4.2
+ }
+}

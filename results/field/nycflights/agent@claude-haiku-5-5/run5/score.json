@@ -1,0 +1,19 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier",
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa"
+ ],
+ "missed": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "wrongly_rejected": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "to_check": [],
+ "issues_to_check": [
+  "flights: dest codes SJU, BQN, STT, PSE (Puerto Rico / US Virgin Islands airports) are not in airports.faa, so about 7,600 flights point at a missing airport. (7602 rows)",
+  "flights: About 50,094 flights carry a tailnum that does not exist in planes.tailnum, so the aircraft cannot be looked up. (50094 rows)"
+ ]
+}

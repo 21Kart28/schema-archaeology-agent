@@ -1,0 +1,55 @@
+{
+ "f1": 0.7428571428571429,
+ "precision": 0.8666666666666667,
+ "recall": 0.65,
+ "correct": 13,
+ "false": 2,
+ "missed": 7,
+ "relationships": {
+  "precision": 0.9,
+  "recall": 0.8181818181818182,
+  "found": [
+   "t_01.c_006 -> t_07.c_011",
+   "t_01.c_031 -> t_09.c_008",
+   "t_02.c_043 -> t_04.c_002",
+   "t_02.c_010 -> t_09.c_008",
+   "t_05.c_042 -> t_05.c_060",
+   "t_06.c_061 -> t_05.c_060",
+   "t_07.c_028 -> t_06.c_018",
+   "t_08.c_019 -> t_11.c_024",
+   "t_09.c_037 -> t_10.c_017"
+  ],
+  "missed": [
+   "t_09.c_023 -> t_08.c_004",
+   "t_09.c_020 -> t_03.c_014"
+  ],
+  "wrong": [
+   "t_09.c_020 -> t_08.c_004"
+  ],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.4444444444444444,
+  "found": [
+   "albums-without-artist",
+   "invoice-lines-without-track",
+   "negative-track-lengths",
+   "wrong-invoice-totals"
+  ],
+  "missed": [
+   "broken-emails",
+   "duplicate-customers",
+   "duplicate-playlists",
+   "empty-playlists",
+   "future-invoices"
+  ],
+  "failed": [],
+  "unmatched": [
+   "t_09: Tracks whose genre id (c_023) is outside the genre table's range 1-25 (genre table t_03.c_014); 3208 of 3503 rows."
+  ],
+  "allowed": []
+ },
+ "hallucinated": 1,
+ "queries": 39,
+ "queries_per_fact": 3.0
+}

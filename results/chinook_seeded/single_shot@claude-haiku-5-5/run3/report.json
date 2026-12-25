@@ -1,0 +1,261 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"artist\" WHERE \"artist_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"artist_id\") FROM \"artist\") AS parent_distinct,\n               (SELECT count(*) FROM \"album\" WHERE \"artist_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"artist_id\") FROM \"album\") AS child_distinct,\n               (SELECT count(*) FROM \"album\" a\n                LEFT JOIN (SELECT DISTINCT \"artist_id\" AS parent_key FROM \"artist\") b\n                       ON b.parent_key = a.\"artist_id\"\n                WHERE a.\"artist_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q2",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"employee\" WHERE \"employee_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"employee_id\") FROM \"employee\") AS parent_distinct,\n               (SELECT count(*) FROM \"customer\" WHERE \"support_rep_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"support_rep_id\") FROM \"customer\") AS child_distinct,\n               (SELECT count(*) FROM \"customer\" a\n                LEFT JOIN (SELECT DISTINCT \"employee_id\" AS parent_key FROM \"employee\") b\n                       ON b.parent_key = a.\"support_rep_id\"\n                WHERE a.\"support_rep_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q3",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"employee\" WHERE \"employee_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"employee_id\") FROM \"employee\") AS parent_distinct,\n               (SELECT count(*) FROM \"employee\" WHERE \"reports_to\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"reports_to\") FROM \"employee\") AS child_distinct,\n               (SELECT count(*) FROM \"employee\" a\n                LEFT JOIN (SELECT DISTINCT \"employee_id\" AS parent_key FROM \"employee\") b\n                       ON b.parent_key = a.\"reports_to\"\n                WHERE a.\"reports_to\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q4",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"customer\" WHERE \"customer_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"customer_id\") FROM \"customer\") AS parent_distinct,\n               (SELECT count(*) FROM \"invoice\" WHERE \"customer_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"customer_id\") FROM \"invoice\") AS child_distinct,\n               (SELECT count(*) FROM \"invoice\" a\n                LEFT JOIN (SELECT DISTINCT \"customer_id\" AS parent_key FROM \"customer\") b\n                       ON b.parent_key = a.\"customer_id\"\n                WHERE a.\"customer_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q5",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"invoice\" WHERE \"invoice_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"invoice_id\") FROM \"invoice\") AS parent_distinct,\n               (SELECT count(*) FROM \"invoice_line\" WHERE \"invoice_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"invoice_id\") FROM \"invoice_line\") AS child_distinct,\n               (SELECT count(*) FROM \"invoice_line\" a\n                LEFT JOIN (SELECT DISTINCT \"invoice_id\" AS parent_key FROM \"invoice\") b\n                       ON b.parent_key = a.\"invoice_id\"\n                WHERE a.\"invoice_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q6",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"track\" WHERE \"track_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"track_id\") FROM \"track\") AS parent_distinct,\n               (SELECT count(*) FROM \"invoice_line\" WHERE \"track_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"track_id\") FROM \"invoice_line\") AS child_distinct,\n               (SELECT count(*) FROM \"invoice_line\" a\n                LEFT JOIN (SELECT DISTINCT \"track_id\" AS parent_key FROM \"track\") b\n                       ON b.parent_key = a.\"track_id\"\n                WHERE a.\"track_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q7",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"playlist\" WHERE \"playlist_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"playlist_id\") FROM \"playlist\") AS parent_distinct,\n               (SELECT count(*) FROM \"playlist_track\" WHERE \"playlist_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"playlist_id\") FROM \"playlist_track\") AS child_distinct,\n               (SELECT count(*) FROM \"playlist_track\" a\n                LEFT JOIN (SELECT DISTINCT \"playlist_id\" AS parent_key FROM \"playlist\") b\n                       ON b.parent_key = a.\"playlist_id\"\n                WHERE a.\"playlist_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q8",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"track\" WHERE \"track_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"track_id\") FROM \"track\") AS parent_distinct,\n               (SELECT count(*) FROM \"playlist_track\" WHERE \"track_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"track_id\") FROM \"playlist_track\") AS child_distinct,\n               (SELECT count(*) FROM \"playlist_track\" a\n                LEFT JOIN (SELECT DISTINCT \"track_id\" AS parent_key FROM \"track\") b\n                       ON b.parent_key = a.\"track_id\"\n                WHERE a.\"track_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q9",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"album\" WHERE \"album_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"album_id\") FROM \"album\") AS parent_distinct,\n               (SELECT count(*) FROM \"track\" WHERE \"album_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"album_id\") FROM \"track\") AS child_distinct,\n               (SELECT count(*) FROM \"track\" a\n                LEFT JOIN (SELECT DISTINCT \"album_id\" AS parent_key FROM \"album\") b\n                       ON b.parent_key = a.\"album_id\"\n                WHERE a.\"album_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q10",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"media_type\" WHERE \"media_type_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"media_type_id\") FROM \"media_type\") AS parent_distinct,\n               (SELECT count(*) FROM \"track\" WHERE \"media_type_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"media_type_id\") FROM \"track\") AS child_distinct,\n               (SELECT count(*) FROM \"track\" a\n                LEFT JOIN (SELECT DISTINCT \"media_type_id\" AS parent_key FROM \"media_type\") b\n                       ON b.parent_key = a.\"media_type_id\"\n                WHERE a.\"media_type_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q11",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"genre\" WHERE \"genre_id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"genre_id\") FROM \"genre\") AS parent_distinct,\n               (SELECT count(*) FROM \"track\" WHERE \"genre_id\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"genre_id\") FROM \"track\") AS child_distinct,\n               (SELECT count(*) FROM \"track\" a\n                LEFT JOIN (SELECT DISTINCT \"genre_id\" AS parent_key FROM \"genre\") b\n                       ON b.parent_key = a.\"genre_id\"\n                WHERE a.\"genre_id\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q12",
+   "sql": "SELECT i.invoice_id FROM invoice i JOIN (SELECT invoice_id, SUM(unit_price * quantity) AS s FROM invoice_line GROUP BY invoice_id) l ON l.invoice_id = i.invoice_id WHERE i.total <> l.s"
+  },
+  {
+   "id": "q13",
+   "sql": "SELECT track_id FROM track WHERE milliseconds <= 0"
+  }
+ ],
+ "relationships": [
+  {
+   "from": "album.artist_id",
+   "to": "artist.artist_id",
+   "note": "Each album belongs to one artist.",
+   "evidence": [
+    "q1"
+   ],
+   "stats": {
+    "parent_rows": 273,
+    "parent_distinct": 273,
+    "child_rows": 347,
+    "child_distinct": 204,
+    "orphans": 5
+   }
+  },
+  {
+   "from": "customer.support_rep_id",
+   "to": "employee.employee_id",
+   "note": "Support rep assigned to the customer, an employee.",
+   "evidence": [
+    "q2"
+   ],
+   "stats": {
+    "parent_rows": 8,
+    "parent_distinct": 8,
+    "child_rows": 62,
+    "child_distinct": 3,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "employee.reports_to",
+   "to": "employee.employee_id",
+   "note": "Manager of the employee; self-referencing hierarchy.",
+   "evidence": [
+    "q3"
+   ],
+   "stats": {
+    "parent_rows": 8,
+    "parent_distinct": 8,
+    "child_rows": 7,
+    "child_distinct": 3,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "invoice.customer_id",
+   "to": "customer.customer_id",
+   "note": "Customer who placed the invoice.",
+   "evidence": [
+    "q4"
+   ],
+   "stats": {
+    "parent_rows": 62,
+    "parent_distinct": 62,
+    "child_rows": 412,
+    "child_distinct": 59,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "invoice_line.invoice_id",
+   "to": "invoice.invoice_id",
+   "note": "Invoice that the line item belongs to.",
+   "evidence": [
+    "q5"
+   ],
+   "stats": {
+    "parent_rows": 412,
+    "parent_distinct": 412,
+    "child_rows": 2240,
+    "child_distinct": 412,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "invoice_line.track_id",
+   "to": "track.track_id",
+   "note": "Track sold on the invoice line.",
+   "evidence": [
+    "q6"
+   ],
+   "stats": {
+    "parent_rows": 3503,
+    "parent_distinct": 3503,
+    "child_rows": 2240,
+    "child_distinct": 1987,
+    "orphans": 11
+   }
+  },
+  {
+   "from": "playlist_track.playlist_id",
+   "to": "playlist.playlist_id",
+   "note": "Playlist containing the track; junction table.",
+   "evidence": [
+    "q7"
+   ],
+   "stats": {
+    "parent_rows": 18,
+    "parent_distinct": 18,
+    "child_rows": 8715,
+    "child_distinct": 14,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "playlist_track.track_id",
+   "to": "track.track_id",
+   "note": "Track included in the playlist; junction table.",
+   "evidence": [
+    "q8"
+   ],
+   "stats": {
+    "parent_rows": 3503,
+    "parent_distinct": 3503,
+    "child_rows": 8715,
+    "child_distinct": 3503,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "track.album_id",
+   "to": "album.album_id",
+   "note": "Album the track appears on (nullable).",
+   "evidence": [
+    "q9"
+   ],
+   "stats": {
+    "parent_rows": 347,
+    "parent_distinct": 347,
+    "child_rows": 3503,
+    "child_distinct": 347,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "track.media_type_id",
+   "to": "media_type.media_type_id",
+   "note": "Media format of the track.",
+   "evidence": [
+    "q10"
+   ],
+   "stats": {
+    "parent_rows": 5,
+    "parent_distinct": 5,
+    "child_rows": 3503,
+    "child_distinct": 5,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "track.genre_id",
+   "to": "genre.genre_id",
+   "note": "Genre of the track (nullable).",
+   "evidence": [
+    "q11"
+   ],
+   "stats": {
+    "parent_rows": 25,
+    "parent_distinct": 25,
+    "child_rows": 3503,
+    "child_distinct": 25,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [
+  {
+   "table": "invoice",
+   "kind": "mismatch",
+   "description": "Invoice total does not equal the sum of its line items (unit_price * quantity).",
+   "evidence": "q12",
+   "rows": 4
+  },
+  {
+   "table": "track",
+   "kind": "bad_value",
+   "description": "Track length in milliseconds is zero or negative.",
+   "evidence": "q13",
+   "rows": 4
+  }
+ ],
+ "rejected": [
+  {
+   "type": "issue",
+   "table": "invoice_line",
+   "description": "Quantity is zero or negative; a line item must sell at least one unit.",
+   "reason": "the query returns no rows"
+  }
+ ],
+ "summary": "This is the Chinook digital-music store database: artists and albums, tracks with media types and genres, playlists, customers with support reps drawn from an employee hierarchy, and invoices with their line items. Relationships were recorded for every foreign key. Data-level checks covered invoice totals against line items, non-positive quantities, and non-positive track lengths.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 2864,
+   "cache_read": 5953,
+   "cache_write": 0
+  },
+  "usd": 0.0015,
+  "seconds": 10.1
+ }
+}

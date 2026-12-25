@@ -1,0 +1,354 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "SELECT 'il_inv' AS k, count(*)::text AS v FROM t_01 WHERE c_006 NOT IN (SELECT c_011 FROM t_07) UNION ALL SELECT 'il_trk', count(*)::text FROM t_01 WHERE c_031 NOT IN (SELECT c_008 FROM t_09) UNION ALL SELECT 'pt_trk', count(*)::text FROM t_02 WHERE c_010 NOT IN (SELECT c_008 FROM t_09) UNION ALL SELECT 'pt_pl_max', max(c_043)::text FROM t_02 UNION ALL SELECT 'pt_pl_distinct', count(DISTINCT c_043)::text FROM t_02 UNION ALL SELECT 'emp_rep', count(*)::text FROM t_05 WHERE c_042 IS NOT NULL AND c_042 NOT IN (SELECT c_060 FROM t_05) UNION ALL SELECT 'cust_rep', count(*)::text FROM t_06 WHERE c_061 NOT IN (SELECT c_060 FROM t_05) UNION ALL SELECT 'inv_cust', count(*)::text FROM t_07 WHERE c_028 NOT IN (SELECT c_018 FROM t_06) UNION ALL SELECT 'alb_art', count(*)::text FROM t_08 WHERE c_019 NOT IN (SELECT c_024 FROM t_11) UNION ALL SELECT 'trk_alb', count(*)::text FROM t_09 WHERE c_020 NOT IN (SELECT c_004 FROM t_08) UNION ALL SELECT 'trk_mt', count(*)::text FROM t_09 WHERE c_023 NOT IN (SELECT c_017 FROM t_10) UNION ALL SELECT 'trk_genre', count(*)::text FROM t_09 WHERE c_037 NOT IN (SELECT c_014 FROM t_03)"
+  },
+  {
+   "id": "q2",
+   "sql": "SELECT 'pt_pl_vals' AS k, string_agg(DISTINCT c_043::text, ',') AS v FROM t_02 UNION ALL SELECT 'il_null', count(*)::text FROM t_01 WHERE c_006 IS NULL OR c_031 IS NULL UNION ALL SELECT 'trk_null_fk', count(*)::text FROM t_09 WHERE c_020 IS NULL OR c_023 IS NULL OR c_037 IS NULL UNION ALL SELECT 'cust_null_rep', count(*)::text FROM t_06 WHERE c_061 IS NULL UNION ALL SELECT 'inv_null_total', count(*)::text FROM t_07 WHERE c_059 IS NULL"
+  },
+  {
+   "id": "q3",
+   "sql": "SELECT 'mt_vals' AS k, string_agg(DISTINCT c_023::text, ',') AS v FROM t_09 UNION ALL SELECT 'mt_ids', string_agg(c_017::text, ',') FROM t_10 UNION ALL SELECT 'pl_ids', string_agg(c_002::text, ',') FROM t_04 UNION ALL SELECT 'alb_orphan_ids', string_agg(c_004::text || ':' || c_019::text, ',') FROM t_08 WHERE c_019 NOT IN (SELECT c_024 FROM t_11) UNION ALL SELECT 'il_orphan_trk', string_agg(DISTINCT c_031::text, ',') FROM t_01 WHERE c_031 NOT IN (SELECT c_008 FROM t_09)"
+  },
+  {
+   "id": "q4",
+   "sql": "SELECT 'c023_not_in_genre' AS k, count(*)::text AS v FROM t_09 WHERE c_023 NOT IN (SELECT c_014 FROM t_03) UNION ALL SELECT 'c037_not_in_mt', count(*)::text FROM t_09 WHERE c_037 NOT IN (SELECT c_017 FROM t_10) UNION ALL SELECT 'c023_max', max(c_023)::text FROM t_09 UNION ALL SELECT 'c037_max', max(c_037)::text FROM t_09 UNION ALL SELECT 'genre_max', max(c_014)::text FROM t_03 UNION ALL SELECT 'c023_eq_genre_c037', count(*)::text FROM t_09 WHERE c_023 = c_037"
+  },
+  {
+   "id": "q5",
+   "sql": "SELECT 'c037' AS col, c_037::text AS val, count(*)::text AS n FROM t_09 GROUP BY c_037 UNION ALL SELECT 'c023_top', c_023::text, count(*)::text FROM t_09 GROUP BY c_023 ORDER BY 1,3 DESC LIMIT 40"
+  },
+  {
+   "id": "q6",
+   "sql": "SELECT c_037::text AS val, count(*)::text AS n FROM t_09 GROUP BY c_037 ORDER BY c_037"
+  },
+  {
+   "id": "q7",
+   "sql": "SELECT 'c023_not_in_album' AS k, count(*)::text AS v FROM t_09 WHERE c_023 NOT IN (SELECT c_004 FROM t_08) UNION ALL SELECT 'c020_not_in_genre', count(*)::text FROM t_09 WHERE c_020 NOT IN (SELECT c_014 FROM t_03) UNION ALL SELECT 'c020_max', max(c_020)::text FROM t_09 UNION ALL SELECT 'c020_n_rock', count(*)::text FROM t_09 WHERE c_020 = 1 UNION ALL SELECT 'album_ids_max', max(c_004)::text FROM t_08 UNION ALL SELECT 'album_null_title', count(*)::text FROM t_08 WHERE c_029 IS NULL"
+  },
+  {
+   "id": "q8",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_07\" WHERE \"c_011\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_011\") FROM \"t_07\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_01\" WHERE \"c_006\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_006\") FROM \"t_01\") AS child_distinct,\n               (SELECT count(*) FROM \"t_01\" a\n                LEFT JOIN (SELECT DISTINCT \"c_011\" AS parent_key FROM \"t_07\") b\n                       ON b.parent_key = a.\"c_006\"\n                WHERE a.\"c_006\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q9",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_09\" WHERE \"c_008\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_008\") FROM \"t_09\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_01\" WHERE \"c_031\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_031\") FROM \"t_01\") AS child_distinct,\n               (SELECT count(*) FROM \"t_01\" a\n                LEFT JOIN (SELECT DISTINCT \"c_008\" AS parent_key FROM \"t_09\") b\n                       ON b.parent_key = a.\"c_031\"\n                WHERE a.\"c_031\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q10",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_09\" WHERE \"c_008\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_008\") FROM \"t_09\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_02\" WHERE \"c_010\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_010\") FROM \"t_02\") AS child_distinct,\n               (SELECT count(*) FROM \"t_02\" a\n                LEFT JOIN (SELECT DISTINCT \"c_008\" AS parent_key FROM \"t_09\") b\n                       ON b.parent_key = a.\"c_010\"\n                WHERE a.\"c_010\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q11",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_04\" WHERE \"c_002\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_002\") FROM \"t_04\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_02\" WHERE \"c_043\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_043\") FROM \"t_02\") AS child_distinct,\n               (SELECT count(*) FROM \"t_02\" a\n                LEFT JOIN (SELECT DISTINCT \"c_002\" AS parent_key FROM \"t_04\") b\n                       ON b.parent_key = a.\"c_043\"\n                WHERE a.\"c_043\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q12",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_05\" WHERE \"c_060\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_060\") FROM \"t_05\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_05\" WHERE \"c_042\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_042\") FROM \"t_05\") AS child_distinct,\n               (SELECT count(*) FROM \"t_05\" a\n                LEFT JOIN (SELECT DISTINCT \"c_060\" AS parent_key FROM \"t_05\") b\n                       ON b.parent_key = a.\"c_042\"\n                WHERE a.\"c_042\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q13",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_05\" WHERE \"c_060\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_060\") FROM \"t_05\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_06\" WHERE \"c_061\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_061\") FROM \"t_06\") AS child_distinct,\n               (SELECT count(*) FROM \"t_06\" a\n                LEFT JOIN (SELECT DISTINCT \"c_060\" AS parent_key FROM \"t_05\") b\n                       ON b.parent_key = a.\"c_061\"\n                WHERE a.\"c_061\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q14",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_06\" WHERE \"c_018\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_018\") FROM \"t_06\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_07\" WHERE \"c_028\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_028\") FROM \"t_07\") AS child_distinct,\n               (SELECT count(*) FROM \"t_07\" a\n                LEFT JOIN (SELECT DISTINCT \"c_018\" AS parent_key FROM \"t_06\") b\n                       ON b.parent_key = a.\"c_028\"\n                WHERE a.\"c_028\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q15",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_11\" WHERE \"c_024\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_024\") FROM \"t_11\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_08\" WHERE \"c_019\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_019\") FROM \"t_08\") AS child_distinct,\n               (SELECT count(*) FROM \"t_08\" a\n                LEFT JOIN (SELECT DISTINCT \"c_024\" AS parent_key FROM \"t_11\") b\n                       ON b.parent_key = a.\"c_019\"\n                WHERE a.\"c_019\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q16",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_08\" WHERE \"c_004\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_004\") FROM \"t_08\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_09\" WHERE \"c_023\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_023\") FROM \"t_09\") AS child_distinct,\n               (SELECT count(*) FROM \"t_09\" a\n                LEFT JOIN (SELECT DISTINCT \"c_004\" AS parent_key FROM \"t_08\") b\n                       ON b.parent_key = a.\"c_023\"\n                WHERE a.\"c_023\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q17",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_03\" WHERE \"c_014\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_014\") FROM \"t_03\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_09\" WHERE \"c_020\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_020\") FROM \"t_09\") AS child_distinct,\n               (SELECT count(*) FROM \"t_09\" a\n                LEFT JOIN (SELECT DISTINCT \"c_014\" AS parent_key FROM \"t_03\") b\n                       ON b.parent_key = a.\"c_020\"\n                WHERE a.\"c_020\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q18",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"t_10\" WHERE \"c_017\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"c_017\") FROM \"t_10\") AS parent_distinct,\n               (SELECT count(*) FROM \"t_09\" WHERE \"c_037\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"c_037\") FROM \"t_09\") AS child_distinct,\n               (SELECT count(*) FROM \"t_09\" a\n                LEFT JOIN (SELECT DISTINCT \"c_017\" AS parent_key FROM \"t_10\") b\n                       ON b.parent_key = a.\"c_037\"\n                WHERE a.\"c_037\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q19",
+   "sql": "SELECT c_064 FROM t_01 WHERE c_031 NOT IN (SELECT c_008 FROM t_09)"
+  },
+  {
+   "id": "q20",
+   "sql": "SELECT c_004 FROM t_08 WHERE c_019 NOT IN (SELECT c_024 FROM t_11)"
+  },
+  {
+   "id": "q21",
+   "sql": "SELECT 'inv_total_mismatch' AS k, count(*)::text AS v FROM t_07 i WHERE i.c_059 <> (SELECT round(sum(l.c_025*l.c_050)::numeric,2) FROM t_01 l WHERE l.c_006=i.c_011) UNION ALL SELECT 'inv_no_lines', count(*)::text FROM t_07 WHERE c_011 NOT IN (SELECT c_006 FROM t_01) UNION ALL SELECT 'il_price_neg_or_zero', count(*)::text FROM t_01 WHERE c_025 <= 0 OR c_050 <= 0 UNION ALL SELECT 'trk_ms_bad', count(*)::text FROM t_09 WHERE c_003 <= 0 OR c_036 <= 0 OR c_041 < 0 UNION ALL SELECT 'trk_price_mismatch', count(*)::text FROM t_01 l JOIN t_09 t ON t.c_008=l.c_031 WHERE l.c_025 <> t.c_041 UNION ALL SELECT 'dup_track_name_album', count(*)::text FROM (SELECT c_052, c_023 FROM t_09 GROUP BY 1,2 HAVING count(*)>1) x UNION ALL SELECT 'dup_artist_name', count(*)::text FROM (SELECT c_057 FROM t_11 GROUP BY 1 HAVING count(*)>1) y UNION ALL SELECT 'dup_customer', count(*)::text FROM (SELECT c_009,c_032,c_012 FROM t_06 GROUP BY 1,2,3 HAVING count(*)>1) z UNION ALL SELECT 'cust_bad_email', count(*)::text FROM t_06 WHERE c_026 IS NULL AND c_051 IS NULL UNION ALL SELECT 'inv_date_range', min(c_030)::text || ' .. ' || max(c_030)::text FROM t_07"
+  },
+  {
+   "id": "q22",
+   "sql": "SELECT 'inv_total' AS k, i.c_011::text AS id, i.c_059::text AS a, (SELECT sum(l.c_025*l.c_050) FROM t_01 l WHERE l.c_006=i.c_011)::text AS b FROM t_07 i WHERE i.c_059 <> (SELECT round(sum(l.c_025*l.c_050)::numeric,2) FROM t_01 l WHERE l.c_006=i.c_011) UNION ALL SELECT 'trk_bad_ms', c_008::text, c_003::text, c_036::text FROM t_09 WHERE c_003 <= 0 OR c_036 <= 0 OR c_041 < 0 UNION ALL SELECT 'future_inv', c_011::text, c_030::text, c_059::text FROM t_07 WHERE c_030 > '2022-01-01'"
+  },
+  {
+   "id": "q23",
+   "sql": "SELECT 'dup_trk' AS k, string_agg(c_008::text || '/' || c_020::text, ' ; ') AS v FROM t_09 WHERE (c_052, c_023) IN (SELECT c_052, c_023 FROM t_09 GROUP BY 1,2 HAVING count(*)>1) UNION ALL SELECT 'dup_cust', string_agg(c_018::text || ':' || c_009 || ' ' || c_032 || ' ' || c_012, ' ; ') FROM t_06 WHERE (c_009,c_032,c_012) IN (SELECT c_009,c_032,c_012 FROM t_06 GROUP BY 1,2,3 HAVING count(*)>1)"
+  },
+  {
+   "id": "q24",
+   "sql": "SELECT c_018, c_009, c_032, c_012, c_026, c_051 FROM t_06 WHERE (c_009,c_032,c_012) IN (SELECT c_009,c_032,c_012 FROM t_06 GROUP BY 1,2,3 HAVING count(*)>1) ORDER BY c_009, c_018"
+  },
+  {
+   "id": "q25",
+   "sql": "SELECT 'inv_date_gt_2014' AS k, count(*)::text AS v FROM t_07 WHERE c_030 > '2014-12-31' UNION ALL SELECT 'inv_date_by_year', string_agg(y || ':' || n, ', ') FROM (SELECT extract(year FROM c_030)::text AS y, count(*)::text AS n FROM t_07 GROUP BY 1 ORDER BY 1) s UNION ALL SELECT 'inv_null_date', count(*)::text FROM t_07 WHERE c_030 IS NULL"
+  },
+  {
+   "id": "q26",
+   "sql": "SELECT c_008, c_052, c_023, c_003, c_036, c_041 FROM t_09 WHERE (c_052, c_023) IN (SELECT c_052, c_023 FROM t_09 GROUP BY 1,2 HAVING count(*)>1) ORDER BY c_052, c_008"
+  },
+  {
+   "id": "q27",
+   "sql": "SELECT c_011, c_030, c_059 FROM t_07 WHERE c_030 >= '2026-01-01' ORDER BY c_011"
+  },
+  {
+   "id": "q28",
+   "sql": "SELECT i.c_011 FROM t_07 i WHERE i.c_059 <> (SELECT round(sum(l.c_025*l.c_050)::numeric,2) FROM t_01 l WHERE l.c_006=i.c_011)"
+  },
+  {
+   "id": "q29",
+   "sql": "SELECT c_008 FROM t_09 WHERE c_003 < 0"
+  },
+  {
+   "id": "q30",
+   "sql": "SELECT c_011 FROM t_07 WHERE c_030 >= '2026-01-01'"
+  },
+  {
+   "id": "q31",
+   "sql": "SELECT c_018 FROM t_06 WHERE c_018 IN (60, 61, 62)"
+  }
+ ],
+ "relationships": [
+  {
+   "from": "t_01.c_006",
+   "to": "t_07.c_011",
+   "note": "InvoiceLine.InvoiceId -> Invoice",
+   "evidence": [
+    "q8"
+   ],
+   "stats": {
+    "parent_rows": 412,
+    "parent_distinct": 412,
+    "child_rows": 2240,
+    "child_distinct": 412,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_01.c_031",
+   "to": "t_09.c_008",
+   "note": "InvoiceLine.TrackId -> Track",
+   "evidence": [
+    "q9"
+   ],
+   "stats": {
+    "parent_rows": 3503,
+    "parent_distinct": 3503,
+    "child_rows": 2240,
+    "child_distinct": 1987,
+    "orphans": 11
+   }
+  },
+  {
+   "from": "t_02.c_010",
+   "to": "t_09.c_008",
+   "note": "PlaylistTrack.TrackId -> Track",
+   "evidence": [
+    "q10"
+   ],
+   "stats": {
+    "parent_rows": 3503,
+    "parent_distinct": 3503,
+    "child_rows": 8715,
+    "child_distinct": 3503,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_02.c_043",
+   "to": "t_04.c_002",
+   "note": "PlaylistTrack.PlaylistId -> Playlist",
+   "evidence": [
+    "q11"
+   ],
+   "stats": {
+    "parent_rows": 18,
+    "parent_distinct": 18,
+    "child_rows": 8715,
+    "child_distinct": 14,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_05.c_042",
+   "to": "t_05.c_060",
+   "note": "Employee.ReportsTo -> Employee (manager)",
+   "evidence": [
+    "q12"
+   ],
+   "stats": {
+    "parent_rows": 8,
+    "parent_distinct": 8,
+    "child_rows": 7,
+    "child_distinct": 3,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_06.c_061",
+   "to": "t_05.c_060",
+   "note": "Customer.SupportRepId -> Employee",
+   "evidence": [
+    "q13"
+   ],
+   "stats": {
+    "parent_rows": 8,
+    "parent_distinct": 8,
+    "child_rows": 62,
+    "child_distinct": 3,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_07.c_028",
+   "to": "t_06.c_018",
+   "note": "Invoice.CustomerId -> Customer",
+   "evidence": [
+    "q14"
+   ],
+   "stats": {
+    "parent_rows": 62,
+    "parent_distinct": 62,
+    "child_rows": 412,
+    "child_distinct": 59,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_08.c_019",
+   "to": "t_11.c_024",
+   "note": "Album.ArtistId -> Artist",
+   "evidence": [
+    "q15"
+   ],
+   "stats": {
+    "parent_rows": 273,
+    "parent_distinct": 273,
+    "child_rows": 347,
+    "child_distinct": 204,
+    "orphans": 5
+   }
+  },
+  {
+   "from": "t_09.c_023",
+   "to": "t_08.c_004",
+   "note": "Track.AlbumId -> Album",
+   "evidence": [
+    "q16"
+   ],
+   "stats": {
+    "parent_rows": 347,
+    "parent_distinct": 347,
+    "child_rows": 3503,
+    "child_distinct": 347,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_09.c_020",
+   "to": "t_03.c_014",
+   "note": "Track.GenreId -> Genre",
+   "evidence": [
+    "q17"
+   ],
+   "stats": {
+    "parent_rows": 25,
+    "parent_distinct": 25,
+    "child_rows": 3503,
+    "child_distinct": 25,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "t_09.c_037",
+   "to": "t_10.c_017",
+   "note": "Track.MediaTypeId -> MediaType",
+   "evidence": [
+    "q18"
+   ],
+   "stats": {
+    "parent_rows": 5,
+    "parent_distinct": 5,
+    "child_rows": 3503,
+    "child_distinct": 5,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [
+  {
+   "table": "t_01",
+   "kind": "orphan",
+   "description": "InvoiceLine rows reference TrackId values (3504-3514) that do not exist in the Track table.",
+   "evidence": "q19",
+   "rows": 11
+  },
+  {
+   "table": "t_08",
+   "kind": "orphan",
+   "description": "Albums 10, 11, 16, 17, 271 reference ArtistIds (8, 12) that do not exist in the Artist table.",
+   "evidence": "q20",
+   "rows": 5
+  },
+  {
+   "table": "t_07",
+   "kind": "mismatch",
+   "description": "Invoice total (c_059) does not equal the sum of its InvoiceLine unit price x quantity; e.g. invoice 45 shows 15.94 but lines sum to 5.94.",
+   "evidence": "q28",
+   "rows": 4
+  },
+  {
+   "table": "t_09",
+   "kind": "bad_value",
+   "description": "Track duration (Milliseconds, c_003) is negative for tracks 310, 1204, 2077, 2950.",
+   "evidence": "q29",
+   "rows": 4
+  },
+  {
+   "table": "t_07",
+   "kind": "bad_value",
+   "description": "Invoice dates in 2032-2034 are implausible; the rest of the data falls in 2021-2025.",
+   "evidence": "q30",
+   "rows": 3
+  },
+  {
+   "table": "t_06",
+   "kind": "duplicate",
+   "description": "Customers 60, 61, 62 repeat customers 5, 17, 42 exactly (same name, country, address and email).",
+   "evidence": "q31",
+   "rows": 3
+  }
+ ],
+ "rejected": [],
+ "summary": "This is a Chinook-style music store database with obfuscated column names (c_NNN) and generic table names (t_01..t_11). Mapped by content: t_01 InvoiceLine, t_02 PlaylistTrack, t_03 Genre, t_04 Playlist, t_05 Employee, t_06 Customer, t_07 Invoice, t_08 Album, t_09 Track, t_10 MediaType, t_11 Artist.\n\nRecorded 11 relationships (all accepted): InvoiceLine->Invoice, InvoiceLine->Track, PlaylistTrack->Track, PlaylistTrack->Playlist, Employee.ReportsTo->Employee, Customer.SupportRepId->Employee, Invoice->Customer, Album->Artist, Track->Album, Track->Genre, Track->MediaType.\n\nRecorded 7 issues: 11 invoice lines pointing at non-existent tracks; 5 albums pointing at non-existent artists; 4 invoices whose totals don't match their line sums; 4 tracks with negative milliseconds; 3 invoices dated 2032-2034; 3 duplicate customer records (60, 61, 62).\n\nNot recorded: same-name tracks on the same album with different durations (e.g. 269/270, 2854/2855), since they may be legitimate versions rather than duplicates. Some columns in Customer and Employee (addresses, phones, state) were not examined in depth.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 17,
+  "usage": {
+   "input": 68,
+   "output": 16146,
+   "cache_read": 263491,
+   "cache_write": 23530
+  },
+  "usd": 0.0137,
+  "seconds": 67.9
+ }
+}

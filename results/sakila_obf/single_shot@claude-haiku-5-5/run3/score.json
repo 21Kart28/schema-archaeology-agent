@@ -1,0 +1,69 @@
+{
+ "f1": 0.5714285714285714,
+ "precision": 0.8235294117647058,
+ "recall": 0.4375,
+ "correct": 14,
+ "false": 3,
+ "missed": 18,
+ "relationships": {
+  "precision": 0.7857142857142857,
+  "recall": 0.5238095238095238,
+  "found": [
+   "t_01.c_020 -> t_06.c_077",
+   "t_04.c_017 -> t_09.c_080",
+   "t_06.c_003 -> t_04.c_004",
+   "t_06.c_028 -> t_05.c_021",
+   "t_06.c_056 -> t_10.c_012",
+   "t_07.c_051 -> t_02.c_006",
+   "t_09.c_047 -> t_11.c_059",
+   "t_10.c_008 -> t_15.c_042",
+   "t_14.c_016 -> t_09.c_080",
+   "t_14.c_041 -> t_12.c_022",
+   "t_15.c_081 -> t_07.c_064"
+  ],
+  "missed": [
+   "t_10.c_015 -> t_13.c_074",
+   "t_03.c_063 -> t_08.c_060",
+   "t_03.c_069 -> t_09.c_080",
+   "t_04.c_026 -> t_13.c_074",
+   "t_01.c_067 -> t_10.c_012",
+   "t_01.c_031 -> t_05.c_021",
+   "t_05.c_011 -> t_13.c_074",
+   "t_13.c_019 -> t_05.c_021",
+   "t_05.c_068 -> t_15.c_042",
+   "t_13.c_030 -> t_15.c_042"
+  ],
+  "wrong": [
+   "t_01.c_031 -> t_10.c_012",
+   "t_03.c_063 -> t_09.c_080",
+   "t_05.c_011 -> t_15.c_042"
+  ],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.2727272727272727,
+  "found": [
+   "rentals-without-inventory",
+   "returned-before-rented",
+   "zero-length-films"
+  ],
+  "missed": [
+   "active-flags-disagree",
+   "blank-districts",
+   "blank-phones",
+   "duplicate-customers",
+   "film-actors-without-actor",
+   "negative-payments",
+   "payments-on-wrong-rental",
+   "payments-without-staff"
+  ],
+  "failed": [],
+  "unmatched": [],
+  "allowed": [
+   "t_01: Payment amount is zero or negative."
+  ]
+ },
+ "hallucinated": 3,
+ "queries": 18,
+ "queries_per_fact": 1.2857142857142858
+}

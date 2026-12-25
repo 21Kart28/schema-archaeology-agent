@@ -1,0 +1,50 @@
+{
+ "f1": 0.9189189189189189,
+ "precision": 1.0,
+ "recall": 0.85,
+ "correct": 17,
+ "false": 0,
+ "missed": 3,
+ "relationships": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "found": [
+   "album.artist_id -> artist.artist_id",
+   "customer.support_rep_id -> employee.employee_id",
+   "employee.reports_to -> employee.employee_id",
+   "invoice.customer_id -> customer.customer_id",
+   "invoice_line.invoice_id -> invoice.invoice_id",
+   "invoice_line.track_id -> track.track_id",
+   "playlist_track.playlist_id -> playlist.playlist_id",
+   "playlist_track.track_id -> track.track_id",
+   "track.album_id -> album.album_id",
+   "track.media_type_id -> media_type.media_type_id",
+   "track.genre_id -> genre.genre_id"
+  ],
+  "missed": [],
+  "wrong": [],
+  "unsupported": []
+ },
+ "issues": {
+  "recall": 0.6666666666666666,
+  "found": [
+   "albums-without-artist",
+   "duplicate-customers",
+   "future-invoices",
+   "invoice-lines-without-track",
+   "negative-track-lengths",
+   "wrong-invoice-totals"
+  ],
+  "missed": [
+   "broken-emails",
+   "duplicate-playlists",
+   "empty-playlists"
+  ],
+  "failed": [],
+  "unmatched": [],
+  "allowed": []
+ },
+ "hallucinated": 0,
+ "queries": 23,
+ "queries_per_fact": 1.3529411764705883
+}

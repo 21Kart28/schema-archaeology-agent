@@ -1,0 +1,24 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "missed": [],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "runways: High-end runway heading he_heading_degT is 362 degrees, which is outside the valid 0-360 range for a magnetic/true heading. (1 rows)",
+  "runways: Runway width_ft is -1, which is a physically impossible width (placeholder value). (2 rows)",
+  "runways: Runway length_ft is 0, which is impossible for a real runway (often accompanied by width 0). (6 rows)",
+  "airport_frequencies: Frequency rows repeated exactly (same airport, type, description and frequency) under a different id. One repeat row per group is listed (the higher id). (8 rows)",
+  "navaids: Navaid frequency_khz is -1, a placeholder rather than a real frequency (all four are closed/retired stations). (4 rows)"
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "Judging by table names only, this looks like an order, inventory and distribution system. No columns or data were visible, so no relationships or issues were recorded. Likely but unverified table links: ORDHDR\u2192CUSTMAST, ORDDTL\u2192ORDHDR, ORDDTL\u2192ITEMMAST, ITEMMAST\u2192ITMCAT, ITEMMAST\u2192VENDOR, INVBAL\u2192ITEMMAST, INVBAL\u2192WHSE, SHPMT\u2192ORDHDR, SHPMT\u2192WHSE, PMTS\u2192ORDHDR or CUSTMAST, CUSTMAST\u2192REGION, ORDHDR\u2192EMPL.",
+ "run": {
+  "model": "claude-sonnet-5-6",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 585,
+   "cache_read": 0,
+   "cache_write": 1276
+  },
+  "usd": 0.009,
+  "seconds": 4.3
+ }
+}

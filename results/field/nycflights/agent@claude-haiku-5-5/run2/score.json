@@ -1,0 +1,20 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier",
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa"
+ ],
+ "missed": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "wrongly_rejected": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "to_check": [],
+ "issues_to_check": [
+  "weather: wind_speed of 1048.36 at EWR on 2013-02-12 08:00 is physically impossible (other values are below ~35); likely a unit or entry error. (1 rows)",
+  "flights: dest code not present in airports (SJU, BQN, STT, PSE \u2014 Puerto Rico airports); 7602 flights reference a missing airport. (7602 rows)",
+  "flights: tailnum is set but has no matching row in planes (721 distinct tail numbers, 50094 flights). (50094 rows)"
+ ]
+}

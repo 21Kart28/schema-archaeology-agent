@@ -16,7 +16,15 @@ Verified F1 is how much of the truth a system found, minus what it made up. 1.00
 | Verified F1 | Held-out, 13 tables | Two companies merged, 44 tables | Sakila, names removed | Chinook, names removed | $ per held-out run |
 |---|---|---|---|---|---|
 | Column names only, no LLM | 0.54 | 0.35 | 0.00 | 0.00 | - |
-| Data profiler, no LLM | 0.71 | 0.55 | 0.60 | 0.83 | - |
+| Data profiler, no LLM | 0.78 | 0.56 | 0.60 | 0.89 | - |
+| One call, no tools, Haiku 5.5 | 0.83 (0.81-0.85) | 0.66 (0.63-0.69) | 0.62 (0.57-0.69) | 0.65 (0.60-0.71) | 0.003 |
+| One call, no tools, Sonnet 5.6 | 0.88 (0.87-0.91) | - | 0.83 (0.81-0.86) | 0.81 (0.79-0.82) | 0.06 |
+| One call, no tools, Opus 5.6 | 0.75 | - | 0.85 (0.84-0.86) | 0.74 (0.73-0.76) | 0.08 |
+| **Agent**, Haiku 5.5 | 0.91 (0.89-0.92) | 0.75 (0.70-0.79) | 0.69 (0.11-0.90) | 0.87 (0.74-0.92) | 0.01 |
+| **Agent**, Sonnet 5.6 | 1.00 | - | 0.95 (0.94-0.95) | 0.96 (0.92-0.97) | 0.24 |
+| **Agent**, Opus 5.6 | 1.00 | 0.99 (one run) | 0.92 (0.92-0.93) | 0.97 | 0.49 |
+
+Mean of 1 to 5 runs per model and database, with the lowest and highest where they differ. A dash means not run.
 <!-- results:end -->
 
 The first two databases exist nowhere else. The last two are famous, and the models recognize them even with every name replaced.
@@ -63,9 +71,9 @@ The database can't be changed: connections are read-only, SQLite has an authoriz
 ## Why you can believe the numbers
 
 - **Memory is measured.** Shown nothing but the table names, Haiku 5.5 names all 11 relationships of Chinook and 21 of Sakila's 22, two famous sample databases. Replacing every name (`t_01.c_004`) takes that to 0, **but it isn't enough**: once a model sees the rows, it says that this is Chinook or Sakila, in 53 of 54 runs. And it helps. The three Haiku runs that recognized Sakila only at the end, or never, scored 0.11 to 0.60. The other seven scored 0.71 to 0.90. So read those two columns as an open-book exam.
-- **The held-out and merged databases are the closed-book one.** They were made up for this repo and exist nowhere else. Nothing was tuned on either.
-- **The merged one has traps.** 18 things in it look broken and aren't, and the database says why (a negative invoice is a credit memo). The profiler falls for 6 of them.
-- **Same words for everyone.** The one-call baseline and the agent get the same description of what counts as a problem, and it doesn't name what was planted.
+- **The held-out and merged databases are the closed-book one.** They were made up for this repo and exist nowhere else. No prompt was tuned on either. One of the profiler's checks was added knowing that it would find a held-out problem.
+- **The merged one has traps.** 18 things in it look broken and aren't, and the database says why (a negative invoice is a credit memo). The profiler falls for 7 of them.
+- **Same words for everyone.** The one-call baseline and the agent get the same description of what counts as a problem: four general kinds, no examples. The agent's prompt also says where to look, and the one-call prompt doesn't.
 - **No LLM judge.** A relationship has to match exactly. A problem has to return the right rows, whatever its description says ([`score.py`](schema_archaeology/score.py)). CI rebuilds the no-LLM scores on every pull request.
 
 Every claim also goes through a verifier, which runs its own query before accepting it ([`verify.py`](schema_archaeology/verify.py)). **It proves that a claim is possible, not that it's true.** Of the 770 ways to pair a column with a key in the held-out database, it accepts 48, and 20 are real ([measured](results/VERIFIER.md)).
@@ -88,7 +96,7 @@ Every claim also goes through a verifier, which runs its own query before accept
 
 The same person wrote the problems, the prompt and the answer key, and no made-up benchmark can fix that. So there's a field test on two public databases whose owners documented the references themselves ([results](results/FIELD.md)).
 
-- **[OurAirports](https://ourairports.com/data/)**, 6 tables, up to 86,601 rows. Opus 5.6 found all 9 documented references in its one run. The profiler found 1. Opus also reported 22 data problems, and some are plain to see: 9 closed airports with scheduled flights, a Florida airport with coordinates in the Falkland Islands, one called "Delete this". No person has checked all 22, so none is counted as right.
+- **[OurAirports](https://ourairports.com/data/)**, 6 tables, up to 86,601 rows. Opus 5.6 found all 9 documented references in its one run. The profiler found 6. Opus also reported 22 data problems, and some are plain to see: 9 closed airports with scheduled flights, a Florida airport with coordinates in the Falkland Islands, one called "Delete this". No person has checked all 22, so none is counted as right.
 - **[nycflights13](https://nycflights13.tidyverse.org/)**, 5 tables, up to 336,776 rows. Haiku 5.5 found 3 of 4 references in all five runs, and **the verifier is to blame for the fourth**: 15% of the tail numbers aren't in the planes table, for a reason the owners explain, and it turns away anything over 5%. In one run it also accepted a false problem. Haiku called two weather rows for 1 a.m. on November 3 duplicates. The clocks went back that night, and they are an hour apart.
 
 **The references prove less than they seem to.** From the table names alone, Haiku already recalls 5 to 9 of the 9 and 3 of the 4. What the field test did show is that the verifier was wrong twice: that 5% limit, which is still there, and a check that was too slow for big tables, which is fixed.

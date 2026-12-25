@@ -1,0 +1,189 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airports\" WHERE \"id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"id\") FROM \"airports\") AS parent_distinct,\n               (SELECT count(*) FROM \"airport_frequencies\" WHERE \"airport_ref\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"airport_ref\") FROM \"airport_frequencies\") AS child_distinct,\n               (SELECT count(*) FROM \"airport_frequencies\" a\n                LEFT JOIN (SELECT DISTINCT \"id\" AS parent_key FROM \"airports\") b\n                       ON b.parent_key = a.\"airport_ref\"\n                WHERE a.\"airport_ref\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q2",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airports\" WHERE \"id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"id\") FROM \"airports\") AS parent_distinct,\n               (SELECT count(*) FROM \"runways\" WHERE \"airport_ref\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"airport_ref\") FROM \"runways\") AS child_distinct,\n               (SELECT count(*) FROM \"runways\" a\n                LEFT JOIN (SELECT DISTINCT \"id\" AS parent_key FROM \"airports\") b\n                       ON b.parent_key = a.\"airport_ref\"\n                WHERE a.\"airport_ref\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q3",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"countries\" WHERE \"code\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"code\") FROM \"countries\") AS parent_distinct,\n               (SELECT count(*) FROM \"airports\" WHERE \"iso_country\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"iso_country\") FROM \"airports\") AS child_distinct,\n               (SELECT count(*) FROM \"airports\" a\n                LEFT JOIN (SELECT DISTINCT \"code\" AS parent_key FROM \"countries\") b\n                       ON b.parent_key = a.\"iso_country\"\n                WHERE a.\"iso_country\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q4",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"countries\" WHERE \"code\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"code\") FROM \"countries\") AS parent_distinct,\n               (SELECT count(*) FROM \"regions\" WHERE \"iso_country\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"iso_country\") FROM \"regions\") AS child_distinct,\n               (SELECT count(*) FROM \"regions\" a\n                LEFT JOIN (SELECT DISTINCT \"code\" AS parent_key FROM \"countries\") b\n                       ON b.parent_key = a.\"iso_country\"\n                WHERE a.\"iso_country\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q5",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"regions\" WHERE \"code\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"code\") FROM \"regions\") AS parent_distinct,\n               (SELECT count(*) FROM \"airports\" WHERE \"iso_region\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"iso_region\") FROM \"airports\") AS child_distinct,\n               (SELECT count(*) FROM \"airports\" a\n                LEFT JOIN (SELECT DISTINCT \"code\" AS parent_key FROM \"regions\") b\n                       ON b.parent_key = a.\"iso_region\"\n                WHERE a.\"iso_region\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q6",
+   "sql": "SELECT id FROM runways WHERE length_ft <= 0 OR width_ft <= 0"
+  },
+  {
+   "id": "q7",
+   "sql": "SELECT id FROM airport_frequencies WHERE frequency_mhz <= 0 OR frequency_mhz >= 1000"
+  }
+ ],
+ "relationships": [
+  {
+   "from": "airport_frequencies.airport_ref",
+   "to": "airports.id",
+   "note": "Each frequency belongs to one airport, referenced by its numeric id.",
+   "evidence": [
+    "q1"
+   ],
+   "stats": {
+    "parent_rows": 86601,
+    "parent_distinct": 86601,
+    "child_rows": 30427,
+    "child_distinct": 11241,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "runways.airport_ref",
+   "to": "airports.id",
+   "note": "Each runway belongs to one airport, referenced by its numeric id.",
+   "evidence": [
+    "q2"
+   ],
+   "stats": {
+    "parent_rows": 86601,
+    "parent_distinct": 86601,
+    "child_rows": 49959,
+    "child_distinct": 42504,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "airports.iso_country",
+   "to": "countries.code",
+   "note": "Country code of the airport.",
+   "evidence": [
+    "q3"
+   ],
+   "stats": {
+    "parent_rows": 249,
+    "parent_distinct": 249,
+    "child_rows": 86601,
+    "child_distinct": 247,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "regions.iso_country",
+   "to": "countries.code",
+   "note": "Country that the region belongs to.",
+   "evidence": [
+    "q4"
+   ],
+   "stats": {
+    "parent_rows": 249,
+    "parent_distinct": 249,
+    "child_rows": 3989,
+    "child_distinct": 249,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "airports.iso_region",
+   "to": "regions.code",
+   "note": "Region (state/province/parish) the airport sits in.",
+   "evidence": [
+    "q5"
+   ],
+   "stats": {
+    "parent_rows": 3989,
+    "parent_distinct": 3989,
+    "child_rows": 86601,
+    "child_distinct": 3022,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [
+  {
+   "table": "runways",
+   "kind": "bad_value",
+   "description": "Runway length or width is zero or negative.",
+   "evidence": "q6",
+   "rows": 10
+  },
+  {
+   "table": "airport_frequencies",
+   "kind": "bad_value",
+   "description": "Radio frequency outside the plausible aviation band (must be positive and below 1000 MHz).",
+   "evidence": "q7",
+   "rows": 38
+  }
+ ],
+ "rejected": [
+  {
+   "type": "issue",
+   "table": "airport_frequencies",
+   "description": "Frequency rows whose airport_ref does not match any airports.id.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "runways",
+   "description": "Runway rows whose airport_ref does not match any airports.id.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "airports",
+   "description": "Latitude or longitude outside valid ranges (-90..90, -180..180).",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "airports",
+   "description": "The same airport ident is stored more than once; keep the lowest id and flag the others.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "runways",
+   "description": "Runway airport_ident disagrees with the ident of the airport it references via airport_ref.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "airport_frequencies",
+   "description": "Frequency airport_ident disagrees with the ident of the airport it references via airport_ref.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "airports",
+   "description": "Airport iso_country has no matching countries.code.",
+   "reason": "the query returns no rows"
+  },
+  {
+   "type": "issue",
+   "table": "regions",
+   "description": "Region iso_country has no matching countries.code.",
+   "reason": "the query returns no rows"
+  }
+ ],
+ "summary": null,
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "one_shot",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 3849,
+   "cache_read": 0,
+   "cache_write": 6468
+  },
+  "usd": 0.0027,
+  "seconds": 13.0
+ }
+}

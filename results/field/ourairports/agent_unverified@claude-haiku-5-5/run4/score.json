@@ -1,0 +1,25 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "missed": [],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "airport_frequencies: Exact repeat rows: same airport, type, description and frequency stored more than once. Lists the extra copies (not the lowest id in each group); 8 extra rows. (8 rows)",
+  "runways: Exact repeat runway rows: same airport and all runway attributes stored more than once. Lists the extra copies (not the lowest id in each group); 18 extra rows. (18 rows)",
+  "runways: Runway with zero or negative length or width (physically impossible; often placeholder or sentinel values such as 0 or -1). (10 rows)",
+  "navaids: Navaid frequency_khz is negative (-1), a sentinel for unknown, not a real frequency. (4 rows)",
+  "runways: Runway heading outside 0\u2013360 degrees (he_heading_degT = 362). (1 rows)",
+  "airports: Airport typed 'closed' but flagged scheduled_service = 'yes', which contradicts the closed status. (9 rows)"
+ ]
+}

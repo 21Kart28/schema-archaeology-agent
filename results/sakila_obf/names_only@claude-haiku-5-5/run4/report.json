@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "I can see only the table names t_01 through t_15. I have no column names, keys, or data, so I can't tell which columns refer to which keys, and I recorded no relationships or issues. Guessing column names such as t_01.id would likely produce wrong claims. To document this database, I need the column list for each table (or a schema dump) and, ideally, sample values or the primary-key definitions. With those I can check candidate foreign keys against the data.",
+ "run": {
+  "model": "claude-haiku-5-5",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 352,
+   "cache_read": 1251,
+   "cache_write": 0
+  },
+  "usd": 0.0002,
+  "seconds": 2.9
+ }
+}

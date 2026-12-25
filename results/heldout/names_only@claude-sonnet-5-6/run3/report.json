@@ -1,0 +1,20 @@
+{
+ "queries": [],
+ "relationships": [],
+ "issues": [],
+ "rejected": [],
+ "summary": "This looks like an order-to-cash and inventory database, judging by table names only. No columns or data were visible, so no relationships or issues were recorded.\n\nLikely links, all unverified:\n- ORDHDR -> CUSTMAST (customer), and possibly EMPL (salesperson)\n- ORDDTL -> ORDHDR (order) and ITEMMAST (item)\n- ITEMMAST -> ITMCAT (category), and possibly VENDOR (supplier)\n- INVBAL -> ITEMMAST (item) and WHSE (warehouse)\n- SHPMT -> ORDHDR (order), and possibly WHSE (ship-from)\n- PMTS -> ORDHDR or CUSTMAST (what is paid, or who pays)\n- CUSTMAST, WHSE or EMPL -> REGION\n\nX_AUDIT_LOG is probably a log with no enforced references. To confirm these links, I need each table's column names and ideally its primary keys.",
+ "run": {
+  "model": "claude-sonnet-5-6",
+  "stopped": "finish",
+  "steps": 1,
+  "usage": {
+   "input": 4,
+   "output": 600,
+   "cache_read": 1276,
+   "cache_write": 0
+  },
+  "usd": 0.0061,
+  "seconds": 4.5
+ }
+}

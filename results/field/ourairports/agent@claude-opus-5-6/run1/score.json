@@ -1,0 +1,41 @@
+{
+ "documented": 9,
+ "found": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ref -> airports.id",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "missed": [],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "airports: Airports stored twice; the extra row is labelled as a duplicate in its own name (131 rows)",
+  "airports: Unlabelled repeats: same name, type and exact coordinates as an earlier airport row (5 rows)",
+  "airports: Placeholder rows that are not real airports: names say delete, bogus or non-existent (7 rows)",
+  "airports: Closed airports flagged as having scheduled airline service (9 rows)",
+  "airports: Coordinates lie far outside the stated region/country (wrong sign, wrong position or wrong region code), e.g. Florida airports in the Falklands/Antarctica, Yuma AZ in US-AK (14 rows)",
+  "runways: Same runway/helipad stored more than once for an airport: every column but id is identical to an earlier row (18 rows)",
+  "runways: Runway length or width is zero or negative (10 rows)",
+  "runways: Heading above 360 degrees (1 rows)",
+  "runways: Headings of the two ends of one runway are not opposite (more than 20 degrees off 180) (323 rows)",
+  "runways: Displaced threshold is longer than the runway itself (121 rows)",
+  "runways: Runway end coordinates are far from the airport they belong to or from the other end (sign errors, typos, wrong column) (17 rows)",
+  "runways: Runway end elevation differs from the airport's elevation by more than 1000 ft (often feet/metre confusion) (13 rows)",
+  "airport_frequencies: Same airport, type, description and frequency stored twice (8 rows)",
+  "airport_frequencies: Frequency is 0 MHz; the real value was often typed in the type column (8 rows)",
+  "airport_frequencies: Frequencies of 500 MHz and up are outside any airport voice band; they look like HF kHz values with a misplaced decimal point (548.4 for 5484 kHz) (288 rows)",
+  "navaids: Impossible frequency: -1 placeholder, or 11495 kHz for a VOR-DME (a digit is missing, channel 073X) (5 rows)",
+  "navaids: VOR-DME/VORTAC whose DME paired frequency differs from its own frequency (8 rows)",
+  "navaids: DME channel does not correspond to the DME frequency under the standard channel pairing (4 rows)",
+  "navaids: Associated airport is hundreds of km away from the navaid, so the link is wrong (20 rows)",
+  "navaids: Country contradicts the position: Rize-Artvin (Turkey) is coded TN, and tropical Indian Ocean islands are coded AQ (Antarctica) (4 rows)",
+  "regions: Vojnik (Slovenia) is stored under both SI-138 and SI-139 with the same name and link; SI-138 should be Vodice (1 rows)",
+  "regions: Region code is not iso_country-local_code as in every other row (KS-U-A under XK, BF-01 with local code 1) (2 rows)"
+ ]
+}
