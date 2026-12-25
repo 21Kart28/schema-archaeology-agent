@@ -25,7 +25,7 @@ test("only systems with no model", () => {
 
 test("the agent wins", () => {
   const text = say([names, row({}), agent()]);
-  assert.match(text, /the agent running on Opus 5\.6 found on average 100% .* 93% .* made no false claims\./);
+  assert.match(text, /the agent running on Opus 5\.6 found 100% .* 93% .* problems, on average, and made no false claims\./);
   assert.match(text, /It scores 0\.95 out of 1 \(0\.90 to 1\.00 over 3 runs\)\. The profiler, the best method with no AI model, scores 0\.71\./);
   assert.match(text, /A run costs about \$0\.43\.|A run costs about \$0\.44\./);
 });
@@ -43,7 +43,7 @@ test("the price of a single run isn't called typical", () => {
 test("the agent loses, and it says so", () => {
   const text = say([row({}), agent({ f1: 0.6, false_claims: 2.33 })]);
   assert.match(text, /It scores 0\.60 .* and loses to the profiler, .* which scores 0\.71\./);
-  assert.match(text, /made 2\.3 false claims per run/);
+  assert.match(text, / and made 2\.3 false claims per run, on average\./);
 });
 
 test("a tie is called a tie", () => {
@@ -73,13 +73,13 @@ test("unknown databases and systems still read as a sentence", () => {
 });
 
 test("never rounds up to perfect", () => {
-  assert.match(say([row({}), agent({ relationship_recall: 0.997 })]), /found on average 99% of the links/);
+  assert.match(say([row({}), agent({ relationship_recall: 0.997 })]), /found 99% of the links .* on average/);
   assert.match(say([row({}), agent({ f1: 0.997, f1_max: 0.997 })]), /scores 0\.99 out of 1 \(0\.90 to 0\.99/);
 });
 
 test("a share is called an average unless every run had all of it", () => {
-  assert.match(say([row({}), agent({ issue_recall: 1 })]), /5\.6 found 100% .* 100%/);
-  assert.match(say([row({}), agent({ runs: 1 })]), /5\.6 found 100% .* 93%/);
+  assert.match(say([row({}), agent({ issue_recall: 1 })]), /5\.6 found 100% .* 100% of the planted data problems, and made no/);
+  assert.match(say([row({}), agent({ runs: 1 })]), /5\.6 found 100% .* 93% of the planted data problems, and made no/);
 });
 
 test("a very cheap run", () => {
