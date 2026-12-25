@@ -103,6 +103,40 @@ def test_an_agent_run_is_scored_and_saved(small_field, monkeypatch):
                        "issues_to_check": 0}
 
 
+def test_a_persons_answers_are_counted_next_to_the_run_they_are_about(tmp_path, monkeypatch):
+    monkeypatch.setattr(fieldtest, "RESULTS", tmp_path)
+    issues = [{"evidence": q, "table": "t", "description": "d", "rows": 1}
+              for q in ("q1", "q2", "q3")]
+    report = {"relationships": [], "rejected": [], "issues": issues}
+    for n in (1, 2):
+        folder = tmp_path / "field" / "airports" / "agent@some-model" / f"run{n}"
+        folder.mkdir(parents=True)
+        (folder / "report.json").write_text(json.dumps(report), "utf-8")
+        score = compare(report, {"relationships": []})
+        (folder / "score.json").write_text(json.dumps(score), "utf-8")
+    before = fieldtest.summary()
+    assert "person" not in fieldtest.table(before)
+
+    # word for word what the review page copies
+    review = tmp_path / "field" / "airports" / "review.json"
+    review.write_text('{"run":"agent@some-model/run2","date":"2026-12-26",'
+                      '"answers":{"q1":"wrong","q2":"mixed"},"notes":{"q2":"one is fine"},'
+                      '"first":{"q2":"wrong"}}', "utf-8")
+    rows = fieldtest.summary()
+    assert rows[0] == before[0]
+    assert rows[1] == {**before[1], "checked_by_person": {
+        "date": "2026-12-26", "wrong": 1, "not_wrong": 0, "mixed": 1, "unclear": 0,
+        "changed_after_ai": 1}}
+    assert ("airports, agent@some-model, run 2: checked by a person on 2026-12-26: 1 really "
+            "wrong, 0 not wrong, 1 some of each, 0 can't tell, of 3 issues. 1 of the answers "
+            "were changed") in fieldtest.table(rows)
+
+    review.write_text('{"run":"agent@some-model/run2","date":"2026-12-26",'
+                      '"answers":{"q9":"wrong"}}', "utf-8")
+    with pytest.raises(ValueError, match="doesn't fit"):
+        fieldtest.summary()
+
+
 def test_a_run_cut_off_by_the_budget_is_not_a_result(small_field, monkeypatch, capsys):
     monkeypatch.setattr(fieldtest, "ClaudeLLM", fake_model([[("list_tables", {})]] * 3))
     monkeypatch.setattr("schema_archaeology.agent.cost", lambda model, usage: 1.0)

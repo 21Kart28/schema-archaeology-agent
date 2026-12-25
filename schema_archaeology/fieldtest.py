@@ -17,7 +17,8 @@ same goes for every data problem a system reports.
 
 Results go in results/field/<database>/<system>/run<n>/. The table in
 results/FIELD.md and results/field.json, which the demo site reads, are built
-from those files.
+from those files. Once a person has gone through one run's data problems, their
+answers go in results/field/<database>/review.json and are counted next to it.
 """
 
 import argparse
@@ -34,6 +35,11 @@ FIELD = {
     "ourairports": ROOT / "data" / "ourairports.sqlite",
     "nycflights": ROOT / "data" / "nycflights.sqlite",
 }
+
+
+# what a person can answer about one reported problem, and how FIELD.md says it
+ANSWERS = {"wrong": "really wrong", "not_wrong": "not wrong", "mixed": "some of each",
+           "unclear": "can't tell"}
 
 
 def pairs(relationships):
@@ -95,6 +101,27 @@ def run(datasets, systems, models, runs, max_usd, steps=60, effort="medium", for
     return spent
 
 
+def person_checked(dataset):
+    """Count the answers in review.json. Returns the run they're about and the counts.
+
+    The file has {"run": "<system>/run<n>", "date": ..., "answers": {evidence id:
+    one of ANSWERS}}, and may have "notes" and "first". "first" has the answers the
+    person changed after seeing what an AI reviewer had said, as they were before.
+    """
+    path = RESULTS / "field" / dataset / "review.json"
+    if not path.exists():
+        return None, None
+    review = json.loads(path.read_text("utf-8"))
+    report = json.loads((path.parent / review["run"] / "report.json").read_text("utf-8"))
+    answers = review["answers"]
+    unknown = set(answers) - {issue["evidence"] for issue in report["issues"]}
+    if unknown or not set(answers.values()) <= set(ANSWERS):
+        raise ValueError(f"{path} doesn't fit the report of {review['run']}")
+    counts = {answer: list(answers.values()).count(answer) for answer in ANSWERS}
+    return review["run"], {"date": review["date"], **counts,
+                           "changed_after_ai": len(review.get("first", {}))}
+
+
 def summary():
     """One row of counts per run. With this few runs a mean would hide more than it shows."""
     rows = []
@@ -108,6 +135,9 @@ def summary():
             **{key: len(r[key]) for key in ("found", "wrongly_rejected", "to_check",
                                             "issues_to_check")},
         })
+        reviewed, counts = person_checked(dataset)
+        if reviewed == f"{label}/{n}":
+            rows[-1]["checked_by_person"] = counts
     return rows
 
 
@@ -121,6 +151,13 @@ def table(rows):
         lines.append(f"| {r['dataset']} | {label} | {r['run']} | "
                      f"{r['found']} of {r['documented']} | {r['wrongly_rejected']} | "
                      f"{r['to_check']} | {r['issues_to_check']} |")
+    for r in rows:
+        if checked := r.get("checked_by_person"):
+            counts = ", ".join(f"{checked[a]} {words}" for a, words in ANSWERS.items())
+            lines += ["", f"{r['dataset']}, {r['system']}@{r['model']}, run {r['run']}: checked by "
+                      f"a person on {checked['date']}: {counts}, of {r['issues_to_check']} issues. "
+                      f"{checked['changed_after_ai']} of the answers were changed after seeing "
+                      "an AI reviewer's."]
     return "\n".join(lines) + "\n"
 
 
