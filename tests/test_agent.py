@@ -224,3 +224,14 @@ def test_finish_in_the_same_step_as_claims_keeps_the_claims(shop):
     run = run_agent(shop, FakeLLM([[FINISH, REL, ISSUE]]))
     assert run.stopped == "finish"
     assert len(run.report["relationships"]) == 1 and len(run.report["issues"]) == 1
+
+
+def test_the_prompts_do_not_name_what_was_planted():
+    """The agent and the one-call baseline get the same words about issues, and
+    neither is told which problems to expect."""
+    from schema_archaeology.agent import SYSTEM, WHAT_COUNTS
+    from schema_archaeology.baselines import ONE_CALL
+
+    assert WHAT_COUNTS in SYSTEM and WHAT_COUNTS in ONE_CALL
+    for hint in ("negative", "future", "total", "email", "malformed", "balance", "supervisor"):
+        assert hint not in (SYSTEM + ONE_CALL).lower()
