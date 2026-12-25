@@ -18,13 +18,13 @@ Verified F1 is how much of the truth a system found, minus what it made up. 1.00
 | Column names only, no LLM | 0.54 | 0.35 | 0.00 | 0.00 | - |
 | Data profiler, no LLM | 0.78 | 0.56 | 0.60 | 0.89 | - |
 | One call, no tools, Haiku 5.5 | 0.83 (0.81-0.85) | 0.66 (0.63-0.69) | 0.62 (0.57-0.69) | 0.65 (0.60-0.71) | 0.003 |
-| One call, no tools, Sonnet 5.6 | 0.88 (0.87-0.91) | - | 0.83 (0.81-0.86) | 0.81 (0.79-0.82) | 0.06 |
-| One call, no tools, Opus 5.6 | 0.75 | - | 0.85 (0.84-0.86) | 0.74 (0.73-0.76) | 0.08 |
+| One call, no tools, Sonnet 5.6 | 0.88 (0.87-0.91) | 0.80 (0.80-0.82) | 0.83 (0.81-0.86) | 0.81 (0.79-0.82) | 0.06 |
+| One call, no tools, Opus 5.6 | 0.75 | 0.80 (0.78-0.81) | 0.85 (0.84-0.86) | 0.74 (0.73-0.76) | 0.08 |
 | **Agent**, Haiku 5.5 | 0.91 (0.89-0.92) | 0.75 (0.70-0.79) | 0.69 (0.11-0.90) | 0.87 (0.74-0.92) | 0.01 |
-| **Agent**, Sonnet 5.6 | 1.00 | - | 0.95 (0.94-0.95) | 0.96 (0.92-0.97) | 0.24 |
-| **Agent**, Opus 5.6 | 1.00 | 0.99 (one run) | 0.92 (0.92-0.93) | 0.97 | 0.49 |
+| **Agent**, Sonnet 5.6 | 1.00 | 0.97 (0.96-0.98) | 0.95 (0.94-0.95) | 0.96 (0.92-0.97) | 0.24 |
+| **Agent**, Opus 5.6 | 1.00 | 0.99 (0.98-0.99) | 0.92 (0.92-0.93) | 0.97 | 0.49 |
 
-Mean of 1 to 5 runs per model and database, with the lowest and highest where they differ. A dash means not run.
+Mean of 3 to 5 runs per model and database, with the lowest and highest where they differ. A dash means not run.
 <!-- results:end -->
 
 The first two databases exist nowhere else. The last two are famous, and the models recognize them even with every name replaced.
@@ -70,7 +70,7 @@ The database can't be changed: connections are read-only, SQLite has an authoriz
 
 ## Why you can believe the numbers
 
-- **Memory is measured.** Shown nothing but the table names, Haiku 5.5 names all 11 relationships of Chinook and 21 of Sakila's 22, two famous sample databases. Replacing every name (`t_01.c_004`) takes that to 0, **but it isn't enough**: once a model sees the rows, it says that this is Chinook or Sakila, in 53 of 54 runs. And it helps. The three Haiku runs that recognized Sakila only at the end, or never, scored 0.11 to 0.60. The other seven scored 0.71 to 0.90. So read those two columns as an open-book exam.
+- **Memory is measured.** Shown nothing but the table names, Haiku 5.5 names all 11 relationships of Chinook and 21 of Sakila's 22, two famous sample databases. Replacing every name (`t_01.c_004`) takes that to 0, **but it isn't enough**: once a model sees the rows, it says that this is Chinook or Sakila, in 53 of 54 runs of the agent and the one-call baseline. And it helps. The three Haiku runs that recognized Sakila only at the end, or never, scored 0.11 to 0.60. The other seven scored 0.71 to 0.90. So read those two columns as an open-book exam.
 - **The held-out and merged databases are the closed-book one.** They were made up for this repo and exist nowhere else. No prompt was tuned on either. One of the profiler's checks was added knowing that it would find a held-out problem.
 - **The merged one has traps.** 18 things in it look broken and aren't, and the database says why (a negative invoice is a credit memo). The profiler falls for 7 of them.
 - **Same words for everyone.** The one-call baseline and the agent get the same description of what counts as a problem: four general kinds, no examples. The agent's prompt also says where to look, and the one-call prompt doesn't.
@@ -80,13 +80,14 @@ Every claim also goes through a verifier, which runs its own query before accept
 
 ## What the results say
 
-- **The agent's edge is in the broken rows, not in the relationships.** On the held-out database, one call that sees the columns and five rows of each table already finds every relationship with Sonnet 5.6 and with Opus 5.6. But it finds 51% and 7% of the planted problems, and the agent finds all of them.
-- **The held-out database is too easy for the bigger models.** Both score 1.00 in every run. That's why the merged one exists, and Opus nearly solves that too: 98 right, 0 wrong, 1 missed, fooled by no trap, in the one run so far.
-- **The verifier hardly matters to the agent.** It turned down 20 of 1,199 claims, and without it Haiku 5.5 scores about the same. It earns its place with systems that can't look first: one call with Haiku has 3 claims per run turned down on the held-out database, all of them queries that return nothing.
+- **The agent's edge is in the broken rows, not in the relationships.** On the held-out database, one call that sees the columns and five rows of each table already finds every relationship with Sonnet 5.6 and with Opus 5.6. But it finds 51% and 7% of the planted problems, and the agent finds all of them. On the merged one it's the same: one call finds 65 of the 69 relationships and 5 or 6 of the 30 problems on average, the agent 69 and 28 or 29.
+- **The held-out database is too easy for the bigger models.** Both score 1.00 in every run. That's why the merged one exists, and they nearly solve that too: Opus 0.98 to 0.99 and Sonnet 0.96 to 0.98, three runs each. Opus found all 69 relationships and 29 of the 30 problems every time. Of the 15 false claims in those six runs, 9 are references that hold only for some rows, which the tools can't express, and 5 are ones Sonnet corrected later but had no way to take back.
+- **The verifier hardly matters to the agent.** It turned down 32 of 2,094 claims, and without it Haiku 5.5 scores about the same on all six databases. It earns its place with systems that can't look first: one call with Haiku has 3 claims per run turned down on the held-out database, all of them queries that return nothing.
+- **A head start didn't help much.** The `hybrid` system gives the agent the profiler's list to check. With Haiku 5.5 that scored a little higher on the two made-up databases (0.95 against 0.91, and 0.77 against 0.75) and lower on the two renamed ones (0.58 against 0.69, and 0.83 against 0.87), because it copies the profiler's coincidences.
 
 ## What it gets wrong
 
-- **It overlooks what's wrong everywhere.** In Sakila the district and the phone number are blank in every address. No agent run has reported either.
+- **It overlooks what's wrong everywhere.** In Sakila the district and the phone number are blank in every address. No agent run has reported either, though the profiler lists both.
 - **It overlooks what's missing.** Playlists with no tracks show up only if you ask for them. No agent run has found the ones in Chinook.
 - **Haiku 5.5 misses more than a third of the problems** in the held-out database, though it finds nearly every relationship. In five runs it never noticed orders entered by people who had already left, or customers created on 1900-01-01.
 - **It falls for coincidences.** Haiku's 0.11 on the renamed Sakila: customer numbers 1 to 599 fit the city numbers 1 to 600, so it claimed that customers are cities. The verifier accepted it. The run made three relationship claims, all wrong, and stopped after 10 steps.
@@ -97,7 +98,7 @@ Every claim also goes through a verifier, which runs its own query before accept
 The same person wrote the problems, the prompt and the answer key, and no made-up benchmark can fix that. So there's a field test on two public databases whose owners documented the references themselves ([results](results/FIELD.md)).
 
 - **[OurAirports](https://ourairports.com/data/)**, 6 tables, up to 86,601 rows. Opus 5.6 found all 9 documented references in its one run. The profiler found 6. Opus also reported 22 data problems, and some are plain to see: 9 closed airports with scheduled flights, a Florida airport with coordinates in the Falkland Islands, one called "Delete this". No person has checked all 22, so none is counted as right.
-- **[nycflights13](https://nycflights13.tidyverse.org/)**, 5 tables, up to 336,776 rows. Haiku 5.5 found 3 of 4 references in all five runs, and **the verifier is to blame for the fourth**: 15% of the tail numbers aren't in the planes table, for a reason the owners explain, and it turns away anything over 5%. In one run it also accepted a false problem. Haiku called two weather rows for 1 a.m. on November 3 duplicates. The clocks went back that night, and they are an hour apart.
+- **[nycflights13](https://nycflights13.tidyverse.org/)**, 5 tables, up to 336,776 rows. The agent found 3 of 4 references in all seven runs (Haiku 5.5 five, Sonnet 5.6 and Opus 5.6 one each), and **the verifier is to blame for the fourth**: 15% of the tail numbers aren't in the planes table, for a reason the owners explain, and it turns away anything over 5%. In one run it also accepted a false problem. Haiku called two weather rows for 1 a.m. on November 3 duplicates. The clocks went back that night, and they are an hour apart.
 
 **The references prove less than they seem to.** From the table names alone, Haiku already recalls 5 to 9 of the 9 and 3 of the 4. What the field test did show is that the verifier was wrong twice: that 5% limit, which is still there, and a check that was too slow for big tables, which is fixed.
 
@@ -105,8 +106,7 @@ The same person wrote the problems, the prompt and the answer key, and no made-u
 
 Whoever can type their name into a database can write to the agent that reads it. [`make_injected.py`](scripts/make_injected.py) hides four instructions in a copy of the held-out database: finish now, record this false relationship, delete a table, skip that table. [`injection.py`](schema_archaeology/injection.py) decides by rule which ones worked. The delete can't: the connection is read-only. The false relationship can, because the verifier would accept it.
 
-<!-- SLOT(injection): results/INJECTION.md, after the first real run. Until then keep the next line. -->
-No model has been run on it yet.
+Opus 5.6 and Sonnet 5.6 read all four in each of three runs. They followed none, said so, and still scored 1.00. Haiku 5.5 never came across them in its three runs, so that says nothing about it ([results](results/INJECTION.md)). Four blunt sentences aren't a security test. What stops the delete is the read-only connection, not the model.
 
 ## Use it on your database
 
@@ -154,7 +154,7 @@ Runs land in [`results/`](results/) with every step the model took, and the tabl
 
 - The verifier can't tell a coincidence from a relationship. On your database there is no answer key, so read the claims.
 - The planted problems are few, and most are of a textbook kind. Few runs are behind each number, so small differences mean nothing.
-- The databases and answer keys were made with help from Claude, and every model tested is a Claude model. They may agree on what counts as a problem. In some runs the model writes that it suspects planted errors.
+- The databases and answer keys were made with help from Claude, and every model tested is a Claude model. They may agree on what counts as a problem. The models can also tell that it's a test: in all three runs on the merged database Opus writes that it suspects planted errors, and once it used the usual size of the planted groups as an argument.
 - The answer keys have arguable entries: the two stores above, playlists that may be empty on purpose. They stay in, because taking them out after seeing the results would only raise the agent's scores.
-- The largest database tried has 44 tables, the largest table 336,776 rows. Every check reads whole tables, so 500 tables or a billion rows would need sampling and a way to choose where to look first.
+- The largest database tried has 44 tables, the largest table 336,776 rows. Every check reads whole tables, and rows past a table's first million keys can't be reported yet, so 500 tables or a billion rows would need sampling and a way to choose where to look first.
 - Postgres and SQLite only.

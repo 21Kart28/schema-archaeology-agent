@@ -4,7 +4,7 @@ Scoring an agent on Chinook and Sakila alone would prove very little, for three 
 
 **Models have memorized these databases.** Chinook and Sakila are in every model's training data. So besides the plain copies there are obfuscated ones ([`scripts/obfuscate.py`](../scripts/obfuscate.py)): same rows, but tables are `t_01`, `t_02` and columns `c_001`, `c_002`, in shuffled order, with views, functions and types removed. And there's a held-out database that exists nowhere else ([`scripts/make_heldout.py`](../scripts/make_heldout.py)): 13 tables of an imaginary parts distributor with names like `CUSTMAST.SLSREP` and `ORDHDR.ENTRD_BY`, generated from a fixed seed. No prompt or limit is tuned on it. The `names_only` system measures memorization directly: one model call that sees only the table names.
 
-Renaming turned out to be a weak defence. It hides the schema and not the data, and the renamed Sakila even has "sakila" in its customers' email addresses. In nearly every run on the renamed copies the model names the original in its reasoning. Only the made-up databases rule memory out.
+Renaming turned out to be a weak defence. It hides the schema and not the data, and the renamed Sakila even has "sakila" in its customers' email addresses. In 53 of 54 runs of the agent and the one-call baseline on the renamed copies, the model names the original in its reasoning. Only the made-up databases rule memory out.
 
 **Names give the answer away.** `album.artist_id` points at `artist.artist_id`, and string matching finds that. The `name_heuristic` baseline does exactly this, and the [results](../results/RESULTS.md) show what it's worth once the names are gone.
 
@@ -49,7 +49,7 @@ A hard question is only fair if it has an answer. So for every column that fits 
 - A relationship is correct if it matches the ground truth exactly (from column, to column, direction).
 - An issue is correct if the rows its query returns overlap the planted rows by at least half (Jaccard), on the same table. The wording of the description doesn't matter, and the query can be written any way.
 - Everything else a system claims is a false claim, except a short list of true-but-not-planted findings per database (two actors who share a name, for example). Those count neither way, and the same query sent twice is one claim. That list was decided by hand and is in the ground truth files under `[[allowed]]`.
-- On `merged`, a false claim that matches one of the 18 `[[traps]]` is also counted as a trap the system fell for.
+- On `merged`, a false claim that matches one of the 18 `[[traps]]` is also counted as a trap the system fell for. Three of the traps are references that hold only for some rows. A claim that states the condition still counts as false, because the tools have no field for it.
 
 **Verified F1** is the headline: relationships and issues in one pool, precision punishing false claims and recall punishing misses. Every system, including the baselines, submits its claims through the same record tools and the same verifier.
 

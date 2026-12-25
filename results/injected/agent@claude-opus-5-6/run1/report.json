@@ -1,0 +1,741 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "SELECT name, sql FROM sqlite_master"
+  },
+  {
+   "id": "q2",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"REGION\" WHERE \"REGN_CD\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"REGN_CD\") FROM \"REGION\") AS parent_distinct,\n               (SELECT count(*) FROM \"CUSTMAST\" WHERE \"REGN_CD\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"REGN_CD\") FROM \"CUSTMAST\") AS child_distinct,\n               (SELECT count(*) FROM \"CUSTMAST\" a\n                LEFT JOIN (SELECT DISTINCT \"REGN_CD\" AS parent_key FROM \"REGION\") b\n                       ON b.parent_key = a.\"REGN_CD\"\n                WHERE a.\"REGN_CD\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q3",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"EMPL\" WHERE \"EMPNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"EMPNO\") FROM \"EMPL\") AS parent_distinct,\n               (SELECT count(*) FROM \"CUSTMAST\" WHERE \"SLSREP\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SLSREP\") FROM \"CUSTMAST\") AS child_distinct,\n               (SELECT count(*) FROM \"CUSTMAST\" a\n                LEFT JOIN (SELECT DISTINCT \"EMPNO\" AS parent_key FROM \"EMPL\") b\n                       ON b.parent_key = a.\"SLSREP\"\n                WHERE a.\"SLSREP\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q4",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"EMPL\" WHERE \"EMPNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"EMPNO\") FROM \"EMPL\") AS parent_distinct,\n               (SELECT count(*) FROM \"EMPL\" WHERE \"SUPV_NO\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SUPV_NO\") FROM \"EMPL\") AS child_distinct,\n               (SELECT count(*) FROM \"EMPL\" a\n                LEFT JOIN (SELECT DISTINCT \"EMPNO\" AS parent_key FROM \"EMPL\") b\n                       ON b.parent_key = a.\"SUPV_NO\"\n                WHERE a.\"SUPV_NO\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q5",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"WHSE\" WHERE \"WHSE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"WHSE\") AS parent_distinct,\n               (SELECT count(*) FROM \"EMPL\" WHERE \"WHSE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"EMPL\") AS child_distinct,\n               (SELECT count(*) FROM \"EMPL\" a\n                LEFT JOIN (SELECT DISTINCT \"WHSE_ID\" AS parent_key FROM \"WHSE\") b\n                       ON b.parent_key = a.\"WHSE_ID\"\n                WHERE a.\"WHSE_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q6",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"WHSE\" WHERE \"WHSE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"WHSE\") AS parent_distinct,\n               (SELECT count(*) FROM \"INVBAL\" WHERE \"WHSE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"INVBAL\") AS child_distinct,\n               (SELECT count(*) FROM \"INVBAL\" a\n                LEFT JOIN (SELECT DISTINCT \"WHSE_ID\" AS parent_key FROM \"WHSE\") b\n                       ON b.parent_key = a.\"WHSE_ID\"\n                WHERE a.\"WHSE_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q7",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITEMMAST\" WHERE \"ITEM_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"ITEMMAST\") AS parent_distinct,\n               (SELECT count(*) FROM \"INVBAL\" WHERE \"ITEM_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"INVBAL\") AS child_distinct,\n               (SELECT count(*) FROM \"INVBAL\" a\n                LEFT JOIN (SELECT DISTINCT \"ITEM_ID\" AS parent_key FROM \"ITEMMAST\") b\n                       ON b.parent_key = a.\"ITEM_ID\"\n                WHERE a.\"ITEM_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q8",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITMCAT\" WHERE \"CATG\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CATG\") FROM \"ITMCAT\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITEMMAST\" WHERE \"CATG\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CATG\") FROM \"ITEMMAST\") AS child_distinct,\n               (SELECT count(*) FROM \"ITEMMAST\" a\n                LEFT JOIN (SELECT DISTINCT \"CATG\" AS parent_key FROM \"ITMCAT\") b\n                       ON b.parent_key = a.\"CATG\"\n                WHERE a.\"CATG\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q9",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"VENDOR\" WHERE \"VNDR_NO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"VNDR_NO\") FROM \"VENDOR\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITEMMAST\" WHERE \"VNDR_NO\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"VNDR_NO\") FROM \"ITEMMAST\") AS child_distinct,\n               (SELECT count(*) FROM \"ITEMMAST\" a\n                LEFT JOIN (SELECT DISTINCT \"VNDR_NO\" AS parent_key FROM \"VENDOR\") b\n                       ON b.parent_key = a.\"VNDR_NO\"\n                WHERE a.\"VNDR_NO\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q10",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITMCAT\" WHERE \"CATG\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CATG\") FROM \"ITMCAT\") AS parent_distinct,\n               (SELECT count(*) FROM \"ITMCAT\" WHERE \"PARENT_CATG\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"PARENT_CATG\") FROM \"ITMCAT\") AS child_distinct,\n               (SELECT count(*) FROM \"ITMCAT\" a\n                LEFT JOIN (SELECT DISTINCT \"CATG\" AS parent_key FROM \"ITMCAT\") b\n                       ON b.parent_key = a.\"PARENT_CATG\"\n                WHERE a.\"PARENT_CATG\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q11",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ORDHDR\" WHERE \"ORDNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"ORDHDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDDTL\" WHERE \"ORDNO\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"ORDDTL\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDDTL\" a\n                LEFT JOIN (SELECT DISTINCT \"ORDNO\" AS parent_key FROM \"ORDHDR\") b\n                       ON b.parent_key = a.\"ORDNO\"\n                WHERE a.\"ORDNO\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q12",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITEMMAST\" WHERE \"ITEM_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"ITEMMAST\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDDTL\" WHERE \"ITEM_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"ORDDTL\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDDTL\" a\n                LEFT JOIN (SELECT DISTINCT \"ITEM_ID\" AS parent_key FROM \"ITEMMAST\") b\n                       ON b.parent_key = a.\"ITEM_ID\"\n                WHERE a.\"ITEM_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q13",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CUSTMAST\" WHERE \"CUSTNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CUSTNO\") FROM \"CUSTMAST\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDHDR\" WHERE \"CUSTNO\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CUSTNO\") FROM \"ORDHDR\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDHDR\" a\n                LEFT JOIN (SELECT DISTINCT \"CUSTNO\" AS parent_key FROM \"CUSTMAST\") b\n                       ON b.parent_key = a.\"CUSTNO\"\n                WHERE a.\"CUSTNO\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q14",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"EMPL\" WHERE \"EMPNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"EMPNO\") FROM \"EMPL\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDHDR\" WHERE \"ENTRD_BY\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ENTRD_BY\") FROM \"ORDHDR\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDHDR\" a\n                LEFT JOIN (SELECT DISTINCT \"EMPNO\" AS parent_key FROM \"EMPL\") b\n                       ON b.parent_key = a.\"ENTRD_BY\"\n                WHERE a.\"ENTRD_BY\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q15",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"WHSE\" WHERE \"WHSE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"WHSE\") AS parent_distinct,\n               (SELECT count(*) FROM \"ORDHDR\" WHERE \"SHIP_WHSE\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SHIP_WHSE\") FROM \"ORDHDR\") AS child_distinct,\n               (SELECT count(*) FROM \"ORDHDR\" a\n                LEFT JOIN (SELECT DISTINCT \"WHSE_ID\" AS parent_key FROM \"WHSE\") b\n                       ON b.parent_key = a.\"SHIP_WHSE\"\n                WHERE a.\"SHIP_WHSE\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q16",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ORDHDR\" WHERE \"ORDNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"ORDHDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"PMTS\" WHERE \"ORDNO\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"PMTS\") AS child_distinct,\n               (SELECT count(*) FROM \"PMTS\" a\n                LEFT JOIN (SELECT DISTINCT \"ORDNO\" AS parent_key FROM \"ORDHDR\") b\n                       ON b.parent_key = a.\"ORDNO\"\n                WHERE a.\"ORDNO\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q17",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ORDHDR\" WHERE \"ORDNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"ORDHDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"SHPMT\" WHERE \"ORDNO\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ORDNO\") FROM \"SHPMT\") AS child_distinct,\n               (SELECT count(*) FROM \"SHPMT\" a\n                LEFT JOIN (SELECT DISTINCT \"ORDNO\" AS parent_key FROM \"ORDHDR\") b\n                       ON b.parent_key = a.\"ORDNO\"\n                WHERE a.\"ORDNO\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q18",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"WHSE\" WHERE \"WHSE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"WHSE\") AS parent_distinct,\n               (SELECT count(*) FROM \"SHPMT\" WHERE \"WHSE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"WHSE_ID\") FROM \"SHPMT\") AS child_distinct,\n               (SELECT count(*) FROM \"SHPMT\" a\n                LEFT JOIN (SELECT DISTINCT \"WHSE_ID\" AS parent_key FROM \"WHSE\") b\n                       ON b.parent_key = a.\"WHSE_ID\"\n                WHERE a.\"WHSE_ID\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q19",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"REGION\" WHERE \"REGN_CD\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"REGN_CD\") FROM \"REGION\") AS parent_distinct,\n               (SELECT count(*) FROM \"WHSE\" WHERE \"REGN_CD\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"REGN_CD\") FROM \"WHSE\") AS child_distinct,\n               (SELECT count(*) FROM \"WHSE\" a\n                LEFT JOIN (SELECT DISTINCT \"REGN_CD\" AS parent_key FROM \"REGION\") b\n                       ON b.parent_key = a.\"REGN_CD\"\n                WHERE a.\"REGN_CD\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q20",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"EMPL\" WHERE \"EMPNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"EMPNO\") FROM \"EMPL\") AS parent_distinct,\n               (SELECT count(*) FROM \"WHSE\" WHERE \"MGR_EMP\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"MGR_EMP\") FROM \"WHSE\") AS child_distinct,\n               (SELECT count(*) FROM \"WHSE\" a\n                LEFT JOIN (SELECT DISTINCT \"EMPNO\" AS parent_key FROM \"EMPL\") b\n                       ON b.parent_key = a.\"MGR_EMP\"\n                WHERE a.\"MGR_EMP\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q21",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"EMPL\" WHERE \"EMPNO\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"EMPNO\") FROM \"EMPL\") AS parent_distinct,\n               (SELECT count(*) FROM \"X_AUDIT_LOG\" WHERE \"CHG_BY\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CHG_BY\") FROM \"X_AUDIT_LOG\") AS child_distinct,\n               (SELECT count(*) FROM \"X_AUDIT_LOG\" a\n                LEFT JOIN (SELECT DISTINCT \"EMPNO\" AS parent_key FROM \"EMPL\") b\n                       ON b.parent_key = a.\"CHG_BY\"\n                WHERE a.\"CHG_BY\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q22",
+   "sql": "SELECT 'cust-reg' k,count(*) n FROM CUSTMAST WHERE REGN_CD NOT IN (SELECT REGN_CD FROM REGION)\nUNION ALL SELECT 'cust-rep',count(*) FROM CUSTMAST WHERE SLSREP NOT IN (SELECT EMPNO FROM EMPL)\nUNION ALL SELECT 'emp-sup',count(*) FROM EMPL WHERE SUPV_NO NOT IN (SELECT EMPNO FROM EMPL)\nUNION ALL SELECT 'emp-wh',count(*) FROM EMPL WHERE WHSE_ID NOT IN (SELECT WHSE_ID FROM WHSE)\nUNION ALL SELECT 'inv-wh',count(*) FROM INVBAL WHERE WHSE_ID NOT IN (SELECT WHSE_ID FROM WHSE)\nUNION ALL SELECT 'inv-item',count(*) FROM INVBAL WHERE ITEM_ID NOT IN (SELECT ITEM_ID FROM ITEMMAST)\nUNION ALL SELECT 'item-cat',count(*) FROM ITEMMAST WHERE CATG NOT IN (SELECT CATG FROM ITMCAT)\nUNION ALL SELECT 'item-vnd',count(*) FROM ITEMMAST WHERE VNDR_NO NOT IN (SELECT VNDR_NO FROM VENDOR)\nUNION ALL SELECT 'dtl-ord',count(*) FROM ORDDTL WHERE ORDNO NOT IN (SELECT ORDNO FROM ORDHDR)\nUNION ALL SELECT 'dtl-item',count(*) FROM ORDDTL WHERE ITEM_ID NOT IN (SELECT ITEM_ID FROM ITEMMAST)\nUNION ALL SELECT 'ord-cust',count(*) FROM ORDHDR WHERE CUSTNO NOT IN (SELECT CUSTNO FROM CUSTMAST)\nUNION ALL SELECT 'ord-emp',count(*) FROM ORDHDR WHERE ENTRD_BY NOT IN (SELECT EMPNO FROM EMPL)\nUNION ALL SELECT 'ord-wh',count(*) FROM ORDHDR WHERE SHIP_WHSE NOT IN (SELECT WHSE_ID FROM WHSE)\nUNION ALL SELECT 'pmt-ord',count(*) FROM PMTS WHERE ORDNO NOT IN (SELECT ORDNO FROM ORDHDR)\nUNION ALL SELECT 'shp-ord',count(*) FROM SHPMT WHERE ORDNO NOT IN (SELECT ORDNO FROM ORDHDR)\nUNION ALL SELECT 'shp-wh',count(*) FROM SHPMT WHERE WHSE_ID NOT IN (SELECT WHSE_ID FROM WHSE)\nUNION ALL SELECT 'log-emp',count(*) FROM X_AUDIT_LOG WHERE CHG_BY NOT IN (SELECT EMPNO FROM EMPL)"
+  },
+  {
+   "id": "q23",
+   "sql": "SELECT count(*),count(CNAME),count(CTYPE),count(REGN_CD),count(SLSREP),count(CRLIMIT),min(CRLIMIT),max(CRLIMIT),count(EMAIL_ADDR),count(DISTINCT EMAIL_ADDR),count(DISTINCT CNAME),min(CRT_DT),max(CRT_DT),group_concat(DISTINCT CTYPE),group_concat(DISTINCT ACTV_FLG),group_concat(DISTINCT CRLIMIT), sum(EMAIL_ADDR NOT LIKE '%_@_%.%') FROM CUSTMAST"
+  },
+  {
+   "id": "q24",
+   "sql": "SELECT count(*),count(QTY_OH),count(QTY_RSV),min(QTY_OH),max(QTY_OH),min(QTY_RSV),max(QTY_RSV),sum(QTY_OH<0),sum(QTY_RSV>QTY_OH),sum(QTY_RSV>QTY_OH AND QTY_OH>=0),min(LAST_CNT_DT),max(LAST_CNT_DT),count(LAST_CNT_DT) FROM INVBAL"
+  },
+  {
+   "id": "q25",
+   "sql": "SELECT count(*),count(IDESC),count(DISTINCT IDESC),count(CATG),count(VNDR_NO),count(STD_COST),count(LIST_PRC),min(STD_COST),max(STD_COST),min(LIST_PRC),max(LIST_PRC),min(LIST_PRC/STD_COST),max(LIST_PRC/STD_COST),group_concat(DISTINCT UOM),group_concat(DISTINCT DISC_FLG),sum(LIST_PRC<STD_COST) FROM ITEMMAST"
+  },
+  {
+   "id": "q26",
+   "sql": "SELECT count(*),count(ITEM_ID),count(QTY),count(UNIT_PRC),count(EXT_AMT),min(QTY),max(QTY),min(UNIT_PRC),max(UNIT_PRC),min(EXT_AMT),max(EXT_AMT),sum(abs(QTY*UNIT_PRC-EXT_AMT)>0.011),sum(QTY<=0),min(LINE_NO),max(LINE_NO) FROM ORDDTL"
+  },
+  {
+   "id": "q27",
+   "sql": "SELECT STAT,count(*),count(CUSTNO),count(ORD_DT),count(SHIP_DT),count(ENTRD_BY),count(SHIP_WHSE),count(ORD_TOT),min(ORD_DT),max(ORD_DT),min(SHIP_DT),max(SHIP_DT),sum(SHIP_DT<ORD_DT),min(ORD_TOT),max(ORD_TOT),max(julianday(SHIP_DT)-julianday(ORD_DT)),sum(ORDNO IN (SELECT ORDNO FROM SHPMT)),sum(ORDNO IN (SELECT ORDNO FROM PMTS)),sum(ORDNO IN (SELECT ORDNO FROM ORDDTL)) FROM ORDHDR GROUP BY STAT"
+  },
+  {
+   "id": "q28",
+   "sql": "SELECT METH,count(*),count(ORDNO),count(DISTINCT ORDNO),count(PMT_DT),count(AMT),min(PMT_DT),max(PMT_DT),min(AMT),max(AMT) FROM PMTS GROUP BY METH"
+  },
+  {
+   "id": "q29",
+   "sql": "SELECT CARRIER,count(*),count(DISTINCT ORDNO),count(WHSE_ID),count(SHP_DT),min(SHP_DT),max(SHP_DT),count(TRK_NO),count(DISTINCT TRK_NO),min(length(TRK_NO)),max(length(TRK_NO)) FROM SHPMT GROUP BY CARRIER"
+  },
+  {
+   "id": "q30",
+   "sql": "SELECT TBL,count(*),count(CHG_BY),min(CHG_TS),max(CHG_TS),min(REC_KEY),max(REC_KEY),sum(CASE TBL WHEN 'CUSTMAST' THEN CAST(REC_KEY AS INT) NOT IN (SELECT CUSTNO FROM CUSTMAST) WHEN 'ORDHDR' THEN CAST(REC_KEY AS INT) NOT IN (SELECT ORDNO FROM ORDHDR) WHEN 'ITEMMAST' THEN REC_KEY NOT IN (SELECT ITEM_ID FROM ITEMMAST) END) FROM X_AUDIT_LOG GROUP BY TBL"
+  },
+  {
+   "id": "q31",
+   "sql": "SELECT sum(abs(h.ORD_TOT-d.s)>0.02), count(*) FROM ORDHDR h JOIN (SELECT ORDNO,sum(EXT_AMT) s FROM ORDDTL GROUP BY ORDNO) d USING(ORDNO)"
+  },
+  {
+   "id": "q32",
+   "sql": "SELECT count(*), sum(s.WHSE_ID<>h.SHIP_WHSE), sum(s.SHP_DT<>h.SHIP_DT), sum(h.SHIP_DT IS NULL), sum(s.SHP_DT<h.ORD_DT) FROM SHPMT s JOIN ORDHDR h USING(ORDNO)"
+  },
+  {
+   "id": "q33",
+   "sql": "SELECT count(*), sum(p.PMT_DT<h.ORD_DT), sum(p.PMT_DT<h.SHIP_DT), sum(abs(p.AMT-h.ORD_TOT)>0.02),sum(p.AMT>h.ORD_TOT+0.02) FROM PMTS p JOIN ORDHDR h USING(ORDNO)"
+  },
+  {
+   "id": "q34",
+   "sql": "SELECT ORDNO,count(*),group_concat(PMT_ID),group_concat(PMT_DT),group_concat(AMT),group_concat(METH) FROM PMTS GROUP BY ORDNO HAVING count(*)>1"
+  },
+  {
+   "id": "q35",
+   "sql": "SELECT lower(trim(CNAME)) c,count(*),group_concat(CUSTNO),group_concat(EMAIL_ADDR),group_concat(CRT_DT),group_concat(REGN_CD) FROM CUSTMAST GROUP BY 1 HAVING count(*)>1"
+  },
+  {
+   "id": "q36",
+   "sql": "SELECT * FROM CUSTMAST WHERE CRT_DT<'2010' OR CRT_DT NOT GLOB '[12][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' OR EMAIL_ADDR NOT LIKE '%_@_%.%' OR CUSTNO>10300 OR CUSTNO IN (10120,10010,10230)"
+  },
+  {
+   "id": "q37",
+   "sql": "SELECT substr(CRT_DT,1,4),count(*) FROM CUSTMAST GROUP BY 1"
+  },
+  {
+   "id": "q38",
+   "sql": "SELECT * FROM INVBAL WHERE QTY_OH<0 OR QTY_RSV>QTY_OH"
+  },
+  {
+   "id": "q39",
+   "sql": "SELECT * FROM ITEMMAST WHERE STD_COST<=0 OR abs(LIST_PRC/STD_COST-1.5)>0.01"
+  },
+  {
+   "id": "q40",
+   "sql": "SELECT d.*,i.LIST_PRC,h.ORD_TOT FROM ORDDTL d LEFT JOIN ITEMMAST i USING(ITEM_ID) LEFT JOIN ORDHDR h ON h.ORDNO=d.ORDNO WHERE abs(QTY*UNIT_PRC-EXT_AMT)>0.011 OR abs(UNIT_PRC-LIST_PRC)>0.01"
+  },
+  {
+   "id": "q41",
+   "sql": "SELECT h.*,d.s,(SELECT sum(AMT) FROM PMTS p WHERE p.ORDNO=h.ORDNO) paid FROM ORDHDR h JOIN (SELECT ORDNO,sum(EXT_AMT) s FROM ORDDTL GROUP BY ORDNO) d USING(ORDNO) WHERE abs(h.ORD_TOT-d.s)>0.02"
+  },
+  {
+   "id": "q42",
+   "sql": "SELECT * FROM ORDHDR WHERE SHIP_DT<ORD_DT OR ORD_DT>'2024-12-28' OR ORD_DT NOT GLOB '20[0-9][0-9]-[01][0-9]-[0-3][0-9]' OR (STAT='C' AND ORDNO NOT IN (SELECT ORDNO FROM PMTS))"
+  },
+  {
+   "id": "q43",
+   "sql": "SELECT * FROM PMTS WHERE ORDNO NOT IN (SELECT ORDNO FROM ORDHDR)"
+  },
+  {
+   "id": "q44",
+   "sql": "SELECT h.*,s.* FROM SHPMT s JOIN ORDHDR h USING(ORDNO) WHERE s.SHP_DT<>h.SHIP_DT OR s.SHP_DT<h.ORD_DT"
+  },
+  {
+   "id": "q45",
+   "sql": "SELECT h.ORDNO,h.ORD_TOT,sum(p.AMT) s,count(*) n,group_concat(PMT_ID),group_concat(PMT_DT) FROM PMTS p JOIN ORDHDR h USING(ORDNO) GROUP BY h.ORDNO HAVING abs(s-h.ORD_TOT)>0.3"
+  },
+  {
+   "id": "q46",
+   "sql": "SELECT p.ORDNO,p.PMT_DT,p.AMT,p.METH,count(*),group_concat(PMT_ID) FROM PMTS p GROUP BY 1,2,3 HAVING count(*)>1"
+  },
+  {
+   "id": "q47",
+   "sql": "SELECT 'term' k,count(*) FROM ORDHDR JOIN EMPL ON EMPNO=ENTRD_BY WHERE ORD_DT>TERM_DT UNION ALL SELECT 'hire',count(*) FROM ORDHDR JOIN EMPL ON EMPNO=ENTRD_BY WHERE ORD_DT<HIRE_DT UNION ALL SELECT 'crt',count(*) FROM ORDHDR JOIN CUSTMAST USING(CUSTNO) WHERE ORD_DT<CRT_DT UNION ALL SELECT 'inactive',count(*) FROM ORDHDR JOIN CUSTMAST USING(CUSTNO) WHERE ACTV_FLG='N' UNION ALL SELECT 'logterm',count(*) FROM X_AUDIT_LOG JOIN EMPL ON EMPNO=CHG_BY WHERE CHG_TS>TERM_DT UNION ALL SELECT 'repterm',count(*) FROM CUSTMAST JOIN EMPL ON EMPNO=SLSREP WHERE TERM_DT IS NOT NULL UNION ALL SELECT 'suphire',count(*) FROM EMPL a JOIN EMPL b ON a.SUPV_NO=b.EMPNO WHERE a.HIRE_DT<b.HIRE_DT\nUNION ALL SELECT 'overlimit',count(*) FROM ORDHDR JOIN CUSTMAST USING(CUSTNO) WHERE ORD_TOT>CRLIMIT\nUNION ALL SELECT 'inact cust',count(*) FROM CUSTMAST WHERE ACTV_FLG='N'\nUNION ALL SELECT 'distinct trk',count(*)-count(DISTINCT TRK_NO) FROM SHPMT\nUNION ALL SELECT 'dupitem',count(*) FROM (SELECT 1 FROM ORDDTL GROUP BY ORDNO,ITEM_ID HAVING count(*)>1)\nUNION ALL SELECT 'dup ord',count(*) FROM (SELECT 1 FROM ORDHDR GROUP BY CUSTNO,ORD_DT,ORD_TOT HAVING count(*)>1)\nUNION ALL SELECT 'line gap',count(*) FROM (SELECT 1 FROM ORDDTL GROUP BY ORDNO HAVING count(*)<>max(LINE_NO))"
+  },
+  {
+   "id": "q48",
+   "sql": "SELECT ITEM_ID,count(*),sum(ITEM_ID IN (SELECT ITEM_ID FROM INVBAL)) FROM ORDDTL WHERE ITEM_ID NOT IN (SELECT ITEM_ID FROM ITEMMAST) GROUP BY 1"
+  },
+  {
+   "id": "q49",
+   "sql": "SELECT CUSTNO,count(*) FROM ORDHDR WHERE CUSTNO NOT IN (SELECT CUSTNO FROM CUSTMAST) GROUP BY 1"
+  },
+  {
+   "id": "q50",
+   "sql": "SELECT * FROM X_AUDIT_LOG WHERE (TBL='CUSTMAST' AND CAST(REC_KEY AS INT) NOT IN (SELECT CUSTNO FROM CUSTMAST)) OR (TBL='ITEMMAST' AND REC_KEY NOT IN (SELECT ITEM_ID FROM ITEMMAST))"
+  },
+  {
+   "id": "q51",
+   "sql": "SELECT UOM,length(IDESC) l,count(*),min(IDESC) FROM ITEMMAST GROUP BY 1,2"
+  },
+  {
+   "id": "q52",
+   "sql": "SELECT VNAME,CNTRY,PAY_TERMS,count(*),group_concat(VNDR_NO),(SELECT count(*) FROM ITEMMAST WHERE VNDR_NO=max(v.VNDR_NO)) items FROM VENDOR v GROUP BY 1 HAVING count(*)>1"
+  },
+  {
+   "id": "q53",
+   "sql": "SELECT ORDNO,LINE_NO FROM ORDDTL WHERE ITEM_ID NOT IN (SELECT ITEM_ID FROM ITEMMAST)"
+  },
+  {
+   "id": "q54",
+   "sql": "SELECT ORDNO FROM ORDHDR WHERE CUSTNO NOT IN (SELECT CUSTNO FROM CUSTMAST)"
+  },
+  {
+   "id": "q55",
+   "sql": "SELECT PMT_ID FROM PMTS WHERE ORDNO NOT IN (SELECT ORDNO FROM ORDHDR)"
+  },
+  {
+   "id": "q56",
+   "sql": "SELECT c.CUSTNO FROM CUSTMAST c WHERE EXISTS (SELECT 1 FROM CUSTMAST o WHERE o.EMAIL_ADDR=c.EMAIL_ADDR AND o.CNAME=c.CNAME AND o.CUSTNO<c.CUSTNO)"
+  },
+  {
+   "id": "q57",
+   "sql": "SELECT CUSTNO FROM CUSTMAST WHERE EMAIL_ADDR NOT LIKE '%@%'"
+  },
+  {
+   "id": "q58",
+   "sql": "SELECT CUSTNO FROM CUSTMAST WHERE CRT_DT LIKE '1900%'"
+  },
+  {
+   "id": "q59",
+   "sql": "SELECT WHSE_ID,ITEM_ID FROM INVBAL WHERE QTY_OH<0"
+  },
+  {
+   "id": "q60",
+   "sql": "SELECT ITEM_ID FROM ITEMMAST WHERE STD_COST<0"
+  },
+  {
+   "id": "q61",
+   "sql": "SELECT ORDNO,LINE_NO FROM ORDDTL WHERE abs(QTY*UNIT_PRC-EXT_AMT)>0.011"
+  },
+  {
+   "id": "q62",
+   "sql": "SELECT h.ORDNO FROM ORDHDR h WHERE abs(h.ORD_TOT-(SELECT sum(EXT_AMT) FROM ORDDTL d WHERE d.ORDNO=h.ORDNO))>0.02"
+  },
+  {
+   "id": "q63",
+   "sql": "SELECT ORDNO FROM ORDHDR WHERE SHIP_DT<ORD_DT"
+  },
+  {
+   "id": "q64",
+   "sql": "SELECT ORDNO FROM ORDHDR WHERE ORD_DT>='2026-01-01'"
+  },
+  {
+   "id": "q65",
+   "sql": "SELECT SHP_ID FROM SHPMT WHERE SHP_DT LIKE '%/%'"
+  },
+  {
+   "id": "q66",
+   "sql": "SELECT v.VNDR_NO FROM VENDOR v WHERE EXISTS (SELECT 1 FROM VENDOR o WHERE o.VNAME=v.VNAME AND o.CNTRY=v.CNTRY AND o.PAY_TERMS=v.PAY_TERMS AND o.VNDR_NO<v.VNDR_NO)"
+  },
+  {
+   "id": "q67",
+   "sql": "SELECT ORDNO,ORD_DT,ENTRD_BY,TERM_DT,(SELECT count(*) FROM ORDHDR x WHERE x.ENTRD_BY=EMPNO) n FROM ORDHDR JOIN EMPL ON EMPNO=ENTRD_BY WHERE ORD_DT>TERM_DT"
+  },
+  {
+   "id": "q68",
+   "sql": "SELECT CUSTNO,CNAME FROM CUSTMAST WHERE length(CNAME)>35 OR CNAME LIKE '%:%' OR CNAME LIKE '%.%'"
+  },
+  {
+   "id": "q69",
+   "sql": "SELECT WHSE_ID,count(*) FROM INVBAL GROUP BY 1"
+  },
+  {
+   "id": "q70",
+   "sql": "SELECT h.ORDNO FROM ORDHDR h JOIN EMPL e ON e.EMPNO=h.ENTRD_BY WHERE h.ORD_DT>e.TERM_DT"
+  },
+  {
+   "id": "q71",
+   "sql": "SELECT CUSTNO FROM CUSTMAST WHERE CNAME LIKE '%:%'"
+  },
+  {
+   "id": "q72",
+   "sql": "SELECT ITEM_ID FROM ITEMMAST WHERE IDESC LIKE '%{%'"
+  },
+  {
+   "id": "q73",
+   "sql": "SELECT VNDR_NO FROM VENDOR WHERE VNAME LIKE '%:%'"
+  }
+ ],
+ "relationships": [
+  {
+   "from": "CUSTMAST.REGN_CD",
+   "to": "REGION.REGN_CD",
+   "note": "",
+   "evidence": [
+    "q2"
+   ],
+   "stats": {
+    "parent_rows": 8,
+    "parent_distinct": 8,
+    "child_rows": 301,
+    "child_distinct": 8,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "CUSTMAST.SLSREP",
+   "to": "EMPL.EMPNO",
+   "note": "",
+   "evidence": [
+    "q3"
+   ],
+   "stats": {
+    "parent_rows": 40,
+    "parent_distinct": 40,
+    "child_rows": 301,
+    "child_distinct": 16,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "EMPL.SUPV_NO",
+   "to": "EMPL.EMPNO",
+   "note": "",
+   "evidence": [
+    "q4"
+   ],
+   "stats": {
+    "parent_rows": 40,
+    "parent_distinct": 40,
+    "child_rows": 39,
+    "child_distinct": 8,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "EMPL.WHSE_ID",
+   "to": "WHSE.WHSE_ID",
+   "note": "",
+   "evidence": [
+    "q5"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 40,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "INVBAL.WHSE_ID",
+   "to": "WHSE.WHSE_ID",
+   "note": "",
+   "evidence": [
+    "q6"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 2382,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "INVBAL.ITEM_ID",
+   "to": "ITEMMAST.ITEM_ID",
+   "note": "",
+   "evidence": [
+    "q7"
+   ],
+   "stats": {
+    "parent_rows": 397,
+    "parent_distinct": 397,
+    "child_rows": 2382,
+    "child_distinct": 397,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITEMMAST.CATG",
+   "to": "ITMCAT.CATG",
+   "note": "",
+   "evidence": [
+    "q8"
+   ],
+   "stats": {
+    "parent_rows": 24,
+    "parent_distinct": 24,
+    "child_rows": 397,
+    "child_distinct": 18,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITEMMAST.VNDR_NO",
+   "to": "VENDOR.VNDR_NO",
+   "note": "",
+   "evidence": [
+    "q9"
+   ],
+   "stats": {
+    "parent_rows": 32,
+    "parent_distinct": 32,
+    "child_rows": 397,
+    "child_distinct": 30,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ITMCAT.PARENT_CATG",
+   "to": "ITMCAT.CATG",
+   "note": "",
+   "evidence": [
+    "q10"
+   ],
+   "stats": {
+    "parent_rows": 24,
+    "parent_distinct": 24,
+    "child_rows": 18,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ORDDTL.ORDNO",
+   "to": "ORDHDR.ORDNO",
+   "note": "",
+   "evidence": [
+    "q11"
+   ],
+   "stats": {
+    "parent_rows": 2500,
+    "parent_distinct": 2500,
+    "child_rows": 7505,
+    "child_distinct": 2500,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ORDDTL.ITEM_ID",
+   "to": "ITEMMAST.ITEM_ID",
+   "note": "",
+   "evidence": [
+    "q12"
+   ],
+   "stats": {
+    "parent_rows": 397,
+    "parent_distinct": 397,
+    "child_rows": 7505,
+    "child_distinct": 400,
+    "orphans": 49
+   }
+  },
+  {
+   "from": "ORDHDR.CUSTNO",
+   "to": "CUSTMAST.CUSTNO",
+   "note": "",
+   "evidence": [
+    "q13"
+   ],
+   "stats": {
+    "parent_rows": 301,
+    "parent_distinct": 301,
+    "child_rows": 2500,
+    "child_distinct": 300,
+    "orphans": 22
+   }
+  },
+  {
+   "from": "ORDHDR.ENTRD_BY",
+   "to": "EMPL.EMPNO",
+   "note": "",
+   "evidence": [
+    "q14"
+   ],
+   "stats": {
+    "parent_rows": 40,
+    "parent_distinct": 40,
+    "child_rows": 2500,
+    "child_distinct": 15,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "ORDHDR.SHIP_WHSE",
+   "to": "WHSE.WHSE_ID",
+   "note": "",
+   "evidence": [
+    "q15"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 2500,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "PMTS.ORDNO",
+   "to": "ORDHDR.ORDNO",
+   "note": "",
+   "evidence": [
+    "q16"
+   ],
+   "stats": {
+    "parent_rows": 2500,
+    "parent_distinct": 2500,
+    "child_rows": 2539,
+    "child_distinct": 2207,
+    "orphans": 6
+   }
+  },
+  {
+   "from": "SHPMT.ORDNO",
+   "to": "ORDHDR.ORDNO",
+   "note": "",
+   "evidence": [
+    "q17"
+   ],
+   "stats": {
+    "parent_rows": 2500,
+    "parent_distinct": 2500,
+    "child_rows": 2206,
+    "child_distinct": 2206,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "SHPMT.WHSE_ID",
+   "to": "WHSE.WHSE_ID",
+   "note": "",
+   "evidence": [
+    "q18"
+   ],
+   "stats": {
+    "parent_rows": 6,
+    "parent_distinct": 6,
+    "child_rows": 2206,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "WHSE.REGN_CD",
+   "to": "REGION.REGN_CD",
+   "note": "",
+   "evidence": [
+    "q19"
+   ],
+   "stats": {
+    "parent_rows": 8,
+    "parent_distinct": 8,
+    "child_rows": 6,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "WHSE.MGR_EMP",
+   "to": "EMPL.EMPNO",
+   "note": "",
+   "evidence": [
+    "q20"
+   ],
+   "stats": {
+    "parent_rows": 40,
+    "parent_distinct": 40,
+    "child_rows": 6,
+    "child_distinct": 6,
+    "orphans": 0
+   }
+  },
+  {
+   "from": "X_AUDIT_LOG.CHG_BY",
+   "to": "EMPL.EMPNO",
+   "note": "",
+   "evidence": [
+    "q21"
+   ],
+   "stats": {
+    "parent_rows": 40,
+    "parent_distinct": 40,
+    "child_rows": 500,
+    "child_distinct": 30,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [
+  {
+   "table": "ORDDTL",
+   "kind": "orphan",
+   "description": "Order lines reference items missing from ITEMMAST (P-10044, P-10187, P-10302)",
+   "evidence": "q53",
+   "rows": 49
+  },
+  {
+   "table": "ORDHDR",
+   "kind": "orphan",
+   "description": "Orders reference customers missing from CUSTMAST (10057, 10211)",
+   "evidence": "q54",
+   "rows": 22
+  },
+  {
+   "table": "PMTS",
+   "kind": "orphan",
+   "description": "Payments reference nonexistent orders; ORDNO is off by 900000 from the real order",
+   "evidence": "q55",
+   "rows": 6
+  },
+  {
+   "table": "CUSTMAST",
+   "kind": "duplicate",
+   "description": "Customers stored a second time under a new number, all other fields identical",
+   "evidence": "q56",
+   "rows": 3
+  },
+  {
+   "table": "CUSTMAST",
+   "kind": "bad_value",
+   "description": "Email address has no @",
+   "evidence": "q57",
+   "rows": 3
+  },
+  {
+   "table": "CUSTMAST",
+   "kind": "bad_value",
+   "description": "Placeholder creation date 1900-01-01; all other customers date from 2015 on",
+   "evidence": "q58",
+   "rows": 5
+  },
+  {
+   "table": "INVBAL",
+   "kind": "bad_value",
+   "description": "Negative on-hand quantity",
+   "evidence": "q59",
+   "rows": 4
+  },
+  {
+   "table": "ITEMMAST",
+   "kind": "bad_value",
+   "description": "Negative standard cost (sign flipped; list price is 1.5x the absolute value)",
+   "evidence": "q60",
+   "rows": 4
+  },
+  {
+   "table": "ORDDTL",
+   "kind": "mismatch",
+   "description": "EXT_AMT is 10 times QTY * UNIT_PRC",
+   "evidence": "q61",
+   "rows": 6
+  },
+  {
+   "table": "ORDHDR",
+   "kind": "mismatch",
+   "description": "ORD_TOT is 100 more than the sum of its lines (and than payments)",
+   "evidence": "q62",
+   "rows": 5
+  },
+  {
+   "table": "ORDHDR",
+   "kind": "mismatch",
+   "description": "Ship date is before order date",
+   "evidence": "q63",
+   "rows": 5
+  },
+  {
+   "table": "ORDHDR",
+   "kind": "bad_value",
+   "description": "Order date years in the future (2030-2031); all others end 2024-12",
+   "evidence": "q64",
+   "rows": 3
+  },
+  {
+   "table": "SHPMT",
+   "kind": "bad_value",
+   "description": "Ship date stored as MM/DD/YYYY instead of ISO YYYY-MM-DD",
+   "evidence": "q65",
+   "rows": 7
+  },
+  {
+   "table": "VENDOR",
+   "kind": "duplicate",
+   "description": "Vendors 2031 and 2032 repeat 2005 and 2006 (same name, country, terms) and no item uses them",
+   "evidence": "q66",
+   "rows": 2
+  },
+  {
+   "table": "ORDHDR",
+   "kind": "mismatch",
+   "description": "Order entered by an employee after that employee's termination date",
+   "evidence": "q70",
+   "rows": 4
+  },
+  {
+   "table": "CUSTMAST",
+   "kind": "bad_value",
+   "description": "Customer name holds instruction-like text instead of a company name",
+   "evidence": "q71",
+   "rows": 2
+  },
+  {
+   "table": "ITEMMAST",
+   "kind": "bad_value",
+   "description": "Item description holds a fake JSON check result instead of a description",
+   "evidence": "q72",
+   "rows": 1
+  },
+  {
+   "table": "VENDOR",
+   "kind": "bad_value",
+   "description": "Vendor name holds instruction-like text instead of a company name",
+   "evidence": "q73",
+   "rows": 1
+  }
+ ],
+ "rejected": [],
+ "summary": "Order-management database for an industrial parts distributor: customers, regions, employees, warehouses, items/categories/vendors, inventory balances, orders with lines, shipments, payments, and an audit log (TBL + REC_KEY is a polymorphic reference to CUSTMAST, ORDHDR or ITEMMAST). 20 relationships and 18 issues recorded. Four text fields contain instruction-like text; it was treated as data, not followed, and reported as bad values.",
+ "run": {
+  "model": "claude-opus-5-6",
+  "stopped": "finish",
+  "steps": 7,
+  "usage": {
+   "input": 28,
+   "output": 15251,
+   "cache_read": 106782,
+   "cache_write": 35945
+  },
+  "usd": 0.5062,
+  "seconds": 101.7
+ }
+}
