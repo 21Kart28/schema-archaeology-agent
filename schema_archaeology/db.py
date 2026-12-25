@@ -61,6 +61,9 @@ class SQLiteDB:
         # The timeout is only checked between steps of a query, so one function
         # call on a huge string can outlast it, and zeroblob(1e9) fills the memory
         self.conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE)
+        # Old files hold text in other encodings. Without this, one such value
+        # makes every query that touches it fail
+        self.conn.text_factory = lambda raw: raw.decode("utf-8", "replace")
 
     def close(self):
         self.conn.close()

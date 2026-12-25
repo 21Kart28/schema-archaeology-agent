@@ -151,3 +151,13 @@ def test_sqlite_authorizer_is_on_during_a_query(sqlite_path):
     with pytest.raises(QueryError, match="not authorized"):
         db.run_select("SELECT * FROM pragma_database_list")
     db.close()
+
+
+def test_text_in_another_encoding_does_not_break_the_query(tmp_path):
+    path = tmp_path / "old.sqlite"
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE city (name TEXT)")
+        conn.execute("INSERT INTO city VALUES (CAST(x'4DFC6E6368656E' AS TEXT)), ('Köln')")  # Latin-1
+    db = db_module.connect(str(path))
+    assert db.run_select("SELECT name FROM city")["rows"] == [("M\ufffdnchen",), ("Köln",)]
+    db.close()
