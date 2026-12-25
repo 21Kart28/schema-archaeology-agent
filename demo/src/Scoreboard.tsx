@@ -5,6 +5,9 @@ import { f1 } from "./format.ts";
 // Every system against every database, one Verified F1 per cell. The darker a
 // cell, the higher the score. Picking a cell opens that run further down.
 
+const range = (r: Summary) =>
+  f1(r.f1_min) === f1(r.f1_max) ? `in all ${r.runs} runs` : `${f1(r.f1_min)} to ${f1(r.f1_max)}`;
+
 export default function Scoreboard(props: {
   rows: Summary[];
   picked: Summary;
@@ -17,8 +20,8 @@ export default function Scoreboard(props: {
     <div className="scroll" tabIndex={0} role="region" aria-label="Scoreboard">
       <table className="board">
         <caption>
-          Verified F1, from 0 to 1. For systems run several times it is the mean, with the lowest and
-          highest run below it. Pick a score to open the run behind it.
+          Verified F1, from 0 to 1. For a system run several times it is the mean, with the lowest and
+          highest run below it. Pick a score to open the runs behind it.
         </caption>
         <thead>
           <tr>
@@ -44,7 +47,7 @@ export default function Scoreboard(props: {
                     <button className={on ? "score on" : "score"} aria-pressed={on} style={{ ["--score" as string]: `${row.f1 * 100}%` }}
                             onClick={() => props.onPick(row)}>
                       {f1(row.f1)}
-                      {row.runs > 1 && <small>{f1(row.f1_min)} to {f1(row.f1_max)}</small>}
+                      {row.runs > 1 && <small>{range(row)}</small>}
                     </button>
                   </td>
                 );

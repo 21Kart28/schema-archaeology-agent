@@ -214,7 +214,7 @@ export default function Replay(props: {
         <div className="sofar">
           <h3>Found so far</h3>
           <p>{plural(links, "relationship")}, {plural(problems, "data problem")}, {turnedDown} rejected</p>
-          <TableMap lines={lines} extra={extra} title="Relationships accepted so far" />
+          {lines.length + extra.length > 0 && <TableMap lines={lines} extra={extra} title="Relationships accepted so far" />}
         </div>
       </div>
     </div>
@@ -225,9 +225,10 @@ const Icon = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 
 
 /** Summaries of the reasoning come with **headings** in Markdown. */
 function Reasoning({ step, open }: { step: Step; open: boolean }) {
-  const [all, setAll] = useState(open);
+  // a single prompt thinks for pages, which would push its claims off a phone's screen
+  const [all, setAll] = useState(open && step.thinking.length < 1200);
   if (!step.thinking) {
-    return step.failure || step.text ? null : <p className="quiet small">This trace has no reasoning for this step.</p>;
+    return step.failure || step.text ? null : <p className="quiet small">No reasoning was recorded for this step.</p>;
   }
   const long = step.thinking.length > 420;
   return (
@@ -256,7 +257,6 @@ function ClaimResult(props: { moment: Moment; report: Report; verdicts: Verdicts
   const KEY = {
     right: "It is right.",
     wrong: "It is wrong, so it counts as a false claim.",
-    trap: "It is wrong. It fell for a planted trap: this looks like a mistake, and the database itself explains why it isn't.",
     allowed: "It is true but was not planted, so it doesn't count either way.",
   };
   const again = result.startsWith("already");

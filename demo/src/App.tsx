@@ -5,6 +5,7 @@ import { type RunFiles, type Summary, fullName, label, loadRun, loadSummary, sor
 import { count, dollars, f1, percent, plural, seconds } from "./format.ts";
 import { type Place, readHash, writeHash } from "./hash.ts";
 import { type Headline, headline } from "./headline.ts";
+import Field from "./Field.tsx";
 import Items from "./Items.tsx";
 import Replay from "./Replay.tsx";
 import RunReport from "./RunReport.tsx";
@@ -117,7 +118,7 @@ function Discovery({ top }: { top: Headline }) {
     return files.report.relationships.map((r) => ({ from: r.from, to: r.to, state: judge.relationship(r.from, r.to) }));
   }, [files]);
   const tables = new Set(lines.flatMap((l) => [tableOf(l.from), tableOf(l.to)])).size;
-  const wrong = lines.filter((l) => l.state === "wrong" || l.state === "trap").length;
+  const wrong = lines.filter((l) => l.state === "wrong").length;
   return (
     <figure className="discovery">
       <div className="frame">{lines.length > 0 && <TableMap lines={lines} still title={`Map of ${plural(tables, "table")} and ${plural(lines.length, "relationship")}`} />}</div>
@@ -216,6 +217,8 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
         </details>
       </section>
 
+      <Field />
+
       <section className="page" id="run">
         <h2>{row.model ? "Watch a run" : "What it claimed"}</h2>
         <div className="picker">
@@ -237,7 +240,7 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
             </label>
           )}
         </div>
-        <p className="intro">{aboutSystem(row.system, row.model !== null).text} {files && <Tally files={files} />}</p>
+        <p className="intro">{aboutSystem(row.system, row.model !== null).text} {files && <Tally files={files} oneCall={aboutSystem(row.system, row.model !== null).kind === "one call"} />}</p>
         {failed && <p>This run's files didn't load. Pick another run, or reload the page.</p>}
         {!files && !failed && <div className="waiting">Loading this run</div>}
         {files && judge && (
@@ -256,11 +259,10 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
   );
 }
 
-function Tally({ files }: { files: RunFiles }) {
+function Tally({ files, oneCall }: { files: RunFiles; oneCall: boolean }) {
   const { score, report } = files;
   const stops: Record<string, string> = {
     finish: "It stopped because it was done.",
-    one_shot: "",
     end_turn: "It stopped calling tools before it said it was done.",
     steps: "It ran out of steps.",
     tokens: "It ran out of tokens.",
@@ -271,20 +273,30 @@ function Tally({ files }: { files: RunFiles }) {
   return (
     <>
       This run scored {f1(score.f1)}: {score.correct} claims right, {score.false} wrong, {score.missed} missed.{" "}
-      {report.run && `It took ${plural(report.run.steps, "step")}, ${seconds(report.run.seconds)} and ${dollars(report.run.usd)}. ${stops[report.run.stopped] ?? `It stopped on ${report.run.stopped}.`}`}
+      {score.traps && score.trapped && `${trapText(score.traps, score.trapped)} `}
+      {report.run && (oneCall
+        ? `The call took ${seconds(report.run.seconds)} and cost ${dollars(report.run.usd)}.`
+        : `It took ${plural(report.run.steps, "step")}, ${seconds(report.run.seconds)} and ${dollars(report.run.usd)}. ${stops[report.run.stopped] ?? `It stopped on ${report.run.stopped}.`}`)}
     </>
   );
 }
 
+/** Traps are named by their ids in the answer key, like "negative-invoices". */
+function trapText(traps: number, trapped: string[]) {
+  if (trapped.length === 0) return `It fell for none of the ${traps} traps, which look like mistakes and aren't.`;
+  return `It fell for ${trapped.length} of the ${traps} traps, which look like mistakes and aren't: ${trapped.map((t) => t.replace(/-/g, " ")).join(", ")}.`;
+}
+
 /** The numbers behind the chart. */
 function Facts({ rows }: { rows: Summary[] }) {
+  const traps = rows[0].traps;
   return (
     <div className="scroll" tabIndex={0} role="region" aria-label="The numbers for this database">
       <table className="facts">
         <thead>
           <tr>
             <td /><th scope="col">F1</th><th scope="col">Links found</th><th scope="col">Problems found</th>
-            <th scope="col">False claims</th><th scope="col">Rejected</th><th scope="col">Steps</th><th scope="col">Cost</th>
+            <th scope="col">False claims</th>{traps && <th scope="col">Traps, of {traps}</th>}<th scope="col">Rejected</th><th scope="col">Steps</th><th scope="col">Cost</th>
           </tr>
         </thead>
         <tbody>
@@ -292,7 +304,7 @@ function Facts({ rows }: { rows: Summary[] }) {
             <tr key={label(r)}>
               <th scope="row">{aboutSystem(r.system, r.model !== null).title}<span className="raw">{r.model && modelName(r.model)}</span></th>
               <td>{f1(r.f1)}</td><td>{percent(r.relationship_recall)}</td><td>{percent(r.issue_recall)}</td>
-              <td>{count(r.false_claims)}</td><td>{count(r.rejected)}</td>
+              <td>{count(r.false_claims)}</td>{traps && <td>{count(r.trapped ?? 0)}</td>}<td>{count(r.rejected)}</td>
               <td>{r.model ? count(r.steps) : "none"}</td><td>{dollars(r.usd)}</td>
             </tr>
           ))}

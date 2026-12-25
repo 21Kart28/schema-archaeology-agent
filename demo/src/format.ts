@@ -1,6 +1,6 @@
 // How numbers are written. A score or share is never rounded up to perfect.
 
-export const f1 = (value: number) => value.toFixed(2);
+export const f1 = (value: number) => (value < 1 && value > 0.99 ? "0.99" : value.toFixed(2));
 
 export function percent(share: number): string {
   if (share > 0 && share < 0.01) return "under 1%";
@@ -10,7 +10,8 @@ export function percent(share: number): string {
 
 export function dollars(usd: number): string {
   if (usd === 0) return "$0";
-  return usd < 0.01 ? "under $0.01" : `$${usd.toFixed(2)}`;
+  // a cheap model costs less than a cent per run, and $0.00 would look free
+  return usd < 0.01 ? `$${Number(usd.toPrecision(1))}` : `$${usd.toFixed(2)}`;
 }
 
 export function seconds(value: number): string {

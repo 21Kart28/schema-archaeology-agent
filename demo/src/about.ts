@@ -45,8 +45,22 @@ const DATABASES: Record<string, Database> = {
 /** The order databases are listed in: the ones no model has seen come first. */
 const ORDER = Object.keys(DATABASES);
 
+/** Real databases, from the field test. They have no score, so no result sentence. */
+const REAL: Record<string, Database> = {
+  ourairports: {
+    title: "OurAirports",
+    text: "Every airport, runway and radio frequency that volunteers have entered at ourairports.com. Six tables, 180,000 rows.",
+    on: "On OurAirports",
+  },
+  nycflights: {
+    title: "New York flights",
+    text: "Every flight that left New York City in 2013, a popular teaching dataset. Five tables, 370,000 rows.",
+    on: "On the New York flights",
+  },
+};
+
 export function aboutDatabase(name: string): Database {
-  return DATABASES[name] ?? { title: name.replace(/_/g, " "), text: "", on: `On the ${name} database` };
+  return DATABASES[name] ?? REAL[name] ?? { title: name.replace(/_/g, " "), text: "", on: `On the ${name} database` };
 }
 
 export function sortDatabases(names: string[]): string[] {

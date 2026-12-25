@@ -129,6 +129,10 @@ table { font-variant-numeric: tabular-nums; }
 .facts thead th { vertical-align: bottom; line-height: 1.2; color: var(--muted); font-size: 0.8125rem; }
 .facts tbody th { text-align: left; font-weight: 600; font-stretch: 90%; min-width: 120px; }
 .wide { margin-top: 24px; }
+.note { margin: 12px 0; }
+details .picker { margin-bottom: 16px; }
+.claims { margin: 0 0 16px; padding-left: 20px; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.claims li { margin-bottom: 4px; }
 .items { border-collapse: collapse; background: var(--sheet); font-size: 0.875rem; }
 .items th, .items td { padding: 4px 14px; border-bottom: 1px solid var(--rule); text-align: center; font-weight: 400; }
 .items thead th { max-width: 110px; vertical-align: bottom; line-height: 1.2; font-weight: 600; font-stretch: 90%; }
@@ -171,7 +175,7 @@ table { font-variant-numeric: tabular-nums; }
 .map svg { display: block; }
 @media (prefers-reduced-motion: no-preference) { .map-scroll { scroll-behavior: smooth; } }
 .line { fill: none; stroke: var(--right); stroke-width: 1.5; opacity: 0.75; }
-.line.wrong, .line.trap, .line.rejected { stroke: var(--wrong); stroke-dasharray: 6 4; stroke-width: 1.75; opacity: 1; }
+.line.wrong, .line.rejected { stroke: var(--wrong); stroke-dasharray: 6 4; stroke-width: 1.75; opacity: 1; }
 .line.missed { stroke: var(--muted); stroke-dasharray: 1.5 4; stroke-linecap: round; }
 .line.allowed { stroke: var(--muted); }
 .line.hidden { display: none; }
@@ -276,7 +280,7 @@ blockquote footer { font-size: 0.875rem; color: var(--muted); }
 .problems .sql { margin: 4px 0 6px; }
 li .mark { font-size: 0.875rem; font-weight: 600; color: var(--muted); }
 li .mark.right { color: var(--right); }
-li .mark.wrong, li .mark.trap { color: var(--wrong); }
+li .mark.wrong { color: var(--wrong); }
 
 footer.page { padding-top: 80px; padding-bottom: 72px; }
 footer h2 { margin-bottom: 12px; }

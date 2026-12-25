@@ -22,7 +22,6 @@ const MEANING: Record<LineState, string> = {
   right: "right",
   accepted: "accepted",
   wrong: "wrong",
-  trap: "wrong, a planted trap",
   allowed: "true, not counted",
   missed: "missed",
   rejected: "rejected",

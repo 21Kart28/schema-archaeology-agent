@@ -47,8 +47,12 @@ const falseClaims = (r: Summary) => {
   return `made ${number} false ${number === "1" ? "claim" : "claims"}${r.runs > 1 ? " per run" : ""}`;
 };
 
+/** The shares are means, and only a mean of 100% says the same about every run. */
+const mean = (r: Summary) =>
+  r.runs > 1 && (r.relationship_recall < 1 || r.issue_recall < 1) ? "on average " : "";
+
 const foundText = (r: Summary) =>
-  `found ${percent(r.relationship_recall)} of the links between tables and ` +
+  `found ${mean(r)}${percent(r.relationship_recall)} of the links between tables and ` +
   `${percent(r.issue_recall)} of the planted data problems, and ${falseClaims(r)}`;
 
 export function headline(rows: Summary[]): Headline | null {
