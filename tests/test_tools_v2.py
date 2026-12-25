@@ -87,10 +87,13 @@ NEGATIVE = {"table": "orders", "kind": "bad_value", "description": "negative tot
 def test_a_claim_gets_an_id_and_can_be_taken_back(shop):
     box = ToolboxV2(shop)
     assert relate(box, "orders.customer_id", "customer.id")[0].startswith(
-        "accepted as r1. 1 rows point at a missing parent.")
+        "accepted as r1 (orders.customer_id -> customer.id). 1 rows point at a missing parent.")
     assert box.call("record_issue", NEGATIVE) == ("accepted as i1, 1 rows.", False)
-    assert box.call("retract_claim", {"id": "r1", "reason": "wrong table"}) == ("took back r1.", False)
-    assert box.call("retract_claim", {"id": "i1", "reason": "a refund"}) == ("took back i1.", False)
+    # the answer names the claim, so a wrong id is noticed
+    assert box.call("retract_claim", {"id": "r1", "reason": "wrong table"}) == (
+        "took back r1 (orders.customer_id -> customer.id).", False)
+    assert box.call("retract_claim", {"id": "i1", "reason": "a refund"}) == (
+        "took back i1 (orders: negative total).", False)
     assert box.report["relationships"] == [] and box.report["issues"] == []
     assert [(c["type"], c["id"], c["reason"]) for c in box.report["retracted"]] == [
         ("relationship", "r1", "wrong table"), ("issue", "i1", "a refund")]
@@ -101,7 +104,7 @@ def test_a_claim_can_be_made_again_and_gets_a_new_id(shop):
     relate(box, "orders.customer_id", "customer.id")
     assert relate(box, "ORDERS.customer_id", "customer.id") == ("already recorded as r1", False)
     box.call("retract_claim", {"id": "r1", "reason": "not sure"})
-    assert relate(box, "orders.customer_id", "customer.id")[0].startswith("accepted as r2.")
+    assert relate(box, "orders.customer_id", "customer.id")[0].startswith("accepted as r2 ")
     assert [r["id"] for r in box.report["relationships"]] == ["r2"]
 
 
@@ -120,7 +123,7 @@ def test_rejected_claims_get_no_id(shop):
     box = ToolboxV2(shop)
     assert relate(box, "orders.broken_id", "customer.id")[0].startswith("rejected: 16 of 40")
     assert box.call("record_issue", {**NEGATIVE, "evidence_query": "SELECT 1 WHERE 1 = 2"})[1]
-    assert relate(box, "orders.customer_id", "customer.id")[0].startswith("accepted as r1.")
+    assert relate(box, "orders.customer_id", "customer.id")[0].startswith("accepted as r1 ")
 
 
 # -------------------------------------------------------------------- conditions
@@ -135,8 +138,9 @@ def test_only_the_rows_the_condition_picks_are_checked(tickets):
 
 def test_one_column_can_have_several_conditions(tickets):
     box = ToolboxV2(tickets)
-    assert relate(box, "ticket.about", "machine.id", when="kind = 'M'")[0].startswith("accepted as r1.")
-    assert relate(box, "ticket.about", "room.id", when="kind = 'R'")[0].startswith("accepted as r2.")
+    assert relate(box, "ticket.about", "machine.id", when="kind = 'M'")[0].startswith(
+        "accepted as r1 (ticket.about -> machine.id when kind = 'M').")
+    assert relate(box, "ticket.about", "room.id", when="kind = 'R'")[0].startswith("accepted as r2 ")
     assert relate(box, "ticket.about", "room.id", when=" kind = 'R' ") == (
         "already recorded as r2", False)
     assert [(r["to"], r["when"]) for r in box.report["relationships"]] == [
@@ -201,7 +205,7 @@ def test_rivals_are_named_closest_first(tickets):
     text, failed = relate(box, "ticket.about", "room.id", when="kind = 'R'")
     # badge.no and room.id have the same 12 values, then 30 machines, then 60 tickets
     assert not failed and "the same values also fit badge.no, machine.id, ticket.id. " in text
-    assert "Fitting proves nothing by itself" in text and "take the claim back" in text
+    assert "proves nothing by itself" in text and "take the claim back" in text
     assert "Not all tables" not in text
     stats = box.report["relationships"][0]["stats"]
     assert stats["rivals"] == ["badge.no", "machine.id", "ticket.id"] and stats["all_compared"]
@@ -219,7 +223,7 @@ def test_without_rivals_the_answer_is_short(tmp_path):
             CREATE VIEW v AS SELECT * FROM a; CREATE TABLE empty (id INTEGER PRIMARY KEY);""")
     conn.close()
     db = connect(str(path))
-    assert relate(ToolboxV2(db), "b.a", "a.id") == ("accepted as r1.", False)
+    assert relate(ToolboxV2(db), "b.a", "a.id") == ("accepted as r1 (b.a -> a.id).", False)
     db.close()
 
 
@@ -238,7 +242,7 @@ def test_five_percent_misses_still_fit_and_the_answer_stops_at_five(tmp_path):
     text, _ = relate(box, "child.n", "t20.id")
     fits = [f"t{size}.id" for size in (21, 22, 23, 24, 25, 26, 27, 19)]
     assert box.report["relationships"][0]["stats"]["rivals"] == fits
-    assert "also fit 8 other keys, the closest are " + ", ".join(fits[:MAX_RIVALS]) + ". " in text
+    assert "also fit 8 other keys, among them " + ", ".join(fits[:MAX_RIVALS]) + ". " in text
     db.close()
 
 
@@ -246,7 +250,8 @@ def test_when_the_time_is_up_it_says_so_and_goes_on_with_the_next_claim(tickets,
     box = ToolboxV2(tickets)
     monkeypatch.setattr(rivals, "SECONDS", 0)
     text, failed = relate(box, "ticket.about", "machine.id")
-    assert not failed and text == "accepted as r1. Not all tables were compared."
+    assert not failed and text == (
+        "accepted as r1 (ticket.about -> machine.id). Not all tables were compared.")
     assert box.report["relationships"][0]["stats"]["all_compared"] is False
     monkeypatch.setattr(rivals, "SECONDS", 3)
     assert "Not all" not in relate(box, "ticket.about", "room.id", when="kind = 'R'")[0]
@@ -280,7 +285,7 @@ def test_rivals_are_fast_on_the_hard_database(merged):
         box.report["relationships"].clear()
     assert time.monotonic() - started < 5
     text, _ = relate(box, "SO_HDR.CUST", "CUSMAS.CUS")
-    assert "the closest are AR_CUST.CUST_ID," in text  # the right one, as it happens
+    assert "among them AR_CUST.CUST_ID," in text  # the right one, as it happens
     assert len(text) < 450
 
 

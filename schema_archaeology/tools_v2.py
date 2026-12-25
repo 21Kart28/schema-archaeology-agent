@@ -14,6 +14,7 @@ them. Everything else is version 1's, from tools.py:
 from collections import Counter
 
 from .rivals import Keys, find_rivals
+from .score import label
 from .tools import FINISH_TOOL, READ_TOOLS, RECORD_TOOLS, Toolbox, tool
 from .verify import check_relationship, resolve
 
@@ -89,7 +90,9 @@ class ToolboxV2(Toolbox):
             "stats": {**verdict.stats, "rivals": rivals, "all_compared": complete},
         }
         self.report["relationships"].append(claim)
-        return f"accepted as {claim['id']}." + self.remarks(claim["stats"]), False
+        # The claim is repeated on purpose. A model that made 74 claims in one step
+        # lost count of the ids and took back the wrong one.
+        return f"accepted as {claim['id']} ({label(claim)})." + self.remarks(claim["stats"]), False
 
     def remarks(self, stats):
         """What the model should know about a relationship that passed."""
@@ -98,12 +101,12 @@ class ToolboxV2(Toolbox):
             text += f" {stats['orphans']} rows point at a missing parent."
         rivals = stats["rivals"]
         if rivals:
-            closest = ", ".join(rivals[:MAX_RIVALS])
+            named = ", ".join(rivals[:MAX_RIVALS])
             if len(rivals) > MAX_RIVALS:
-                closest = f"{len(rivals)} other keys, the closest are {closest}"
-            text += (f" But the same values also fit {closest}. Fitting proves nothing by itself. "
-                     "Tell them apart with a query on the rows (dates, names, amounts that must "
-                     "agree), and take the claim back if it turns out wrong.")
+                named = f"{len(rivals)} other keys, among them {named}"
+            text += (f" But the same values also fit {named}. Fitting, or fitting better, proves "
+                     "nothing by itself. Tell them apart with a query on the rows (dates, names, "
+                     "amounts that must agree), and take the claim back if it turns out wrong.")
         if not stats["all_compared"]:
             text += " Not all tables were compared."
         return text
@@ -123,5 +126,7 @@ class ToolboxV2(Toolbox):
                     self.report[kind].remove(claim)
                     self.report["retracted"].append(
                         {"type": kind.removesuffix("s"), **claim, "reason": reason})
-                    return f"took back {id}.", False
+                    what = (label(claim) if kind == "relationships"
+                            else f"{claim['table']}: {claim['description']}")
+                    return f"took back {id} ({what}).", False
         return f"error: there is no claim {id}", True
