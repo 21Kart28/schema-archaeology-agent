@@ -153,9 +153,11 @@ def why_false(label, claims, truth, db):
 def judge_rejection(claim, truth, db):
     """Was the verifier right to say no? Right means the claim isn't in the answer key."""
     if "from" in claim:
-        for r in truth["relationships"] + truth.get("allowed_relationships", []):
-            if claim_id(r) == claim_id(claim):
-                return "empty column" if r.get("no_data") else "wrong"
+        if claim["refused"].endswith("is null in every row"):
+            return "empty column"
+        known = truth["relationships"] + truth.get("allowed_relationships", [])
+        if claim_id(claim) in [claim_id(r) for r in known]:
+            return "wrong"
         return "right" if truth["issues"] else "can't tell"
     if not truth["issues"]:
         return "can't tell"  # a field database, nobody knows all its problems
@@ -297,8 +299,8 @@ The two field databases aren't in this table, because nobody has a full answer k
 
 ## What the verifier turned down
 
-*right*: the claim isn't in the answer key. *wrong*: it is. *empty column*: the reference is
-real, but the column is null in every row, so no check of the data can confirm it. *can't tell*:
+*right*: the claim isn't in the answer key. *wrong*: it is. *empty column*: the referring column
+is null in every row, so the data can't say either way. *can't tell*:
 a claim about a field database that its owners' documentation doesn't settle. For
 agent_unverified these are the claims the verifier would have turned down, had it been on.
 
