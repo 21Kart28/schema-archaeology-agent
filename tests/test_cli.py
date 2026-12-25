@@ -36,6 +36,14 @@ def test_errors_are_readable(sqlite_path):
         main(["missing.sqlite", "tables"])
 
 
+def test_a_file_that_is_no_database_is_a_readable_error(tmp_path):
+    path = tmp_path / "notes.txt"
+    path.write_text("not a database, but long enough to be read as one\n" * 10)
+    for command in (["tables"], ["profile"], ["describe", "x"]):
+        with pytest.raises(SystemExit, match="error: file is not a database"):
+            main([str(path), *command])
+
+
 def test_profile_writes_a_report(heldout_path, tmp_path, capsys):
     main([heldout_path, "profile", "-o", str(tmp_path / "out")])
     out = capsys.readouterr().out
