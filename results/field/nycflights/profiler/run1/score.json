@@ -1,0 +1,16 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier"
+ ],
+ "missed": [
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa",
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "airports: name is nearly unique but some values repeat (32 rows)"
+ ]
+}

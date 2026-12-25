@@ -1,0 +1,38 @@
+{
+ "documented": 9,
+ "found": [
+  "runways.airport_ref -> airports.id"
+ ],
+ "missed": [
+  "airports.iso_country -> countries.code",
+  "airports.iso_region -> regions.code",
+  "regions.iso_country -> countries.code",
+  "runways.airport_ident -> airports.ident",
+  "airport_frequencies.airport_ref -> airports.id",
+  "airport_frequencies.airport_ident -> airports.ident",
+  "navaids.iso_country -> countries.code",
+  "navaids.associated_airport -> airports.ident"
+ ],
+ "wrongly_rejected": [],
+ "to_check": [],
+ "issues_to_check": [
+  "airport_frequencies: frequency_mhz is zero or negative in a few rows (8 rows)",
+  "airports: elevation_ft is zero or negative in a few rows (229 rows)",
+  "airports: local_code is nearly unique but some values repeat (2763 rows)",
+  "airports: home_link is nearly unique but some values repeat (79 rows)",
+  "airports: wikipedia_link is nearly unique but some values repeat (186 rows)",
+  "airports: keywords is nearly unique but some values repeat (923 rows)",
+  "countries: keywords is nearly unique but some values repeat (2 rows)",
+  "navaids: frequency_khz is zero or negative in a few rows (4 rows)",
+  "navaids: elevation_ft is zero or negative in a few rows (23 rows)",
+  "navaids: dme_latitude_deg is zero or negative in a few rows (49 rows)",
+  "navaids: dme_longitude_deg is zero or negative in a few rows (103 rows)",
+  "regions: wikipedia_link is nearly unique but some values repeat (26 rows)",
+  "runways: length_ft is zero or negative in a few rows (6 rows)",
+  "runways: width_ft is zero or negative in a few rows (9 rows)",
+  "runways: le_elevation_ft is zero or negative in a few rows (39 rows)",
+  "runways: le_heading_degT is zero or negative in a few rows (2 rows)",
+  "runways: he_elevation_ft is zero or negative in a few rows (38 rows)",
+  "runways: he_heading_degT is zero or negative in a few rows (15 rows)"
+ ]
+}

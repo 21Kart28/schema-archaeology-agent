@@ -1,0 +1,227 @@
+{
+ "queries": [
+  {
+   "id": "q1",
+   "sql": "\n        SELECT (SELECT count(*) FROM \"airports\" WHERE \"id\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"id\") FROM \"airports\") AS parent_distinct,\n               (SELECT count(*) FROM \"runways\" WHERE \"airport_ref\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"airport_ref\") FROM \"runways\") AS child_distinct,\n               (SELECT count(*) FROM \"runways\" a\n                LEFT JOIN (SELECT DISTINCT \"id\" AS parent_key FROM \"airports\") b\n                       ON b.parent_key = a.\"airport_ref\"\n                WHERE a.\"airport_ref\" IS NOT NULL AND b.parent_key IS NULL) AS orphans\n    "
+  },
+  {
+   "id": "q2",
+   "sql": "SELECT \"id\" FROM \"airport_frequencies\" WHERE \"frequency_mhz\" <= 0"
+  },
+  {
+   "id": "q3",
+   "sql": "SELECT \"id\" FROM \"airports\" WHERE \"elevation_ft\" <= 0"
+  },
+  {
+   "id": "q4",
+   "sql": "SELECT \"id\" FROM \"airports\" WHERE \"local_code\" IN (SELECT \"local_code\" FROM \"airports\" GROUP BY \"local_code\" HAVING count(*) > 1)"
+  },
+  {
+   "id": "q5",
+   "sql": "SELECT \"id\" FROM \"airports\" WHERE \"home_link\" IN (SELECT \"home_link\" FROM \"airports\" GROUP BY \"home_link\" HAVING count(*) > 1)"
+  },
+  {
+   "id": "q6",
+   "sql": "SELECT \"id\" FROM \"airports\" WHERE \"wikipedia_link\" IN (SELECT \"wikipedia_link\" FROM \"airports\" GROUP BY \"wikipedia_link\" HAVING count(*) > 1)"
+  },
+  {
+   "id": "q7",
+   "sql": "SELECT \"id\" FROM \"airports\" WHERE \"keywords\" IN (SELECT \"keywords\" FROM \"airports\" GROUP BY \"keywords\" HAVING count(*) > 1)"
+  },
+  {
+   "id": "q8",
+   "sql": "SELECT \"id\" FROM \"countries\" WHERE \"keywords\" IN (SELECT \"keywords\" FROM \"countries\" GROUP BY \"keywords\" HAVING count(*) > 1)"
+  },
+  {
+   "id": "q9",
+   "sql": "SELECT \"id\" FROM \"navaids\" WHERE \"frequency_khz\" <= 0"
+  },
+  {
+   "id": "q10",
+   "sql": "SELECT \"id\" FROM \"navaids\" WHERE \"elevation_ft\" <= 0"
+  },
+  {
+   "id": "q11",
+   "sql": "SELECT \"id\" FROM \"navaids\" WHERE \"dme_latitude_deg\" <= 0"
+  },
+  {
+   "id": "q12",
+   "sql": "SELECT \"id\" FROM \"navaids\" WHERE \"dme_longitude_deg\" <= 0"
+  },
+  {
+   "id": "q13",
+   "sql": "SELECT \"id\" FROM \"regions\" WHERE \"wikipedia_link\" IN (SELECT \"wikipedia_link\" FROM \"regions\" GROUP BY \"wikipedia_link\" HAVING count(*) > 1)"
+  },
+  {
+   "id": "q14",
+   "sql": "SELECT \"id\" FROM \"runways\" WHERE \"length_ft\" <= 0"
+  },
+  {
+   "id": "q15",
+   "sql": "SELECT \"id\" FROM \"runways\" WHERE \"width_ft\" <= 0"
+  },
+  {
+   "id": "q16",
+   "sql": "SELECT \"id\" FROM \"runways\" WHERE \"le_elevation_ft\" <= 0"
+  },
+  {
+   "id": "q17",
+   "sql": "SELECT \"id\" FROM \"runways\" WHERE \"le_heading_degT\" <= 0"
+  },
+  {
+   "id": "q18",
+   "sql": "SELECT \"id\" FROM \"runways\" WHERE \"he_elevation_ft\" <= 0"
+  },
+  {
+   "id": "q19",
+   "sql": "SELECT \"id\" FROM \"runways\" WHERE \"he_heading_degT\" <= 0"
+  }
+ ],
+ "relationships": [
+  {
+   "from": "runways.airport_ref",
+   "to": "airports.id",
+   "note": "",
+   "evidence": [
+    "q1"
+   ],
+   "stats": {
+    "parent_rows": 86601,
+    "parent_distinct": 86601,
+    "child_rows": 49959,
+    "child_distinct": 42504,
+    "orphans": 0
+   }
+  }
+ ],
+ "issues": [
+  {
+   "table": "airport_frequencies",
+   "kind": "bad_value",
+   "description": "frequency_mhz is zero or negative in a few rows",
+   "evidence": "q2",
+   "rows": 8
+  },
+  {
+   "table": "airports",
+   "kind": "bad_value",
+   "description": "elevation_ft is zero or negative in a few rows",
+   "evidence": "q3",
+   "rows": 229
+  },
+  {
+   "table": "airports",
+   "kind": "duplicate",
+   "description": "local_code is nearly unique but some values repeat",
+   "evidence": "q4",
+   "rows": 2763
+  },
+  {
+   "table": "airports",
+   "kind": "duplicate",
+   "description": "home_link is nearly unique but some values repeat",
+   "evidence": "q5",
+   "rows": 79
+  },
+  {
+   "table": "airports",
+   "kind": "duplicate",
+   "description": "wikipedia_link is nearly unique but some values repeat",
+   "evidence": "q6",
+   "rows": 186
+  },
+  {
+   "table": "airports",
+   "kind": "duplicate",
+   "description": "keywords is nearly unique but some values repeat",
+   "evidence": "q7",
+   "rows": 923
+  },
+  {
+   "table": "countries",
+   "kind": "duplicate",
+   "description": "keywords is nearly unique but some values repeat",
+   "evidence": "q8",
+   "rows": 2
+  },
+  {
+   "table": "navaids",
+   "kind": "bad_value",
+   "description": "frequency_khz is zero or negative in a few rows",
+   "evidence": "q9",
+   "rows": 4
+  },
+  {
+   "table": "navaids",
+   "kind": "bad_value",
+   "description": "elevation_ft is zero or negative in a few rows",
+   "evidence": "q10",
+   "rows": 23
+  },
+  {
+   "table": "navaids",
+   "kind": "bad_value",
+   "description": "dme_latitude_deg is zero or negative in a few rows",
+   "evidence": "q11",
+   "rows": 49
+  },
+  {
+   "table": "navaids",
+   "kind": "bad_value",
+   "description": "dme_longitude_deg is zero or negative in a few rows",
+   "evidence": "q12",
+   "rows": 103
+  },
+  {
+   "table": "regions",
+   "kind": "duplicate",
+   "description": "wikipedia_link is nearly unique but some values repeat",
+   "evidence": "q13",
+   "rows": 26
+  },
+  {
+   "table": "runways",
+   "kind": "bad_value",
+   "description": "length_ft is zero or negative in a few rows",
+   "evidence": "q14",
+   "rows": 6
+  },
+  {
+   "table": "runways",
+   "kind": "bad_value",
+   "description": "width_ft is zero or negative in a few rows",
+   "evidence": "q15",
+   "rows": 9
+  },
+  {
+   "table": "runways",
+   "kind": "bad_value",
+   "description": "le_elevation_ft is zero or negative in a few rows",
+   "evidence": "q16",
+   "rows": 39
+  },
+  {
+   "table": "runways",
+   "kind": "bad_value",
+   "description": "le_heading_degT is zero or negative in a few rows",
+   "evidence": "q17",
+   "rows": 2
+  },
+  {
+   "table": "runways",
+   "kind": "bad_value",
+   "description": "he_elevation_ft is zero or negative in a few rows",
+   "evidence": "q18",
+   "rows": 38
+  },
+  {
+   "table": "runways",
+   "kind": "bad_value",
+   "description": "he_heading_degT is zero or negative in a few rows",
+   "evidence": "q19",
+   "rows": 15
+  }
+ ],
+ "rejected": [],
+ "summary": null
+}

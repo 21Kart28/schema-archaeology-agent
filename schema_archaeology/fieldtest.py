@@ -1,0 +1,124 @@
+"""Run the systems on real databases that nobody planted anything in.
+
+    python -m schema_archaeology.fieldtest                     # no-LLM systems
+    python -m schema_archaeology.fieldtest --systems agent --runs 3 --max-usd 4
+
+Build the databases first with scripts/load_field.py.
+
+The benchmark has a weakness no benchmark of ours can fix: the same person
+wrote the problems, the prompt and the answer key. Here the answers come from
+the people who own the data. They documented which column refers to which
+table, and that is what gets counted.
+
+There is no F1, because there is no complete answer key. A documented
+reference is found or missed, and that can be counted. Any other claim might be
+true, so it's listed for a person to check instead of being called false. The
+same goes for every data problem a system reports.
+
+Results go in results/field/<database>/<system>/run<n>/ and the table in
+results/FIELD.md is built from those files.
+"""
+
+import argparse
+import json
+
+from .agent import Limits, Trace
+from .db import connect
+from .evaluate import LLM, NO_LLM, RESULTS, ROOT, run_system, save
+from .llm import DEFAULT_MODEL, ClaudeLLM
+from .score import load_truth, norm
+
+FIELD = {
+    "ourairports": ROOT / "data" / "ourairports.sqlite",
+    "nycflights": ROOT / "data" / "nycflights.sqlite",
+}
+
+
+def pairs(relationships):
+    return {(norm(r["from"]), norm(r["to"])): f"{r['from']} -> {r['to']}" for r in relationships}
+
+
+def compare(report, truth):
+    """Sort a report's claims into documented, missed and still to be checked."""
+    documented = pairs(truth["relationships"])
+    allowed = pairs(truth.get("allowed_relationships", []))
+    claimed = pairs(report["relationships"])
+    turned_down = pairs(r for r in report["rejected"] if r["type"] == "relationship")
+    missed = [key for key in documented if key not in claimed]
+    return {
+        "documented": len(documented),
+        "found": [documented[key] for key in documented if key in claimed],
+        "missed": [documented[key] for key in missed],
+        # the system was right about these and our own verifier said no
+        "wrongly_rejected": [documented[key] for key in missed if key in turned_down],
+        "to_check": [label for key, label in claimed.items()
+                     if key not in documented and key not in allowed],
+        "issues_to_check": [f"{i['table']}: {i['description']} ({i['rows']} rows)"
+                            for i in report["issues"]],
+    }
+
+
+def run(datasets, systems, model, runs, max_usd, force=False):
+    spent = 0.0
+    for dataset in datasets:
+        truth = load_truth(dataset)
+        for system in systems:
+            uses_llm = system in LLM
+            label = f"{system}@{model}" if uses_llm else system
+            for n in range(1, (runs if uses_llm else 1) + 1):
+                folder = RESULTS / "field" / dataset / label / f"run{n}"
+                if (folder / "score.json").exists() and not force:
+                    continue
+                if uses_llm and spent >= max_usd:
+                    print(f"skipping {dataset} {label} run{n}: spending cap reached")
+                    continue
+                folder.mkdir(parents=True, exist_ok=True)
+                db = connect(str(FIELD[dataset]))
+                llm = ClaudeLLM(model) if uses_llm else None
+                trace = Trace(folder / "trace.jsonl") if uses_llm else None
+                report = run_system(system, db, llm, trace, Limits(usd=max_usd - spent))
+                db.close()
+                spent += report.get("run", {}).get("usd", 0)
+                if report.get("run", {}).get("stopped") == "error":
+                    print(f"{dataset} {label} run{n} hit an API error, not saved")
+                    continue
+                result = compare(report, truth)
+                save(folder / "report.json", report)
+                save(folder / "score.json", result)
+                print(f"{dataset:12} {label:30} run{n}  {len(result['found'])} of "
+                      f"{result['documented']}  spent ${spent:.2f}")
+
+
+def table():
+    """One row per run. With this few runs a mean would hide more than it shows."""
+    lines = ["| Database | System | Run | Documented references found | "
+             "Rejected by our verifier although documented | Other relationships claimed | "
+             "Issues claimed, not checked |",
+             "|---|---|---|---|---|---|---|"]
+    for path in sorted((RESULTS / "field").glob("*/*/run*/score.json")):
+        dataset, system, n = path.parts[-4:-1]
+        r = json.loads(path.read_text("utf-8"))
+        lines.append(f"| {dataset} | {system} | {n.removeprefix('run')} | "
+                     f"{len(r['found'])} of {r['documented']} | {len(r['wrongly_rejected'])} | "
+                     f"{len(r['to_check'])} | {len(r['issues_to_check'])} |")
+    return "\n".join(lines) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="python -m schema_archaeology.fieldtest")
+    parser.add_argument("--datasets", default=",".join(FIELD))
+    parser.add_argument("--systems", default=",".join(NO_LLM))
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--runs", type=int, default=1, help="runs per LLM system")
+    parser.add_argument("--max-usd", type=float, default=4.0,
+                        help="stop starting LLM runs after this much is spent")
+    parser.add_argument("--force", action="store_true", help="redo runs that exist")
+    args = parser.parse_args(argv)
+    run(args.datasets.split(","), args.systems.split(","), args.model, args.runs,
+        args.max_usd, args.force)
+    (RESULTS / "FIELD.md").write_text(table(), "utf-8")
+    print(table())
+
+
+if __name__ == "__main__":
+    main()
