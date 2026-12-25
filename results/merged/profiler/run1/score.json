@@ -1,12 +1,12 @@
 {
- "f1": 0.5586592178770949,
- "precision": 0.625,
+ "f1": 0.5464480874316939,
+ "precision": 0.5952380952380952,
  "recall": 0.5050505050505051,
  "correct": 50,
- "false": 30,
+ "false": 34,
  "missed": 49,
  "relationships": {
-  "precision": 0.7301587301587301,
+  "precision": 0.7076923076923077,
   "recall": 0.6666666666666666,
   "found": [
    "AR_CONT.CUST -> AR_CUST.CUST_ID",
@@ -97,7 +97,9 @@
    "ORDLIN.LIN -> IM_SITE.SITE_ID",
    "PO_LN.LN -> IM_SITE.SITE_ID",
    "PO_LN.QTY_ORD -> VNDMAS.VND",
-   "PO_LN.QTY_RCV -> VNDMAS.VND",
+   "PO_LN.QTY_RCV -> AP_VEND.VEND_ID",
+   "PO_LN.QTY_RCV -> HR_PERS.PERS_ID",
+   "PO_LN.QTY_RCV -> XREF_ITEM.XID",
    "SO_LN.LN -> IM_SITE.SITE_ID"
   ],
   "unsupported": []
@@ -150,15 +152,17 @@
    "ITMMOV: MREF points at rows missing from INVHED",
    "ORDLIN: LEXT is zero or negative in a few rows",
    "PO_LN: QTY_ORD points at rows missing from VNDMAS",
-   "PO_LN: QTY_RCV points at rows missing from VNDMAS",
+   "PO_LN: QTY_RCV points at rows missing from AP_VEND",
+   "PO_LN: QTY_RCV points at rows missing from HR_PERS",
+   "PO_LN: QTY_RCV points at rows missing from XREF_ITEM",
    "SY_CODE: VAL is nearly unique but some values repeat",
    "SY_CODE: MEANING is nearly unique but some values repeat"
   ],
   "allowed": []
  },
- "hallucinated": 17,
- "queries": 80,
- "queries_per_fact": 1.6,
+ "hallucinated": 19,
+ "queries": 84,
+ "queries_per_fact": 1.68,
  "traps": 18,
  "trapped": [
   "free-goods",

@@ -20,10 +20,10 @@ What makes it hard, compared with heldout.sqlite:
   says why (SYSCOD, SY_CODE, MIG_NOTE or a column like PARCUS). Those are the
   [[traps]] in ground_truth/merged.toml.
 
-The design was fixed before any model had been run on it, and nothing here was
-changed after seeing what a model did. If a mistake in the answer key ever has
-to be corrected, that goes in the commit message and the results are scored
-again.
+It was built because one model had scored 1.00 on heldout.sqlite. It was
+finished and frozen before any model was run on it, and a test compares its
+content with a fingerprint. If a mistake in the answer key ever has to be
+corrected, that goes in the commit message and the results are scored again.
 
 The tables are in merged_schema.py, the planted problems in merged_issues.py.
 Everything comes from one random seed, so the file is identical every time.
@@ -46,6 +46,9 @@ CITIES = [("Toledo", "OH"), ("Akron", "OH"), ("Erie", "PA"), ("Reading", "PA"), 
           ("Lansing", "MI"), ("Gary", "IN"), ("Muncie", "IN"), ("Peoria", "IL"), ("Joliet", "IL"),
           ("Racine", "WI"), ("Duluth", "MN"), ("Dubuque", "IA"), ("Omaha", "NE"), ("Tulsa", "OK"),
           ("Waco", "TX"), ("Mobile", "AL"), ("Macon", "GA"), ("Durham", "NC"), ("Utica", "NY")]
+# which of Harlan's item classes a part belongs in. Everything else is fluid power.
+GROUP_OF = {"bearing": "BEAR", "bushing": "BEAR", "bolt set": "FAST", "coupling": "DRIV",
+            "sprocket": "DRIV"}
 MATERIALS = ["brass", "steel", "nylon", "bronze", "zinc", "rubber"]
 UNITS = ["EA", "EA", "EA", "BX", "CS", "PK"]
 # the last day with any activity. Payments due to arrive later aren't in yet.
@@ -91,9 +94,12 @@ def build_shared(conn, rng):
                                for c in "BDFGKLMNPRST"}, 190)
     vendor_names = [f"{pair} {rng.choice(SUFFIX)}" for pair in
                     pick(rng, {f"{last} {trade}" for last in LAST for trade in TRADES}, 190)]
+    everyone = {f"{f} {name}" for f in FIRST for name in LAST}
+    people = pick(rng, everyone, 270)
     return {
         "carriers": prefixes,
-        "people": pick(rng, {f"{f} {name}" for f in FIRST for name in LAST}, 270),
+        "people": people,  # 120 work for Harlan, 150 for Brightwater
+        "contacts": everyone - set(people),
         "vendors": list(zip(vendor_names, abbreviations)),
         "firms": pick(rng, {f"{a} & {b} {trade}" for a in LAST for b in LAST if a != b
                             for trade in TRADES}, 1300),
@@ -170,7 +176,8 @@ def build_harlan(conn, rng, world):
     fill(conn, "CUSMAS", sorted(customers.values()))
     # Firms 200-359 also buy from Brightwater. brightwater() uses the same ones.
     world["shared_customers"] = numbers[200:360]
-    world["reps"] = [(emp, name_of[emp]) for emp in reps]
+    world["rep_names"] = {emp: name_of[emp] for emp in reps}
+    world["rep_of"] = {cus: customer[6] for cus, customer in customers.items()}
 
     groups = [("BEAR", "Bearings"), ("FLUI", "Fluid power"), ("FAST", "Fasteners"),
               ("DRIV", "Drives")]
@@ -198,8 +205,11 @@ def build_harlan(conn, rng, world):
             price_rows.append((itm, start, until, price))
             if until:
                 price += rng.randrange(1, 12) * 0.5
+        part = world["goods"][i].rsplit(" ", 2)[0]
+        group = GROUP_OF.get(part, "FLUI")
         items[itm] = (itm, f"{abbreviation}-{10001 + i}", world["goods"][i],
-                      rng.choice(classes[4:])[0], rng.choice(UNITS), cost, price,
+                      rng.choice([c[0] for c in classes if c[2] == group]), rng.choice(UNITS),
+                      cost, price,
                       world["harlan_vendor"][vendor])
     fill(conn, "ITMMAS", list(items.values()))
     fill(conn, "PRCLST", [(i + 1, *row) for i, row in enumerate(price_rows)])
@@ -330,7 +340,8 @@ def build_brightwater(conn, rng, world):
     fill(conn, "AP_VEND", sorted(vendors))
 
     # 600 customers. The first 160 are firms Harlan sells to as well, with the
-    # same tax id. Harlan's reps took over all of Brightwater's accounts.
+    # same tax id, city and rep. Harlan's reps took over all of Brightwater's
+    # accounts.
     customers, contacts, ids = {}, [], rng.sample(range(1, 601), 600)
     where = dict(conn.execute("SELECT CUS, CCTY || '|' || CST FROM CUSMAS"))
     for i, cust in enumerate(ids):
@@ -338,12 +349,13 @@ def build_brightwater(conn, rng, world):
         name, tax = world["firms"][firm], world["tax"][firm]
         city, state = where[world["shared_customers"][i]].split("|") if i < 160 \
             else rng.choice(CITIES)
-        manager, manager_name = rng.choice(world["reps"])
-        initials = "".join(word[0] for word in manager_name.split())
+        manager = world["rep_of"][world["shared_customers"][i]] if i < 160 \
+            else rng.choice(sorted(world["rep_names"]))
+        initials = "".join(word[0] for word in world["rep_names"][manager].split())
         customers[cust] = (cust, f"BW{cust + 1000}", f"{name.upper()} {rng.choice(['INC', 'LLC'])}",
                            city, state, tax, rng.choice([30, 30, 45, 60]), manager, initials)
         domain = name.lower().replace(" & ", "").replace(" ", "")
-        for person in pick(rng, set(people), rng.randint(1, 3)):
+        for person in pick(rng, world["contacts"], rng.randint(1, 3)):
             contacts.append((cust, person,
                              f"{person.lower().replace(' ', '.')}@{domain}.example"))
     fill(conn, "AR_CUST", sorted(customers.values()))
@@ -426,7 +438,7 @@ def build_brightwater(conn, rng, world):
                 stock[site, item] += qty
                 moves.append((day(ordered + timedelta(days=rng.randint(7, 30))), site, item,
                               "RC", qty, "PO", po))
-        pos.append((po, world["harlan_vendor"][vendor], vendor, rng.choice(buyers), site,
+        pos.append((po, world["harlan_vendor"][vendor], vendor.upper(), rng.choice(buyers), site,
                     day(ordered), "OP" if still_open else "CL", total))
     fill(conn, "PO_HDR", pos)
     fill(conn, "PO_LN", po_lines)

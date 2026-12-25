@@ -116,7 +116,7 @@ def plant_brightwater(conn, rng):
             run(f"DELETE FROM {table} WHERE ITEM_ID = ?", (item,))
     # 15. two vendors were deleted from Harlan's vendor table, purchase orders
     # still use their numbers. No Harlan item is bought from them.
-    run("""DELETE FROM VNDMAS WHERE VNAM IN (SELECT VEND_NAME FROM PO_HDR)
+    run("""DELETE FROM VNDMAS WHERE upper(VNAM) IN (SELECT VEND_NAME FROM PO_HDR)
            AND VND NOT IN (SELECT IVND FROM ITMMAS)""")
     # 16. four items were entered twice, with the part number typed differently
     fine = ids(conn, """SELECT ITEM_ID FROM IM_ITEM WHERE ITEM_CODE NOT IN

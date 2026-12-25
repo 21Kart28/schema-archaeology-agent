@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -46,6 +47,15 @@ def test_build_is_reproducible(merged_path, tmp_path):
     again = make_merged.main(tmp_path / "again.sqlite")
     digest = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()  # noqa: E731
     assert digest(again) == digest(merged_path)
+
+
+def test_the_database_is_frozen(merged_path):
+    """Changing the exam after a model has taken it would spoil the comparison.
+    If this fails, every result on merged has to be run again."""
+    conn = sqlite3.connect(merged_path)
+    content = "\n".join(conn.iterdump())
+    conn.close()
+    assert hashlib.sha256(content.encode()).hexdigest().startswith("67a68253b4dc9a7f")
 
 
 def test_size_and_no_declared_foreign_keys(merged):
@@ -141,6 +151,42 @@ def test_perfect_run_scores_one(merged):
     assert result["f1"] == 1
     assert (result["correct"], result["false"], result["missed"]) == (99, 0, 0)
     assert (result["traps"], result["trapped"]) == (18, [])
+
+
+# Correct claims written differently from the answer key: one row per pair, a
+# different test, or the evidence from another table.
+OTHER_WAYS = [
+    ("duplicate-customers", "CUSMAS", """
+        SELECT max(CUS) FROM CUSMAS WHERE PARCUS IS NULL
+        AND CUS NOT IN (SELECT PARCUS FROM CUSMAS WHERE PARCUS IS NOT NULL)
+        GROUP BY replace(CTAX, '-', '') HAVING count(*) > 1"""),
+    ("cancelled-but-shipped", "ORDHED", "SELECT ORD FROM ORDHED WHERE OSTS = 'X' AND OTOT > 0"),
+    ("overlapping-prices", "PRCLST", """
+        SELECT a.PRCID FROM PRCLST a JOIN PRCLST b
+        ON a.PITM = b.PITM AND b.PFRDT > a.PFRDT AND b.PFRDT <= a.PTODT"""),
+    ("commission-not-100", "COMSPL",
+     "SELECT SORD, min(SREP) FROM COMSPL GROUP BY SORD HAVING sum(SPCT) <> 100"),
+    ("supervisor-circle", "EMPMAS", """
+        WITH RECURSIVE top(e) AS (SELECT EMP FROM EMPMAS WHERE SPVR IS NULL
+        UNION SELECT EMP FROM EMPMAS JOIN top ON SPVR = e)
+        SELECT EMP FROM EMPMAS WHERE EMP NOT IN (SELECT e FROM top)"""),
+    ("duplicate-items", "IM_ITEM", """
+        SELECT ITEM_ID FROM IM_ITEM WHERE replace(DESCR, ' ', '') IN
+        (SELECT replace(DESCR, ' ', '') FROM IM_ITEM GROUP BY 1 HAVING count(*) > 1)"""),
+    ("customer-xref-mismatch", "XREF_CUST", """
+        SELECT XID FROM XREF_CUST JOIN CUSMAS ON CUS = KEY_1 JOIN AR_CUST ON CUST_ID = KEY_2
+        WHERE CUST_NAME NOT LIKE upper(CNAM) || '%'"""),
+    ("transfer-never-arrived", "IM_TXN", """
+        SELECT min(TXN_ID) FROM IM_TXN WHERE REF_TYPE = 'TR' GROUP BY REF_ID HAVING count(*) = 1"""),
+]
+
+
+@pytest.mark.parametrize("issue, table, query", OTHER_WAYS, ids=lambda v: v if "-" in v else "")
+def test_other_ways_to_write_a_claim_count_too(merged, issue, table, query):
+    box = Toolbox(merged)
+    box.call("record_issue", {"table": table, "kind": "other", "description": "",
+                              "evidence_query": query})
+    assert score(box.report, TRUTH, merged)["issues"]["found"] == [issue]
 
 
 def test_allowed_findings_count_neither_way(merged):

@@ -120,7 +120,7 @@ A hard question is only fair if it has an answer. So for every column that fits 
 | System | Model | Runs | Verified F1 (min-max) | Precision | Recall | Relationships found | Issues found | False claims | Rejected by verifier | Steps | $ per run | Fell for traps |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | name_heuristic | - | 1 | 0.35 | 0.95 | 0.21 | 30% | 0% | 1.0 | 1.0 | - | - | 0.0 of 18 |
-| profiler | - | 1 | 0.56 | 0.62 | 0.51 | 67% | 13% | 30.0 | 0.0 | - | - | 6.0 of 18 |
+| profiler | - | 1 | 0.55 | 0.60 | 0.51 | 67% | 13% | 34.0 | 0.0 | - | - | 6.0 of 18 |
 
 <!-- results:end -->
 

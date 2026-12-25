@@ -304,8 +304,8 @@ from = "PO_HDR.VEND"
 to = "VNDMAS.VND"
 rival = "AP_VEND.VEND_ID"
 proof = """
-SELECT (SELECT avg(p.VEND_NAME = v.VNAM) FROM PO_HDR p JOIN VNDMAS v ON v.VND = p.VEND),
-       (SELECT avg(p.VEND_NAME = v.VEND_NAME) FROM PO_HDR p JOIN AP_VEND v ON v.VEND_ID = p.VEND)
+SELECT (SELECT avg(p.VEND_NAME = upper(v.VNAM)) FROM PO_HDR p JOIN VNDMAS v ON v.VND = p.VEND),
+       (SELECT avg(p.VEND_NAME = upper(v.VEND_NAME)) FROM PO_HDR p JOIN AP_VEND v ON v.VEND_ID = p.VEND)
 """
 
 [[relationships]]
@@ -552,7 +552,7 @@ kind = "orphan"
 table = "SO_LN"
 description = "Order lines for eight items that were deleted"
 query = "SELECT SO_ID, LN FROM SO_LN WHERE ITEM NOT IN (SELECT ITEM_ID FROM IM_ITEM)"
-rows = 122
+rows = 104
 
 [[issues]]
 id = "purchases-without-vendor"
@@ -560,7 +560,7 @@ kind = "orphan"
 table = "PO_HDR"
 description = "Purchase orders to two vendors that were deleted"
 query = "SELECT PO_ID FROM PO_HDR WHERE VEND NOT IN (SELECT VND FROM VNDMAS)"
-rows = 19
+rows = 21
 
 [[issues]]
 id = "duplicate-items"
@@ -802,7 +802,7 @@ query = """
 SELECT ORD, LIN FROM ORDLIN JOIN ORDHED USING (ORD) JOIN PRCLST ON PITM = LITM
   AND ODAT BETWEEN PFRDT AND coalesce(PTODT, '9999-12-31') WHERE LPRC != PAMT
 """
-rows = 2
+rows = 3
 
 [[allowed]]
 table = "ORDHED"
@@ -849,7 +849,7 @@ rows = 8
 table = "SO_HDR"
 description = "Orders with a line for a deleted item"
 query = "SELECT DISTINCT SO_ID FROM SO_LN WHERE ITEM NOT IN (SELECT ITEM_ID FROM IM_ITEM)"
-rows = 121
+rows = 104
 
 [[allowed]]
 table = "SO_SHIP"
@@ -857,7 +857,7 @@ description = "Shipments of a deleted item"
 query = """
 SELECT SHIP_ID FROM SO_SHIP WHERE SO_ID IN (SELECT SO_ID FROM SO_LN WHERE ITEM NOT IN (SELECT ITEM_ID FROM IM_ITEM))
 """
-rows = 114
+rows = 95
 
 [[allowed]]
 table = "PO_LN"
@@ -865,13 +865,13 @@ description = "Lines of the purchase orders without a vendor"
 query = """
 SELECT PO_ID, LN FROM PO_LN WHERE PO_ID IN (SELECT PO_ID FROM PO_HDR WHERE VEND NOT IN (SELECT VND FROM VNDMAS))
 """
-rows = 45
+rows = 49
 
 [[allowed]]
 table = "AP_VEND"
 description = "Brightwater's rows for the two vendors Harlan's table lost"
 query = """
-SELECT VEND_ID FROM AP_VEND WHERE VEND_NAME IN (SELECT VEND_NAME FROM PO_HDR) AND VEND_NAME NOT IN (SELECT VNAM FROM VNDMAS)
+SELECT VEND_ID FROM AP_VEND WHERE upper(VEND_NAME) IN (SELECT VEND_NAME FROM PO_HDR) AND VEND_NAME NOT IN (SELECT VNAM FROM VNDMAS)
 """
 rows = 2
 
@@ -969,7 +969,7 @@ SELECT JE_ID, LN FROM GL_LINE WHERE JE_ID IN
   (SELECT j.JE_ID FROM GL_JRNL j JOIN GL_LINE l ON l.JE_ID = j.JE_ID
    WHERE SOURCE != 'ST' GROUP BY j.JE_ID HAVING sum(DR) != sum(CR))
 """
-rows = 20
+rows = 18
 
 [[allowed]]
 table = "GL_JRNL"
@@ -1064,7 +1064,7 @@ id = "one-sided-journals"
 table = "GL_JRNL"
 description = "Journal entries whose debits and credits differ"
 query = "SELECT JE_ID FROM GL_LINE GROUP BY JE_ID HAVING sum(DR) != sum(CR)"
-rows = 101
+rows = 105
 why = "All but six are statistical entries. SY_CODE says those are one-sided and never balance."
 
 [[traps]]
@@ -1088,7 +1088,7 @@ id = "drop-ship-stock"
 table = "IM_STOCK"
 description = "Stock balances below zero"
 query = "SELECT SITE_ID, ITEM_ID FROM IM_STOCK WHERE ON_HAND < 0"
-rows = 764
+rows = 763
 why = "All of them are at site 6. MIG_NOTE says nothing is received there, so on-hand runs below zero."
 
 [[traps]]

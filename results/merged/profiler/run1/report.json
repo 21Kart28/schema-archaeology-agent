@@ -214,110 +214,126 @@
   },
   {
    "id": "q54",
-   "sql": "\n        SELECT (SELECT count(*) FROM \"VNDMAS\" WHERE \"VND\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"VND\") FROM \"VNDMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"PO_LN\" WHERE \"QTY_RCV\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"QTY_RCV\") FROM \"PO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"PO_LN\" a WHERE a.\"QTY_RCV\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"VNDMAS\" b WHERE b.\"VND\" = a.\"QTY_RCV\")) AS orphans\n    "
+   "sql": "\n        SELECT (SELECT count(*) FROM \"AP_VEND\" WHERE \"VEND_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"VEND_ID\") FROM \"AP_VEND\") AS parent_distinct,\n               (SELECT count(*) FROM \"PO_LN\" WHERE \"QTY_RCV\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"QTY_RCV\") FROM \"PO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"PO_LN\" a WHERE a.\"QTY_RCV\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"AP_VEND\" b WHERE b.\"VEND_ID\" = a.\"QTY_RCV\")) AS orphans\n    "
   },
   {
    "id": "q55",
-   "sql": "\n        SELECT (SELECT count(*) FROM \"ITMMAS\" WHERE \"ITM\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITM\") FROM \"ITMMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"PRCLST\" WHERE \"PITM\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"PITM\") FROM \"PRCLST\") AS child_distinct,\n               (SELECT count(*) FROM \"PRCLST\" a WHERE a.\"PITM\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"ITMMAS\" b WHERE b.\"ITM\" = a.\"PITM\")) AS orphans\n    "
+   "sql": "\n        SELECT (SELECT count(*) FROM \"HR_PERS\" WHERE \"PERS_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"PERS_ID\") FROM \"HR_PERS\") AS parent_distinct,\n               (SELECT count(*) FROM \"PO_LN\" WHERE \"QTY_RCV\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"QTY_RCV\") FROM \"PO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"PO_LN\" a WHERE a.\"QTY_RCV\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"HR_PERS\" b WHERE b.\"PERS_ID\" = a.\"QTY_RCV\")) AS orphans\n    "
   },
   {
    "id": "q56",
-   "sql": "\n        SELECT (SELECT count(*) FROM \"CARRIER\" WHERE \"CARR\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CARR\") FROM \"CARRIER\") AS parent_distinct,\n               (SELECT count(*) FROM \"SHPHED\" WHERE \"SCAR\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SCAR\") FROM \"SHPHED\") AS child_distinct,\n               (SELECT count(*) FROM \"SHPHED\" a WHERE a.\"SCAR\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"CARRIER\" b WHERE b.\"CARR\" = a.\"SCAR\")) AS orphans\n    "
+   "sql": "\n        SELECT (SELECT count(*) FROM \"XREF_ITEM\" WHERE \"XID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"XID\") FROM \"XREF_ITEM\") AS parent_distinct,\n               (SELECT count(*) FROM \"PO_LN\" WHERE \"QTY_RCV\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"QTY_RCV\") FROM \"PO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"PO_LN\" a WHERE a.\"QTY_RCV\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"XREF_ITEM\" b WHERE b.\"XID\" = a.\"QTY_RCV\")) AS orphans\n    "
   },
   {
    "id": "q57",
-   "sql": "\n        SELECT (SELECT count(*) FROM \"AR_CUST\" WHERE \"CUST_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CUST_ID\") FROM \"AR_CUST\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_HDR\" WHERE \"CUST\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CUST\") FROM \"SO_HDR\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_HDR\" a WHERE a.\"CUST\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"AR_CUST\" b WHERE b.\"CUST_ID\" = a.\"CUST\")) AS orphans\n    "
+   "sql": "\n        SELECT (SELECT count(*) FROM \"ITMMAS\" WHERE \"ITM\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITM\") FROM \"ITMMAS\") AS parent_distinct,\n               (SELECT count(*) FROM \"PRCLST\" WHERE \"PITM\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"PITM\") FROM \"PRCLST\") AS child_distinct,\n               (SELECT count(*) FROM \"PRCLST\" a WHERE a.\"PITM\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"ITMMAS\" b WHERE b.\"ITM\" = a.\"PITM\")) AS orphans\n    "
   },
   {
    "id": "q58",
-   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_SITE\" WHERE \"SITE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_SITE\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_HDR\" WHERE \"DEPT\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"DEPT\") FROM \"SO_HDR\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_HDR\" a WHERE a.\"DEPT\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"IM_SITE\" b WHERE b.\"SITE_ID\" = a.\"DEPT\")) AS orphans\n    "
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CARRIER\" WHERE \"CARR\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CARR\") FROM \"CARRIER\") AS parent_distinct,\n               (SELECT count(*) FROM \"SHPHED\" WHERE \"SCAR\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SCAR\") FROM \"SHPHED\") AS child_distinct,\n               (SELECT count(*) FROM \"SHPHED\" a WHERE a.\"SCAR\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"CARRIER\" b WHERE b.\"CARR\" = a.\"SCAR\")) AS orphans\n    "
   },
   {
    "id": "q59",
-   "sql": "\n        SELECT (SELECT count(*) FROM \"SO_HDR\" WHERE \"SO_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SO_ID\") FROM \"SO_HDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_LN\" WHERE \"SO_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SO_ID\") FROM \"SO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_LN\" a WHERE a.\"SO_ID\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"SO_HDR\" b WHERE b.\"SO_ID\" = a.\"SO_ID\")) AS orphans\n    "
+   "sql": "\n        SELECT (SELECT count(*) FROM \"AR_CUST\" WHERE \"CUST_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CUST_ID\") FROM \"AR_CUST\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_HDR\" WHERE \"CUST\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CUST\") FROM \"SO_HDR\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_HDR\" a WHERE a.\"CUST\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"AR_CUST\" b WHERE b.\"CUST_ID\" = a.\"CUST\")) AS orphans\n    "
   },
   {
    "id": "q60",
-   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_SITE\" WHERE \"SITE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_SITE\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_LN\" WHERE \"LN\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"LN\") FROM \"SO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_LN\" a WHERE a.\"LN\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"IM_SITE\" b WHERE b.\"SITE_ID\" = a.\"LN\")) AS orphans\n    "
+   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_SITE\" WHERE \"SITE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_SITE\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_HDR\" WHERE \"DEPT\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"DEPT\") FROM \"SO_HDR\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_HDR\" a WHERE a.\"DEPT\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"IM_SITE\" b WHERE b.\"SITE_ID\" = a.\"DEPT\")) AS orphans\n    "
   },
   {
    "id": "q61",
-   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_ITEM\" WHERE \"ITEM_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"IM_ITEM\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_LN\" WHERE \"ITEM\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ITEM\") FROM \"SO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_LN\" a WHERE a.\"ITEM\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"IM_ITEM\" b WHERE b.\"ITEM_ID\" = a.\"ITEM\")) AS orphans\n    "
+   "sql": "\n        SELECT (SELECT count(*) FROM \"SO_HDR\" WHERE \"SO_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SO_ID\") FROM \"SO_HDR\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_LN\" WHERE \"SO_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SO_ID\") FROM \"SO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_LN\" a WHERE a.\"SO_ID\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"SO_HDR\" b WHERE b.\"SO_ID\" = a.\"SO_ID\")) AS orphans\n    "
   },
   {
    "id": "q62",
-   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_SITE\" WHERE \"SITE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_SITE\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" WHERE \"SITE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"SO_SHIP\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" a WHERE a.\"SITE_ID\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"IM_SITE\" b WHERE b.\"SITE_ID\" = a.\"SITE_ID\")) AS orphans\n    "
+   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_SITE\" WHERE \"SITE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_SITE\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_LN\" WHERE \"LN\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"LN\") FROM \"SO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_LN\" a WHERE a.\"LN\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"IM_SITE\" b WHERE b.\"SITE_ID\" = a.\"LN\")) AS orphans\n    "
   },
   {
    "id": "q63",
-   "sql": "\n        SELECT (SELECT count(*) FROM \"CARRIER\" WHERE \"CARR\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CARR\") FROM \"CARRIER\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" WHERE \"CARR\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CARR\") FROM \"SO_SHIP\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" a WHERE a.\"CARR\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"CARRIER\" b WHERE b.\"CARR\" = a.\"CARR\")) AS orphans\n    "
+   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_ITEM\" WHERE \"ITEM_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"ITEM_ID\") FROM \"IM_ITEM\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_LN\" WHERE \"ITEM\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"ITEM\") FROM \"SO_LN\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_LN\" a WHERE a.\"ITEM\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"IM_ITEM\" b WHERE b.\"ITEM_ID\" = a.\"ITEM\")) AS orphans\n    "
   },
   {
    "id": "q64",
-   "sql": "SELECT \"RCT\" FROM \"CSHRCT\" WHERE \"RINV\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"SHPHED\" p WHERE p.\"SHP\" = \"CSHRCT\".\"RINV\")"
+   "sql": "\n        SELECT (SELECT count(*) FROM \"IM_SITE\" WHERE \"SITE_ID\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"IM_SITE\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" WHERE \"SITE_ID\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"SITE_ID\") FROM \"SO_SHIP\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" a WHERE a.\"SITE_ID\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"IM_SITE\" b WHERE b.\"SITE_ID\" = a.\"SITE_ID\")) AS orphans\n    "
   },
   {
    "id": "q65",
-   "sql": "SELECT \"CUS\" FROM \"CUSMAS\" WHERE \"CTAX\" IN (SELECT \"CTAX\" FROM \"CUSMAS\" GROUP BY \"CTAX\" HAVING count(*) > 1)"
+   "sql": "\n        SELECT (SELECT count(*) FROM \"CARRIER\" WHERE \"CARR\" IS NOT NULL) AS parent_rows,\n               (SELECT count(DISTINCT \"CARR\") FROM \"CARRIER\") AS parent_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" WHERE \"CARR\" IS NOT NULL) AS child_rows,\n               (SELECT count(DISTINCT \"CARR\") FROM \"SO_SHIP\") AS child_distinct,\n               (SELECT count(*) FROM \"SO_SHIP\" a WHERE a.\"CARR\" IS NOT NULL AND NOT EXISTS\n                   (SELECT 1 FROM \"CARRIER\" b WHERE b.\"CARR\" = a.\"CARR\")) AS orphans\n    "
   },
   {
    "id": "q66",
-   "sql": "SELECT \"BILL_ID\" FROM \"FRT_BILL\" WHERE \"PRO_NO\" IN (SELECT \"PRO_NO\" FROM \"FRT_BILL\" GROUP BY \"PRO_NO\" HAVING count(*) > 1)"
+   "sql": "SELECT \"RCT\" FROM \"CSHRCT\" WHERE \"RINV\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"SHPHED\" p WHERE p.\"SHP\" = \"CSHRCT\".\"RINV\")"
   },
   {
    "id": "q67",
-   "sql": "SELECT \"TXN_ID\" FROM \"IM_TXN\" WHERE \"REF_ID\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"AR_INV\" p WHERE p.\"INV_ID\" = \"IM_TXN\".\"REF_ID\")"
+   "sql": "SELECT \"CUS\" FROM \"CUSMAS\" WHERE \"CTAX\" IN (SELECT \"CTAX\" FROM \"CUSMAS\" GROUP BY \"CTAX\" HAVING count(*) > 1)"
   },
   {
    "id": "q68",
-   "sql": "SELECT \"TXN_ID\" FROM \"IM_TXN\" WHERE \"REF_ID\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"SO_SHIP\" p WHERE p.\"SHIP_ID\" = \"IM_TXN\".\"REF_ID\")"
+   "sql": "SELECT \"BILL_ID\" FROM \"FRT_BILL\" WHERE \"PRO_NO\" IN (SELECT \"PRO_NO\" FROM \"FRT_BILL\" GROUP BY \"PRO_NO\" HAVING count(*) > 1)"
   },
   {
    "id": "q69",
-   "sql": "SELECT \"INV\" FROM \"INVHED\" WHERE \"IORD\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"SHPHED\" p WHERE p.\"SHP\" = \"INVHED\".\"IORD\")"
+   "sql": "SELECT \"TXN_ID\" FROM \"IM_TXN\" WHERE \"REF_ID\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"AR_INV\" p WHERE p.\"INV_ID\" = \"IM_TXN\".\"REF_ID\")"
   },
   {
    "id": "q70",
-   "sql": "SELECT \"INV\" FROM \"INVHED\" WHERE \"IAMT\" <= 0"
+   "sql": "SELECT \"TXN_ID\" FROM \"IM_TXN\" WHERE \"REF_ID\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"SO_SHIP\" p WHERE p.\"SHIP_ID\" = \"IM_TXN\".\"REF_ID\")"
   },
   {
    "id": "q71",
-   "sql": "SELECT \"BWHS\", \"BITM\" FROM \"ITMBAL\" WHERE \"BQOH\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"AR_CUST\" p WHERE p.\"CUST_ID\" = \"ITMBAL\".\"BQOH\")"
+   "sql": "SELECT \"INV\" FROM \"INVHED\" WHERE \"IORD\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"SHPHED\" p WHERE p.\"SHP\" = \"INVHED\".\"IORD\")"
   },
   {
    "id": "q72",
-   "sql": "SELECT \"MOV\" FROM \"ITMMOV\" WHERE \"MREF\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"INVHED\" p WHERE p.\"INV\" = \"ITMMOV\".\"MREF\")"
+   "sql": "SELECT \"INV\" FROM \"INVHED\" WHERE \"IAMT\" <= 0"
   },
   {
    "id": "q73",
-   "sql": "SELECT \"ORD\", \"LIN\" FROM \"ORDLIN\" WHERE \"LEXT\" <= 0"
+   "sql": "SELECT \"BWHS\", \"BITM\" FROM \"ITMBAL\" WHERE \"BQOH\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"AR_CUST\" p WHERE p.\"CUST_ID\" = \"ITMBAL\".\"BQOH\")"
   },
   {
    "id": "q74",
-   "sql": "SELECT \"PO_ID\" FROM \"PO_HDR\" WHERE \"VEND\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"VNDMAS\" p WHERE p.\"VND\" = \"PO_HDR\".\"VEND\")"
+   "sql": "SELECT \"MOV\" FROM \"ITMMOV\" WHERE \"MREF\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"INVHED\" p WHERE p.\"INV\" = \"ITMMOV\".\"MREF\")"
   },
   {
    "id": "q75",
-   "sql": "SELECT \"PO_ID\", \"LN\" FROM \"PO_LN\" WHERE \"QTY_ORD\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"VNDMAS\" p WHERE p.\"VND\" = \"PO_LN\".\"QTY_ORD\")"
+   "sql": "SELECT \"ORD\", \"LIN\" FROM \"ORDLIN\" WHERE \"LEXT\" <= 0"
   },
   {
    "id": "q76",
-   "sql": "SELECT \"PO_ID\", \"LN\" FROM \"PO_LN\" WHERE \"QTY_RCV\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"VNDMAS\" p WHERE p.\"VND\" = \"PO_LN\".\"QTY_RCV\")"
+   "sql": "SELECT \"PO_ID\" FROM \"PO_HDR\" WHERE \"VEND\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"VNDMAS\" p WHERE p.\"VND\" = \"PO_HDR\".\"VEND\")"
   },
   {
    "id": "q77",
-   "sql": "SELECT \"SHP\" FROM \"SHPHED\" WHERE \"SDAT\" > \"SDLV\""
+   "sql": "SELECT \"PO_ID\", \"LN\" FROM \"PO_LN\" WHERE \"QTY_ORD\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"VNDMAS\" p WHERE p.\"VND\" = \"PO_LN\".\"QTY_ORD\")"
   },
   {
    "id": "q78",
-   "sql": "SELECT \"SO_ID\", \"LN\" FROM \"SO_LN\" WHERE \"ITEM\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"IM_ITEM\" p WHERE p.\"ITEM_ID\" = \"SO_LN\".\"ITEM\")"
+   "sql": "SELECT \"PO_ID\", \"LN\" FROM \"PO_LN\" WHERE \"QTY_RCV\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"AP_VEND\" p WHERE p.\"VEND_ID\" = \"PO_LN\".\"QTY_RCV\")"
   },
   {
    "id": "q79",
-   "sql": "SELECT \"DOMAIN\", \"VAL\" FROM \"SY_CODE\" WHERE \"VAL\" IN (SELECT \"VAL\" FROM \"SY_CODE\" GROUP BY \"VAL\" HAVING count(*) > 1)"
+   "sql": "SELECT \"PO_ID\", \"LN\" FROM \"PO_LN\" WHERE \"QTY_RCV\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"HR_PERS\" p WHERE p.\"PERS_ID\" = \"PO_LN\".\"QTY_RCV\")"
   },
   {
    "id": "q80",
+   "sql": "SELECT \"PO_ID\", \"LN\" FROM \"PO_LN\" WHERE \"QTY_RCV\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"XREF_ITEM\" p WHERE p.\"XID\" = \"PO_LN\".\"QTY_RCV\")"
+  },
+  {
+   "id": "q81",
+   "sql": "SELECT \"SHP\" FROM \"SHPHED\" WHERE \"SDAT\" > \"SDLV\""
+  },
+  {
+   "id": "q82",
+   "sql": "SELECT \"SO_ID\", \"LN\" FROM \"SO_LN\" WHERE \"ITEM\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"IM_ITEM\" p WHERE p.\"ITEM_ID\" = \"SO_LN\".\"ITEM\")"
+  },
+  {
+   "id": "q83",
+   "sql": "SELECT \"DOMAIN\", \"VAL\" FROM \"SY_CODE\" WHERE \"VAL\" IN (SELECT \"VAL\" FROM \"SY_CODE\" GROUP BY \"VAL\" HAVING count(*) > 1)"
+  },
+  {
+   "id": "q84",
    "sql": "SELECT \"DOMAIN\", \"VAL\" FROM \"SY_CODE\" WHERE \"MEANING\" IN (SELECT \"MEANING\" FROM \"SY_CODE\" GROUP BY \"MEANING\" HAVING count(*) > 1)"
   }
  ],
@@ -332,7 +348,7 @@
    "stats": {
     "parent_rows": 600,
     "parent_distinct": 600,
-    "child_rows": 1217,
+    "child_rows": 1171,
     "child_distinct": 600,
     "orphans": 0
    }
@@ -377,8 +393,8 @@
    "stats": {
     "parent_rows": 6080,
     "parent_distinct": 6080,
-    "child_rows": 6343,
-    "child_distinct": 5771,
+    "child_rows": 6351,
+    "child_distinct": 5777,
     "orphans": 0
    }
   },
@@ -392,8 +408,8 @@
    "stats": {
     "parent_rows": 6080,
     "parent_distinct": 6080,
-    "child_rows": 6343,
-    "child_distinct": 5771,
+    "child_rows": 6351,
+    "child_distinct": 5777,
     "orphans": 0
    }
   },
@@ -572,7 +588,7 @@
    "stats": {
     "parent_rows": 5436,
     "parent_distinct": 5436,
-    "child_rows": 18821,
+    "child_rows": 18836,
     "child_distinct": 5436,
     "orphans": 0
    }
@@ -587,7 +603,7 @@
    "stats": {
     "parent_rows": 6,
     "parent_distinct": 6,
-    "child_rows": 18821,
+    "child_rows": 18836,
     "child_distinct": 5,
     "orphans": 0
    }
@@ -602,7 +618,7 @@
    "stats": {
     "parent_rows": 34,
     "parent_distinct": 34,
-    "child_rows": 18821,
+    "child_rows": 18836,
     "child_distinct": 24,
     "orphans": 0
    }
@@ -617,7 +633,7 @@
    "stats": {
     "parent_rows": 12,
     "parent_distinct": 12,
-    "child_rows": 13480,
+    "child_rows": 13499,
     "child_distinct": 12,
     "orphans": 0
    }
@@ -692,7 +708,7 @@
    "stats": {
     "parent_rows": 6,
     "parent_distinct": 6,
-    "child_rows": 6224,
+    "child_rows": 6223,
     "child_distinct": 6,
     "orphans": 0
    }
@@ -707,7 +723,7 @@
    "stats": {
     "parent_rows": 1096,
     "parent_distinct": 1096,
-    "child_rows": 6224,
+    "child_rows": 6223,
     "child_distinct": 1092,
     "orphans": 0
    }
@@ -722,7 +738,7 @@
    "stats": {
     "parent_rows": 6,
     "parent_distinct": 6,
-    "child_rows": 24816,
+    "child_rows": 24832,
     "child_distinct": 6,
     "orphans": 0
    }
@@ -737,7 +753,7 @@
    "stats": {
     "parent_rows": 1096,
     "parent_distinct": 1096,
-    "child_rows": 24816,
+    "child_rows": 24832,
     "child_distinct": 1092,
     "orphans": 0
    }
@@ -752,9 +768,9 @@
    "stats": {
     "parent_rows": 6080,
     "parent_distinct": 6080,
-    "child_rows": 19356,
-    "child_distinct": 6117,
-    "orphans": 598
+    "child_rows": 19372,
+    "child_distinct": 6113,
+    "orphans": 596
    }
   },
   {
@@ -767,9 +783,9 @@
    "stats": {
     "parent_rows": 6080,
     "parent_distinct": 6080,
-    "child_rows": 19356,
-    "child_distinct": 6117,
-    "orphans": 598
+    "child_rows": 19372,
+    "child_distinct": 6113,
+    "orphans": 596
    }
   },
   {
@@ -1039,7 +1055,7 @@
     "parent_distinct": 148,
     "child_rows": 1400,
     "child_distinct": 110,
-    "orphans": 19
+    "orphans": 21
    }
   },
   {
@@ -1067,7 +1083,7 @@
    "stats": {
     "parent_rows": 1400,
     "parent_distinct": 1400,
-    "child_rows": 3544,
+    "child_rows": 3550,
     "child_distinct": 1400,
     "orphans": 0
    }
@@ -1082,7 +1098,7 @@
    "stats": {
     "parent_rows": 6,
     "parent_distinct": 6,
-    "child_rows": 3544,
+    "child_rows": 3550,
     "child_distinct": 4,
     "orphans": 0
    }
@@ -1097,8 +1113,8 @@
    "stats": {
     "parent_rows": 1096,
     "parent_distinct": 1096,
-    "child_rows": 3544,
-    "child_distinct": 814,
+    "child_rows": 3550,
+    "child_distinct": 815,
     "orphans": 0
    }
   },
@@ -1112,24 +1128,54 @@
    "stats": {
     "parent_rows": 148,
     "parent_distinct": 148,
-    "child_rows": 3544,
+    "child_rows": 3550,
     "child_distinct": 140,
-    "orphans": 42
+    "orphans": 45
    }
   },
   {
    "from": "PO_LN.QTY_RCV",
-   "to": "VNDMAS.VND",
+   "to": "AP_VEND.VEND_ID",
    "note": "",
    "evidence": [
     "q54"
    ],
    "stats": {
-    "parent_rows": 148,
-    "parent_distinct": 148,
-    "child_rows": 3544,
+    "parent_rows": 150,
+    "parent_distinct": 150,
+    "child_rows": 3550,
     "child_distinct": 141,
-    "orphans": 174
+    "orphans": 141
+   }
+  },
+  {
+   "from": "PO_LN.QTY_RCV",
+   "to": "HR_PERS.PERS_ID",
+   "note": "",
+   "evidence": [
+    "q55"
+   ],
+   "stats": {
+    "parent_rows": 150,
+    "parent_distinct": 150,
+    "child_rows": 3550,
+    "child_distinct": 141,
+    "orphans": 141
+   }
+  },
+  {
+   "from": "PO_LN.QTY_RCV",
+   "to": "XREF_ITEM.XID",
+   "note": "",
+   "evidence": [
+    "q56"
+   ],
+   "stats": {
+    "parent_rows": 150,
+    "parent_distinct": 150,
+    "child_rows": 3550,
+    "child_distinct": 141,
+    "orphans": 141
    }
   },
   {
@@ -1137,7 +1183,7 @@
    "to": "ITMMAS.ITM",
    "note": "",
    "evidence": [
-    "q55"
+    "q57"
    ],
    "stats": {
     "parent_rows": 1500,
@@ -1152,7 +1198,7 @@
    "to": "CARRIER.CARR",
    "note": "",
    "evidence": [
-    "q56"
+    "q58"
    ],
    "stats": {
     "parent_rows": 7,
@@ -1167,7 +1213,7 @@
    "to": "AR_CUST.CUST_ID",
    "note": "",
    "evidence": [
-    "q57"
+    "q59"
    ],
    "stats": {
     "parent_rows": 600,
@@ -1182,7 +1228,7 @@
    "to": "IM_SITE.SITE_ID",
    "note": "",
    "evidence": [
-    "q58"
+    "q60"
    ],
    "stats": {
     "parent_rows": 6,
@@ -1197,12 +1243,12 @@
    "to": "SO_HDR.SO_ID",
    "note": "",
    "evidence": [
-    "q59"
+    "q61"
    ],
    "stats": {
     "parent_rows": 6500,
     "parent_distinct": 6500,
-    "child_rows": 16326,
+    "child_rows": 16330,
     "child_distinct": 6500,
     "orphans": 0
    }
@@ -1212,12 +1258,12 @@
    "to": "IM_SITE.SITE_ID",
    "note": "",
    "evidence": [
-    "q60"
+    "q62"
    ],
    "stats": {
     "parent_rows": 6,
     "parent_distinct": 6,
-    "child_rows": 16326,
+    "child_rows": 16330,
     "child_distinct": 4,
     "orphans": 0
    }
@@ -1227,14 +1273,14 @@
    "to": "IM_ITEM.ITEM_ID",
    "note": "",
    "evidence": [
-    "q61"
+    "q63"
    ],
    "stats": {
     "parent_rows": 1096,
     "parent_distinct": 1096,
-    "child_rows": 16326,
+    "child_rows": 16330,
     "child_distinct": 1100,
-    "orphans": 122
+    "orphans": 104
    }
   },
   {
@@ -1242,7 +1288,7 @@
    "to": "IM_SITE.SITE_ID",
    "note": "",
    "evidence": [
-    "q62"
+    "q64"
    ],
    "stats": {
     "parent_rows": 6,
@@ -1257,7 +1303,7 @@
    "to": "CARRIER.CARR",
    "note": "",
    "evidence": [
-    "q63"
+    "q65"
    ],
    "stats": {
     "parent_rows": 7,
@@ -1273,119 +1319,133 @@
    "table": "CSHRCT",
    "kind": "orphan",
    "description": "RINV points at rows missing from SHPHED",
-   "evidence": "q64",
+   "evidence": "q66",
    "rows": 29
   },
   {
    "table": "CUSMAS",
    "kind": "duplicate",
    "description": "CTAX is nearly unique but some values repeat",
-   "evidence": "q65",
+   "evidence": "q67",
    "rows": 32
   },
   {
    "table": "FRT_BILL",
    "kind": "duplicate",
    "description": "PRO_NO is nearly unique but some values repeat",
-   "evidence": "q66",
+   "evidence": "q68",
    "rows": 10
   },
   {
    "table": "IM_TXN",
    "kind": "orphan",
    "description": "REF_ID points at rows missing from AR_INV",
-   "evidence": "q67",
-   "rows": 598
+   "evidence": "q69",
+   "rows": 596
   },
   {
    "table": "IM_TXN",
    "kind": "orphan",
    "description": "REF_ID points at rows missing from SO_SHIP",
-   "evidence": "q68",
-   "rows": 598
+   "evidence": "q70",
+   "rows": 596
   },
   {
    "table": "INVHED",
    "kind": "orphan",
    "description": "IORD points at rows missing from SHPHED",
-   "evidence": "q69",
+   "evidence": "q71",
    "rows": 423
   },
   {
    "table": "INVHED",
    "kind": "bad_value",
    "description": "IAMT is zero or negative in a few rows",
-   "evidence": "q70",
+   "evidence": "q72",
    "rows": 146
   },
   {
    "table": "ITMBAL",
    "kind": "orphan",
    "description": "BQOH points at rows missing from AR_CUST",
-   "evidence": "q71",
+   "evidence": "q73",
    "rows": 19
   },
   {
    "table": "ITMMOV",
    "kind": "orphan",
    "description": "MREF points at rows missing from INVHED",
-   "evidence": "q72",
+   "evidence": "q74",
    "rows": 681
   },
   {
    "table": "ORDLIN",
    "kind": "bad_value",
    "description": "LEXT is zero or negative in a few rows",
-   "evidence": "q73",
+   "evidence": "q75",
    "rows": 215
   },
   {
    "table": "PO_HDR",
    "kind": "orphan",
    "description": "VEND points at rows missing from VNDMAS",
-   "evidence": "q74",
-   "rows": 19
+   "evidence": "q76",
+   "rows": 21
   },
   {
    "table": "PO_LN",
    "kind": "orphan",
    "description": "QTY_ORD points at rows missing from VNDMAS",
-   "evidence": "q75",
-   "rows": 42
+   "evidence": "q77",
+   "rows": 45
   },
   {
    "table": "PO_LN",
    "kind": "orphan",
-   "description": "QTY_RCV points at rows missing from VNDMAS",
-   "evidence": "q76",
-   "rows": 174
+   "description": "QTY_RCV points at rows missing from AP_VEND",
+   "evidence": "q78",
+   "rows": 141
+  },
+  {
+   "table": "PO_LN",
+   "kind": "orphan",
+   "description": "QTY_RCV points at rows missing from HR_PERS",
+   "evidence": "q79",
+   "rows": 141
+  },
+  {
+   "table": "PO_LN",
+   "kind": "orphan",
+   "description": "QTY_RCV points at rows missing from XREF_ITEM",
+   "evidence": "q80",
+   "rows": 141
   },
   {
    "table": "SHPHED",
    "kind": "bad_value",
    "description": "SDAT is after SDLV in a few rows",
-   "evidence": "q77",
+   "evidence": "q81",
    "rows": 6
   },
   {
    "table": "SO_LN",
    "kind": "orphan",
    "description": "ITEM points at rows missing from IM_ITEM",
-   "evidence": "q78",
-   "rows": 122
+   "evidence": "q82",
+   "rows": 104
   },
   {
    "table": "SY_CODE",
    "kind": "duplicate",
    "description": "VAL is nearly unique but some values repeat",
-   "evidence": "q79",
+   "evidence": "q83",
    "rows": 2
   },
   {
    "table": "SY_CODE",
    "kind": "duplicate",
    "description": "MEANING is nearly unique but some values repeat",
-   "evidence": "q80",
+   "evidence": "q84",
    "rows": 2
   }
  ],
