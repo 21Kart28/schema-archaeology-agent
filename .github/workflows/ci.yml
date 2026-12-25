@@ -37,6 +37,7 @@ jobs:
           python scripts/seed_issues.py
           python scripts/obfuscate.py
           python scripts/make_heldout.py
+          python scripts/make_merged.py
 
       - name: The committed answer keys match a fresh build
         run: git diff --exit-code ground_truth/

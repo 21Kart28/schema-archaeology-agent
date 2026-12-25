@@ -19,12 +19,13 @@ import os
 from pathlib import Path
 from statistics import mean
 
-from .agent import Limits, Trace, run_agent
+from .agent import SYSTEM_UNVERIFIED, Limits, Trace, run_agent
 from .baselines import names_only_prompt, run_name_heuristic, run_one_call, single_shot_prompt
 from .db import connect
 from .llm import DEFAULT_MODEL, ClaudeLLM
 from .profiler import hints, profile, run_profiler
 from .score import load_truth, score
+from .tools import UNVERIFIED_TOOLS
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
@@ -37,9 +38,10 @@ DATASETS = {
     "chinook_obf": f"{PG}/chinook_obf",
     "sakila_obf": f"{PG}/sakila_obf",
     "heldout": str(ROOT / "data" / "heldout.sqlite"),
+    "merged": str(ROOT / "data" / "merged.sqlite"),
 }
 NO_LLM = ["name_heuristic", "profiler"]
-LLM = ["names_only", "single_shot", "agent", "hybrid"]
+LLM = ["names_only", "single_shot", "agent", "agent_unverified", "hybrid"]
 
 
 def run_system(system, db, llm, trace, limits):
@@ -54,6 +56,9 @@ def run_system(system, db, llm, trace, limits):
         return run_one_call(db, llm, single_shot_prompt(db), trace).report
     if system == "agent":
         return run_agent(db, llm, limits, trace).report
+    if system == "agent_unverified":
+        return run_agent(db, llm, limits, trace, tools=UNVERIFIED_TOOLS,
+                         system=SYSTEM_UNVERIFIED, verify=False).report
     if system == "hybrid":
         return run_agent(db, llm, limits, trace, hints=hints(profile(db))).report
     raise ValueError(f"no such system: {system}")

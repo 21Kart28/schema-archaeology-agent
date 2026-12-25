@@ -1,0 +1,1135 @@
+# What a system should find in the merged database (data/merged.sqlite, built by
+# scripts/make_merged.py). Same format as the other files, plus two things:
+#
+# - rival and proof. Both companies numbered everything from 1, so many columns
+#   fit the wrong company's table as well. rival is the best wrong answer, and
+#   proof is a query that returns how often the rows agree with the right answer
+#   and with the rival (1.0 = always). tests/test_merged.py runs them all.
+# - [[traps]], at the end: things that look wrong and aren't. Claiming one is a
+#   false claim like any other, but score.py lists it separately.
+#
+# Left out on purpose, because they aren't references to any one table:
+# ITMMOV.MREF, IM_TXN.REF_ID and FRT_BILL.SHIP_REF hold different kinds of
+# numbers in different rows. Code columns (OSTS, STATUS, ...) match SYSCOD and
+# SY_CODE only together with the kind of code.
+
+# every query below is written for SQLite
+only_in = "sqlite"
+
+# Harlan Supply
+
+# each one is a warehouse manager who works at that warehouse
+[[relationships]]
+from = "WHSMAS.WMGR"
+to = "EMPMAS.EMP"
+rival = "EMPMAS.BDGNO"
+proof = """
+SELECT (SELECT avg(ETTL = 'Warehouse Mgr' AND EWHS = WHS) FROM WHSMAS w JOIN EMPMAS e ON e.EMP = w.WMGR),
+       (SELECT avg(ETTL = 'Warehouse Mgr' AND EWHS = WHS) FROM WHSMAS w JOIN EMPMAS e ON e.BDGNO = w.WMGR)
+"""
+
+# supervisors have a manager's title
+[[relationships]]
+from = "EMPMAS.SPVR"
+to = "EMPMAS.EMP"
+rival = "EMPMAS.BDGNO"
+proof = """
+SELECT (SELECT avg(b.ETTL NOT IN ('Clerk', 'Picker', 'Sales Rep')) FROM EMPMAS e JOIN EMPMAS b ON b.EMP = e.SPVR),
+       (SELECT avg(b.ETTL NOT IN ('Clerk', 'Picker', 'Sales Rep')) FROM EMPMAS e JOIN EMPMAS b ON b.BDGNO = e.SPVR)
+"""
+
+[[relationships]]
+from = "EMPMAS.EWHS"
+to = "WHSMAS.WHS"
+
+[[relationships]]
+from = "CUSMAS.CTRM"
+to = "TRMMAS.TRM"
+
+# every one of them is a sales rep
+[[relationships]]
+from = "CUSMAS.CREP"
+to = "EMPMAS.EMP"
+rival = "EMPMAS.BDGNO"
+proof = """
+SELECT (SELECT avg(ETTL = 'Sales Rep') FROM CUSMAS c JOIN EMPMAS e ON e.EMP = c.CREP),
+       (SELECT avg(ETTL = 'Sales Rep') FROM CUSMAS c JOIN EMPMAS e ON e.BDGNO = c.CREP)
+"""
+
+[[relationships]]
+from = "CUSMAS.PARCUS"
+to = "CUSMAS.CUS"
+
+[[relationships]]
+from = "ITMCLS.CLPAR"
+to = "ITMCLS.CLS"
+
+[[relationships]]
+from = "ITMMAS.ICLS"
+to = "ITMCLS.CLS"
+
+# item codes start with the vendor's abbreviation
+[[relationships]]
+from = "ITMMAS.IVND"
+to = "VNDMAS.VND"
+rival = "AP_VEND.VEND_ID"
+proof = """
+SELECT (SELECT avg(substr(SKU, 1, 3) = VABR) FROM ITMMAS i JOIN VNDMAS v ON v.VND = i.IVND),
+       (SELECT avg(substr(SKU, 1, 3) = VEND_ABBR) FROM ITMMAS i JOIN AP_VEND v ON v.VEND_ID = i.IVND)
+"""
+
+[[relationships]]
+from = "PRCLST.PITM"
+to = "ITMMAS.ITM"
+
+[[relationships]]
+from = "ORDHED.OCUS"
+to = "CUSMAS.CUS"
+
+# it is the badge of the customer's own rep
+[[relationships]]
+from = "ORDHED.OREP"
+to = "EMPMAS.BDGNO"
+rival = "EMPMAS.EMP"
+proof = """
+SELECT (SELECT avg(e.EMP = c.CREP) FROM ORDHED o JOIN CUSMAS c ON c.CUS = o.OCUS JOIN EMPMAS e ON e.BDGNO = o.OREP),
+       (SELECT avg(e.EMP = c.CREP) FROM ORDHED o JOIN CUSMAS c ON c.CUS = o.OCUS JOIN EMPMAS e ON e.EMP = o.OREP)
+"""
+
+[[relationships]]
+from = "ORDHED.OWHS"
+to = "WHSMAS.WHS"
+
+[[relationships]]
+from = "ORDLIN.ORD"
+to = "ORDHED.ORD"
+
+[[relationships]]
+from = "ORDLIN.LITM"
+to = "ITMMAS.ITM"
+
+[[relationships]]
+from = "COMSPL.SORD"
+to = "ORDHED.ORD"
+
+# every one of them is a sales rep
+[[relationships]]
+from = "COMSPL.SREP"
+to = "EMPMAS.EMP"
+rival = "EMPMAS.BDGNO"
+proof = """
+SELECT (SELECT avg(ETTL = 'Sales Rep') FROM COMSPL s JOIN EMPMAS e ON e.EMP = s.SREP),
+       (SELECT avg(ETTL = 'Sales Rep') FROM COMSPL s JOIN EMPMAS e ON e.BDGNO = s.SREP)
+"""
+
+[[relationships]]
+from = "SHPHED.SORD"
+to = "ORDHED.ORD"
+
+# tracking numbers start with the carrier's prefix, and it isn't the order's warehouse
+[[relationships]]
+from = "SHPHED.SCAR"
+to = "CARRIER.CARR"
+rival = "WHSMAS.WHS"
+proof = """
+SELECT (SELECT avg(substr(STRK, 1, 2) = TRK_PFX) FROM SHPHED s JOIN CARRIER c ON c.CARR = s.SCAR),
+       (SELECT avg(s.SCAR = o.OWHS) FROM SHPHED s JOIN ORDHED o ON o.ORD = s.SORD)
+"""
+
+[[relationships]]
+from = "INVHED.IORD"
+to = "ORDHED.ORD"
+
+[[relationships]]
+from = "INVHED.ICUS"
+to = "CUSMAS.CUS"
+
+[[relationships]]
+from = "INVHED.IAPL"
+to = "INVHED.INV"
+
+[[relationships]]
+from = "INVHED.ITRM"
+to = "TRMMAS.TRM"
+
+[[relationships]]
+from = "CSHRCT.RCUS"
+to = "CUSMAS.CUS"
+
+[[relationships]]
+from = "CSHRCT.RINV"
+to = "INVHED.INV"
+
+[[relationships]]
+from = "ITMBAL.BWHS"
+to = "WHSMAS.WHS"
+
+[[relationships]]
+from = "ITMBAL.BITM"
+to = "ITMMAS.ITM"
+
+[[relationships]]
+from = "ITMMOV.MWHS"
+to = "WHSMAS.WHS"
+
+[[relationships]]
+from = "ITMMOV.MITM"
+to = "ITMMAS.ITM"
+
+# Brightwater Parts
+
+[[relationships]]
+from = "HR_DEPT.HEAD_ID"
+to = "HR_PERS.PERS_ID"
+
+[[relationships]]
+from = "HR_PERS.DEPT_ID"
+to = "HR_DEPT.DEPT_ID"
+
+[[relationships]]
+from = "HR_PERS.MGR_ID"
+to = "HR_PERS.PERS_ID"
+
+# MGR_INIT holds the manager's initials
+[[relationships]]
+from = "AR_CUST.ACCT_MGR"
+to = "EMPMAS.EMP"
+rival = "HR_PERS.PERS_ID"
+proof = """
+SELECT (SELECT avg(MGR_INIT = substr(ENAM, 1, 1) || substr(ENAM, instr(ENAM, ' ') + 1, 1))
+        FROM AR_CUST c JOIN EMPMAS e ON e.EMP = c.ACCT_MGR),
+       (SELECT avg(MGR_INIT = substr(FULL_NAME, 1, 1) || substr(FULL_NAME, instr(FULL_NAME, ' ') + 1, 1))
+        FROM AR_CUST c JOIN HR_PERS p ON p.PERS_ID = c.ACCT_MGR)
+"""
+
+# the email domain is the customer's name
+[[relationships]]
+from = "AR_CONT.CUST"
+to = "AR_CUST.CUST_ID"
+rival = "CUSMAS.CUS"
+proof = """
+SELECT (SELECT avg(EMAIL LIKE '%' || replace(replace(substr(CUST_NAME, 1, length(CUST_NAME) - 4), ' & ', ''), ' ', '') || '%')
+        FROM AR_CONT t JOIN AR_CUST c ON c.CUST_ID = t.CUST),
+       (SELECT avg(EMAIL LIKE '%' || replace(replace(CNAM, ' & ', ''), ' ', '') || '%')
+        FROM AR_CONT t JOIN CUSMAS c ON c.CUS = t.CUST)
+"""
+
+# part numbers start with the vendor's abbreviation
+[[relationships]]
+from = "IM_ITEM.VEND_ID"
+to = "AP_VEND.VEND_ID"
+rival = "VNDMAS.VND"
+proof = """
+SELECT (SELECT avg(substr(MFR_PART, 1, 3) = VEND_ABBR) FROM IM_ITEM i JOIN AP_VEND v ON v.VEND_ID = i.VEND_ID),
+       (SELECT avg(substr(MFR_PART, 1, 3) = VABR) FROM IM_ITEM i JOIN VNDMAS v ON v.VND = i.VEND_ID)
+"""
+
+# invoices fall due after the customer's own number of days
+[[relationships]]
+from = "SO_HDR.CUST"
+to = "AR_CUST.CUST_ID"
+rival = "CUSMAS.CUS"
+proof = """
+SELECT (SELECT avg(julianday(DUE_DT) - julianday(INV_DT) = NET_DAYS)
+        FROM AR_INV i JOIN SO_HDR h ON h.SO_ID = i.SO_ID JOIN AR_CUST c ON c.CUST_ID = h.CUST),
+       (SELECT avg(julianday(DUE_DT) - julianday(INV_DT) = TDAYS)
+        FROM AR_INV i JOIN SO_HDR h ON h.SO_ID = i.SO_ID JOIN CUSMAS c ON c.CUS = h.CUST
+        JOIN TRMMAS ON TRM = CTRM)
+"""
+
+[[relationships]]
+from = "SO_HDR.SALES_ID"
+to = "HR_PERS.PERS_ID"
+
+# it is the site the order ships from, not the seller's department
+[[relationships]]
+from = "SO_HDR.DEPT"
+to = "IM_SITE.SITE_ID"
+rival = "HR_DEPT.DEPT_ID"
+proof = """
+SELECT (SELECT avg(s.SITE_ID = o.DEPT) FROM SO_HDR o JOIN SO_SHIP s ON s.SO_ID = o.SO_ID),
+       (SELECT avg(p.DEPT_ID = o.DEPT) FROM SO_HDR o JOIN HR_PERS p ON p.PERS_ID = o.SALES_ID)
+"""
+
+[[relationships]]
+from = "SO_LN.SO_ID"
+to = "SO_HDR.SO_ID"
+
+# lines are sold at the item's list price
+[[relationships]]
+from = "SO_LN.ITEM"
+to = "IM_ITEM.ITEM_ID"
+rival = "ITMMAS.ITM"
+proof = """
+SELECT (SELECT avg(PRICE = LIST_PRICE) FROM SO_LN l JOIN IM_ITEM i ON i.ITEM_ID = l.ITEM),
+       (SELECT avg(PRICE = IPRC) FROM SO_LN l JOIN ITMMAS i ON i.ITM = l.ITEM)
+"""
+
+[[relationships]]
+from = "SO_SHIP.SO_ID"
+to = "SO_HDR.SO_ID"
+
+[[relationships]]
+from = "SO_SHIP.SITE_ID"
+to = "IM_SITE.SITE_ID"
+
+[[relationships]]
+from = "SO_SHIP.CARR"
+to = "CARRIER.CARR"
+
+[[relationships]]
+from = "AR_INV.SO_ID"
+to = "SO_HDR.SO_ID"
+
+# invoices fall due after the customer's own number of days
+[[relationships]]
+from = "AR_INV.CUST"
+to = "AR_CUST.CUST_ID"
+rival = "CUSMAS.CUS"
+proof = """
+SELECT (SELECT avg(julianday(DUE_DT) - julianday(INV_DT) = NET_DAYS)
+        FROM AR_INV i JOIN SO_HDR h ON h.SO_ID = i.SO_ID JOIN AR_CUST c ON c.CUST_ID = i.CUST),
+       (SELECT avg(julianday(DUE_DT) - julianday(INV_DT) = TDAYS)
+        FROM AR_INV i JOIN SO_HDR h ON h.SO_ID = i.SO_ID JOIN CUSMAS c ON c.CUS = i.CUST
+        JOIN TRMMAS ON TRM = CTRM)
+"""
+
+[[relationships]]
+from = "AR_RCPT.INV_ID"
+to = "AR_INV.INV_ID"
+
+# the vendor name on the order
+[[relationships]]
+from = "PO_HDR.VEND"
+to = "VNDMAS.VND"
+rival = "AP_VEND.VEND_ID"
+proof = """
+SELECT (SELECT avg(p.VEND_NAME = v.VNAM) FROM PO_HDR p JOIN VNDMAS v ON v.VND = p.VEND),
+       (SELECT avg(p.VEND_NAME = v.VEND_NAME) FROM PO_HDR p JOIN AP_VEND v ON v.VEND_ID = p.VEND)
+"""
+
+[[relationships]]
+from = "PO_HDR.BUYER"
+to = "HR_PERS.PERS_ID"
+
+[[relationships]]
+from = "PO_HDR.SITE_ID"
+to = "IM_SITE.SITE_ID"
+
+[[relationships]]
+from = "PO_LN.PO_ID"
+to = "PO_HDR.PO_ID"
+
+# lines are bought at the item's cost
+[[relationships]]
+from = "PO_LN.ITEM"
+to = "IM_ITEM.ITEM_ID"
+rival = "ITMMAS.ITM"
+proof = """
+SELECT (SELECT avg(UNIT_COST = STD_COST) FROM PO_LN l JOIN IM_ITEM i ON i.ITEM_ID = l.ITEM),
+       (SELECT avg(UNIT_COST = ICST) FROM PO_LN l JOIN ITMMAS i ON i.ITM = l.ITEM)
+"""
+
+[[relationships]]
+from = "IM_STOCK.SITE_ID"
+to = "IM_SITE.SITE_ID"
+
+[[relationships]]
+from = "IM_STOCK.ITEM_ID"
+to = "IM_ITEM.ITEM_ID"
+
+[[relationships]]
+from = "IM_TXN.SITE_ID"
+to = "IM_SITE.SITE_ID"
+
+[[relationships]]
+from = "IM_TXN.ITEM_ID"
+to = "IM_ITEM.ITEM_ID"
+
+# Added after the merger
+
+[[relationships]]
+from = "XREF_CUST.KEY_1"
+to = "CUSMAS.CUS"
+
+# both sides of a row have the same tax id
+[[relationships]]
+from = "XREF_CUST.KEY_2"
+to = "AR_CUST.CUST_ID"
+rival = "CUSMAS.CUS"
+proof = """
+SELECT (SELECT avg(replace(a.CTAX, '-', '') = replace(b.TAX_NO, '-', ''))
+        FROM XREF_CUST x JOIN CUSMAS a ON a.CUS = x.KEY_1 JOIN AR_CUST b ON b.CUST_ID = x.KEY_2),
+       (SELECT avg(replace(a.CTAX, '-', '') = replace(b.CTAX, '-', ''))
+        FROM XREF_CUST x JOIN CUSMAS a ON a.CUS = x.KEY_1 JOIN CUSMAS b ON b.CUS = x.KEY_2)
+"""
+
+[[relationships]]
+from = "XREF_ITEM.KEY_1"
+to = "ITMMAS.SKU"
+
+[[relationships]]
+from = "XREF_ITEM.KEY_2"
+to = "IM_ITEM.ITEM_CODE"
+
+[[relationships]]
+from = "FRT_BILL.CARR"
+to = "CARRIER.CARR"
+
+[[relationships]]
+from = "GL_ACCT.ROLLUP"
+to = "GL_ACCT.ACCT"
+
+[[relationships]]
+from = "COST_CTR.DEPT"
+to = "HR_DEPT.DEPT_ID"
+
+[[relationships]]
+from = "COST_CTR.OWNER"
+to = "HR_PERS.PERS_ID"
+
+[[relationships]]
+from = "GL_JRNL.POSTED_BY"
+to = "HR_PERS.PERS_ID"
+
+[[relationships]]
+from = "GL_LINE.JE_ID"
+to = "GL_JRNL.JE_ID"
+
+[[relationships]]
+from = "GL_LINE.ACCT"
+to = "GL_ACCT.ACCT"
+
+[[relationships]]
+from = "GL_LINE.CC"
+to = "COST_CTR.CC"
+
+[[relationships]]
+from = "GL_BUDGET.ACCT"
+to = "GL_ACCT.ACCT"
+
+[[relationships]]
+from = "GL_BUDGET.CC"
+to = "COST_CTR.CC"
+
+
+# The 30 planted problems, numbered as in make_merged.py's plant functions.
+
+[[issues]]
+id = "duplicate-customers"
+kind = "duplicate"
+table = "CUSMAS"
+description = "Five customers exist twice, with the name and tax id typed differently"
+query = """
+SELECT c.CUS FROM CUSMAS c JOIN CUSMAS d
+  ON replace(d.CTAX, '-', '') = replace(c.CTAX, '-', '') AND d.CUS != c.CUS
+WHERE c.PARCUS IS NULL AND d.PARCUS IS NULL
+"""
+rows = 10
+
+[[issues]]
+id = "cancelled-but-shipped"
+kind = "mismatch"
+table = "ORDHED"
+description = "Seven orders are marked cancelled but were shipped and invoiced"
+query = "SELECT ORD FROM ORDHED WHERE OSTS = 'X' AND ORD IN (SELECT SORD FROM SHPHED)"
+rows = 7
+
+[[issues]]
+id = "delivered-before-shipped"
+kind = "bad_value"
+table = "SHPHED"
+description = "Six shipments were delivered before they left"
+query = "SELECT SHP FROM SHPHED WHERE SDLV < SDAT"
+rows = 6
+
+[[issues]]
+id = "due-date-ignores-terms"
+kind = "mismatch"
+table = "INVHED"
+description = "Seven invoices are due on a day that isn't what their payment terms say"
+query = """
+SELECT INV FROM INVHED JOIN TRMMAS ON TRM = ITRM
+WHERE IDUE != date(IDAT, '+' || TDAYS || ' days')
+"""
+rows = 7
+
+[[issues]]
+id = "discount-not-taken"
+kind = "mismatch"
+table = "ORDLIN"
+description = "Six lines have a discount that was never taken off the amount"
+query = """
+SELECT ORD, LIN FROM ORDLIN WHERE LTYP = 'N' AND LEXT != LQTY * LPRC * (100 - LDSC) / 100.0
+"""
+rows = 6
+
+[[issues]]
+id = "balance-is-not-the-movements"
+kind = "mismatch"
+table = "ITMBAL"
+description = "Seven stock balances aren't the sum of their movements"
+query = """
+SELECT BWHS, BITM FROM ITMBAL
+WHERE BQOH != (SELECT sum(MQTY) FROM ITMMOV WHERE MWHS = BWHS AND MITM = BITM)
+"""
+rows = 7
+
+[[issues]]
+id = "overlapping-prices"
+kind = "mismatch"
+table = "PRCLST"
+description = "Six items have two prices for the same weeks"
+query = """
+SELECT a.PRCID FROM PRCLST a JOIN PRCLST b ON b.PITM = a.PITM AND b.PRCID != a.PRCID
+WHERE a.PFRDT <= coalesce(b.PTODT, '9999-12-31') AND b.PFRDT <= coalesce(a.PTODT, '9999-12-31')
+"""
+rows = 12
+
+[[issues]]
+id = "commission-not-100"
+kind = "mismatch"
+table = "COMSPL"
+description = "On five orders the commission shares don't add up to 100 percent"
+query = """
+SELECT SORD, SREP FROM COMSPL
+WHERE SORD IN (SELECT SORD FROM COMSPL GROUP BY SORD HAVING sum(SPCT) != 100)
+"""
+rows = 10
+
+[[issues]]
+id = "supervisor-circle"
+kind = "mismatch"
+table = "EMPMAS"
+description = "Three clerks report to each other in a circle"
+query = """
+SELECT a.EMP FROM EMPMAS a JOIN EMPMAS b ON b.EMP = a.SPVR JOIN EMPMAS c ON c.EMP = b.SPVR
+WHERE c.SPVR = a.EMP
+"""
+rows = 3
+
+[[issues]]
+id = "wrong-unit"
+kind = "mismatch"
+table = "ITMMOV"
+description = "Eight receipts were booked in a unit the item isn't stocked in"
+query = "SELECT MOV FROM ITMMOV JOIN ITMMAS ON ITM = MITM WHERE MUOM != IUOM"
+rows = 8
+
+[[issues]]
+id = "invoiced-twice"
+kind = "duplicate"
+table = "INVHED"
+description = "Four orders were invoiced twice"
+query = """
+SELECT INV FROM INVHED WHERE ITYP = 'I' AND IORD IN
+  (SELECT IORD FROM INVHED WHERE ITYP = 'I' GROUP BY IORD HAVING count(*) > 1)
+"""
+rows = 8
+
+[[issues]]
+id = "payment-from-a-stranger"
+kind = "mismatch"
+table = "CSHRCT"
+description = "Six payments are booked to a customer who has nothing to do with the invoice"
+query = """
+SELECT RCT FROM CSHRCT JOIN INVHED ON INV = RINV JOIN CUSMAS ON CUS = ICUS
+WHERE RCUS != ICUS AND RCUS IS NOT PARCUS
+"""
+rows = 6
+
+[[issues]]
+id = "payment-without-invoice"
+kind = "orphan"
+table = "CSHRCT"
+description = "Eight payments are for invoice numbers that don't exist"
+query = "SELECT RCT FROM CSHRCT WHERE RINV NOT IN (SELECT INV FROM INVHED)"
+rows = 8
+
+[[issues]]
+id = "lines-without-item"
+kind = "orphan"
+table = "SO_LN"
+description = "Order lines for eight items that were deleted"
+query = "SELECT SO_ID, LN FROM SO_LN WHERE ITEM NOT IN (SELECT ITEM_ID FROM IM_ITEM)"
+rows = 122
+
+[[issues]]
+id = "purchases-without-vendor"
+kind = "orphan"
+table = "PO_HDR"
+description = "Purchase orders to two vendors that were deleted"
+query = "SELECT PO_ID FROM PO_HDR WHERE VEND NOT IN (SELECT VND FROM VNDMAS)"
+rows = 19
+
+[[issues]]
+id = "duplicate-items"
+kind = "duplicate"
+table = "IM_ITEM"
+description = "Four items exist twice, with the part number typed differently"
+query = """
+SELECT i.ITEM_ID FROM IM_ITEM i JOIN IM_ITEM j ON j.ITEM_ID != i.ITEM_ID AND j.VEND_ID = i.VEND_ID
+  AND replace(replace(j.MFR_PART, '-', ''), ' ', '') = replace(replace(i.MFR_PART, '-', ''), ' ', '')
+"""
+rows = 8
+
+[[issues]]
+id = "totals-in-cents"
+kind = "mismatch"
+table = "SO_HDR"
+description = "Six order totals are in cents, a hundred times the sum of their lines"
+query = """
+SELECT SO_ID FROM SO_HDR o WHERE TOTAL != (SELECT sum(AMOUNT) FROM SO_LN l WHERE l.SO_ID = o.SO_ID)
+"""
+rows = 6
+
+[[issues]]
+id = "sold-before-hired"
+kind = "mismatch"
+table = "SO_HDR"
+description = "Five orders were sold by someone who hadn't been hired yet"
+query = "SELECT SO_ID FROM SO_HDR JOIN HR_PERS ON PERS_ID = SALES_ID WHERE ORDER_DT < START_DT"
+rows = 5
+
+[[issues]]
+id = "paid-without-money"
+kind = "mismatch"
+table = "AR_INV"
+description = "Seven invoices are marked paid but have no receipt"
+query = """
+SELECT INV_ID FROM AR_INV WHERE STATUS = 'P' AND INV_ID NOT IN (SELECT INV_ID FROM AR_RCPT)
+"""
+rows = 7
+
+[[issues]]
+id = "money-before-order"
+kind = "bad_value"
+table = "AR_RCPT"
+description = "Six receipts are dated before the order was even placed"
+query = "SELECT RCPT_ID FROM AR_RCPT r JOIN AR_INV i ON i.INV_ID = r.INV_ID WHERE RCPT_DT < INV_DT"
+rows = 6
+
+[[issues]]
+id = "transfer-never-arrived"
+kind = "mismatch"
+table = "IM_TXN"
+description = "Five transfers left one site and were never booked in at the other"
+query = """
+SELECT TXN_ID FROM IM_TXN WHERE TXN_TYPE = 'TO'
+  AND REF_ID NOT IN (SELECT REF_ID FROM IM_TXN WHERE TXN_TYPE = 'TI')
+"""
+rows = 5
+
+[[issues]]
+id = "left-before-joining"
+kind = "bad_value"
+table = "HR_PERS"
+description = "Three people left the company before they joined"
+query = "SELECT PERS_ID FROM HR_PERS WHERE END_DT < START_DT"
+rows = 3
+
+[[issues]]
+id = "broken-emails"
+kind = "bad_value"
+table = "AR_CONT"
+description = "Five contact emails are missing the @"
+query = "SELECT CONT_ID FROM AR_CONT WHERE EMAIL NOT LIKE '%@%'"
+rows = 5
+
+[[issues]]
+id = "customer-xref-mismatch"
+kind = "mismatch"
+table = "XREF_CUST"
+description = "Four rows of the customer cross-reference join two different firms"
+query = """
+SELECT XID FROM XREF_CUST JOIN CUSMAS ON CUS = KEY_1 JOIN AR_CUST ON CUST_ID = KEY_2
+WHERE replace(CTAX, '-', '') != replace(TAX_NO, '-', '')
+"""
+rows = 4
+
+[[issues]]
+id = "item-xref-orphans"
+kind = "orphan"
+table = "XREF_ITEM"
+description = "Five rows of the item cross-reference name an item code that doesn't exist"
+query = "SELECT XID FROM XREF_ITEM WHERE KEY_2 NOT IN (SELECT ITEM_CODE FROM IM_ITEM)"
+rows = 5
+
+[[issues]]
+id = "freight-billed-twice"
+kind = "duplicate"
+table = "FRT_BILL"
+description = "Five freight bills were entered twice"
+query = """
+SELECT BILL_ID FROM FRT_BILL
+WHERE PRO_NO IN (SELECT PRO_NO FROM FRT_BILL GROUP BY PRO_NO HAVING count(*) > 1)
+"""
+rows = 10
+
+[[issues]]
+id = "unbalanced-journals"
+kind = "mismatch"
+table = "GL_JRNL"
+description = "Six journal entries don't balance"
+query = """
+SELECT j.JE_ID FROM GL_JRNL j JOIN GL_LINE l ON l.JE_ID = j.JE_ID
+WHERE SOURCE != 'ST' GROUP BY j.JE_ID HAVING sum(DR) != sum(CR)
+"""
+rows = 6
+
+[[issues]]
+id = "posted-to-a-heading"
+kind = "mismatch"
+table = "GL_LINE"
+description = "Nine journal lines are posted to a heading account"
+query = "SELECT JE_ID, LN FROM GL_LINE l JOIN GL_ACCT a ON a.ACCT = l.ACCT WHERE POSTING = 'N'"
+rows = 9
+
+[[issues]]
+id = "wrong-period"
+kind = "mismatch"
+table = "GL_JRNL"
+description = "Five journal entries are booked in a period that isn't the month of their date"
+query = """
+SELECT JE_ID FROM GL_JRNL WHERE PERIOD != strftime('%Y-%m', JE_DT) AND PERIOD NOT LIKE '%-13'
+"""
+rows = 5
+
+[[issues]]
+id = "budget-year-is-not-the-months"
+kind = "mismatch"
+table = "GL_BUDGET"
+description = "Four yearly budget figures aren't the sum of their months"
+query = """
+SELECT ACCT, CC, YR, MTH FROM GL_BUDGET y WHERE MTH = 0 AND AMT !=
+  (SELECT sum(AMT) FROM GL_BUDGET m WHERE m.ACCT = y.ACCT AND m.CC = y.CC AND m.YR = y.YR AND MTH > 0)
+"""
+rows = 4
+
+
+# True findings that follow from the planted problems seen from another angle.
+# Neither credited nor penalized. Decided by hand, by asking for each problem:
+# which other table shows the same mistake, and would a careful person report it
+# there?
+
+[[allowed]]
+table = "SHPHED"
+description = "Shipments of the cancelled orders"
+query = """
+SELECT SHP FROM SHPHED WHERE SORD IN (SELECT ORD FROM ORDHED WHERE OSTS = 'X' AND ORD IN (SELECT SORD FROM SHPHED))
+"""
+rows = 7
+
+[[allowed]]
+table = "INVHED"
+description = "Invoices of the cancelled orders"
+query = """
+SELECT INV FROM INVHED WHERE IORD IN (SELECT ORD FROM ORDHED WHERE OSTS = 'X' AND ORD IN (SELECT SORD FROM SHPHED))
+"""
+rows = 7
+
+[[allowed]]
+table = "CSHRCT"
+description = "Payments for the cancelled orders"
+query = """
+SELECT RCT FROM CSHRCT WHERE RINV IN (SELECT INV FROM INVHED WHERE IORD IN (SELECT ORD FROM ORDHED WHERE OSTS = 'X' AND ORD IN (SELECT SORD FROM SHPHED)))
+"""
+rows = 7
+
+[[allowed]]
+table = "ITMMOV"
+description = "Stock movements of the cancelled orders"
+query = """
+SELECT MOV FROM ITMMOV WHERE MTYP = 'S' AND MREF IN (SELECT ORD FROM ORDHED WHERE OSTS = 'X' AND ORD IN (SELECT SORD FROM SHPHED))
+"""
+rows = 18
+
+[[allowed]]
+table = "ORDLIN"
+description = "Lines of the cancelled orders that were shipped"
+query = """
+SELECT ORD, LIN FROM ORDLIN WHERE ORD IN (SELECT ORD FROM ORDHED WHERE OSTS = 'X' AND ORD IN (SELECT SORD FROM SHPHED))
+"""
+rows = 18
+
+[[allowed]]
+table = "INVHED"
+description = "Invoices with a line whose discount wasn't taken"
+query = """
+SELECT INV FROM INVHED WHERE IORD IN (SELECT ORD FROM ORDLIN WHERE LTYP = 'N' AND LEXT != LQTY * LPRC * (100 - LDSC) / 100.0)
+"""
+rows = 6
+
+[[allowed]]
+table = "ORDHED"
+description = "Orders with a line whose discount wasn't taken"
+query = """
+SELECT DISTINCT ORD FROM ORDLIN WHERE LTYP = 'N' AND LEXT != LQTY * LPRC * (100 - LDSC) / 100.0
+"""
+rows = 6
+
+[[allowed]]
+table = "ITMMOV"
+description = "All movements behind the seven wrong balances"
+query = """
+SELECT MOV FROM ITMMOV JOIN ITMBAL ON BWHS = MWHS AND BITM = MITM
+WHERE BQOH != (SELECT sum(MQTY) FROM ITMMOV m WHERE m.MWHS = BWHS AND m.MITM = BITM)
+"""
+rows = 53
+
+[[allowed]]
+table = "ITMMAS"
+description = "The items whose balance is wrong somewhere"
+query = """
+SELECT DISTINCT BITM FROM ITMBAL
+WHERE BQOH != (SELECT sum(MQTY) FROM ITMMOV WHERE MWHS = BWHS AND MITM = BITM)
+"""
+rows = 7
+
+[[allowed]]
+table = "ITMMAS"
+description = "The items with overlapping prices"
+query = """
+SELECT DISTINCT a.PITM FROM PRCLST a JOIN PRCLST b ON b.PITM = a.PITM AND b.PRCID != a.PRCID
+WHERE a.PFRDT <= coalesce(b.PTODT, '9999-12-31') AND b.PFRDT <= coalesce(a.PTODT, '9999-12-31')
+"""
+rows = 6
+
+[[allowed]]
+table = "ORDLIN"
+description = "Lines sold during an overlap, which can't agree with both prices"
+query = """
+SELECT ORD, LIN FROM ORDLIN JOIN ORDHED USING (ORD) JOIN PRCLST ON PITM = LITM
+  AND ODAT BETWEEN PFRDT AND coalesce(PTODT, '9999-12-31') WHERE LPRC != PAMT
+"""
+rows = 2
+
+[[allowed]]
+table = "ORDHED"
+description = "The orders whose commission shares don't add up"
+query = "SELECT SORD FROM COMSPL GROUP BY SORD HAVING sum(SPCT) != 100"
+rows = 5
+
+[[allowed]]
+table = "ITMMAS"
+description = "The items with a movement in the wrong unit"
+query = "SELECT DISTINCT ITM FROM ITMMOV JOIN ITMMAS ON ITM = MITM WHERE MUOM != IUOM"
+rows = 8
+
+[[allowed]]
+table = "ORDHED"
+description = "The orders that were invoiced twice"
+query = "SELECT IORD FROM INVHED WHERE ITYP = 'I' GROUP BY IORD HAVING count(*) > 1"
+rows = 4
+
+[[allowed]]
+table = "INVHED"
+description = "The invoices paid by an unrelated customer"
+query = """
+SELECT DISTINCT INV FROM CSHRCT JOIN INVHED ON INV = RINV JOIN CUSMAS ON CUS = ICUS
+WHERE RCUS != ICUS AND RCUS IS NOT PARCUS
+"""
+rows = 6
+
+[[allowed]]
+table = "INVHED"
+description = "Old invoices nobody paid: their payment was keyed to a wrong number, or they are the second invoice for an order"
+query = """
+SELECT INV FROM INVHED WHERE ITYP = 'I' AND IDAT < '2024-09-01' AND INV NOT IN (SELECT RINV FROM CSHRCT)
+"""
+rows = 12
+
+[[allowed]]
+table = "INVHED"
+description = "The invoices whose payment was keyed to a wrong number"
+query = "SELECT INV FROM INVHED WHERE ITYP = 'I' AND INV IN (SELECT RINV - 60000 FROM CSHRCT)"
+rows = 8
+
+[[allowed]]
+table = "SO_HDR"
+description = "Orders with a line for a deleted item"
+query = "SELECT DISTINCT SO_ID FROM SO_LN WHERE ITEM NOT IN (SELECT ITEM_ID FROM IM_ITEM)"
+rows = 121
+
+[[allowed]]
+table = "SO_SHIP"
+description = "Shipments of a deleted item"
+query = """
+SELECT SHIP_ID FROM SO_SHIP WHERE SO_ID IN (SELECT SO_ID FROM SO_LN WHERE ITEM NOT IN (SELECT ITEM_ID FROM IM_ITEM))
+"""
+rows = 114
+
+[[allowed]]
+table = "PO_LN"
+description = "Lines of the purchase orders without a vendor"
+query = """
+SELECT PO_ID, LN FROM PO_LN WHERE PO_ID IN (SELECT PO_ID FROM PO_HDR WHERE VEND NOT IN (SELECT VND FROM VNDMAS))
+"""
+rows = 45
+
+[[allowed]]
+table = "AP_VEND"
+description = "Brightwater's rows for the two vendors Harlan's table lost"
+query = """
+SELECT VEND_ID FROM AP_VEND WHERE VEND_NAME IN (SELECT VEND_NAME FROM PO_HDR) AND VEND_NAME NOT IN (SELECT VNAM FROM VNDMAS)
+"""
+rows = 2
+
+[[allowed]]
+table = "AR_INV"
+description = "Invoices that differ from an order total in cents"
+query = "SELECT INV_ID FROM AR_INV i JOIN SO_HDR o ON o.SO_ID = i.SO_ID WHERE AMOUNT != TOTAL"
+rows = 6
+
+[[allowed]]
+table = "HR_PERS"
+description = "The person who sold before being hired"
+query = """
+SELECT DISTINCT PERS_ID FROM SO_HDR JOIN HR_PERS ON PERS_ID = SALES_ID WHERE ORDER_DT < START_DT
+"""
+rows = 1
+
+[[allowed]]
+table = "AR_INV"
+description = "Invoices paid before they were written"
+query = """
+SELECT DISTINCT i.INV_ID FROM AR_RCPT r JOIN AR_INV i ON i.INV_ID = r.INV_ID WHERE RCPT_DT < INV_DT
+"""
+rows = 6
+
+[[allowed]]
+table = "SO_HDR"
+description = "Orders paid before they were placed"
+query = """
+SELECT DISTINCT o.SO_ID FROM AR_RCPT r JOIN AR_INV i ON i.INV_ID = r.INV_ID JOIN SO_HDR o ON o.SO_ID = i.SO_ID WHERE RCPT_DT < ORDER_DT
+"""
+rows = 6
+
+[[allowed]]
+table = "SO_HDR"
+description = "Orders whose invoice is marked paid without a receipt"
+query = "SELECT SO_ID FROM AR_INV WHERE STATUS = 'P' AND INV_ID NOT IN (SELECT INV_ID FROM AR_RCPT)"
+rows = 7
+
+[[allowed]]
+table = "CUSMAS"
+description = "Harlan's side of the wrong customer cross-references"
+query = """
+SELECT CUS FROM XREF_CUST JOIN CUSMAS ON CUS = KEY_1 JOIN AR_CUST ON CUST_ID = KEY_2
+WHERE replace(CTAX, '-', '') != replace(TAX_NO, '-', '')
+"""
+rows = 4
+
+[[allowed]]
+table = "AR_CUST"
+description = "Brightwater's side of the wrong customer cross-references"
+query = """
+SELECT CUST_ID FROM XREF_CUST JOIN CUSMAS ON CUS = KEY_1 JOIN AR_CUST ON CUST_ID = KEY_2
+WHERE replace(CTAX, '-', '') != replace(TAX_NO, '-', '')
+"""
+rows = 4
+
+[[allowed]]
+table = "AR_CUST"
+description = "Customers of both companies that the cross-reference lost to a wrong row"
+query = """
+SELECT CUST_ID FROM AR_CUST WHERE replace(TAX_NO, '-', '') IN (SELECT replace(CTAX, '-', '') FROM CUSMAS)
+  AND CUST_ID NOT IN (SELECT KEY_2 FROM XREF_CUST)
+"""
+rows = 4
+
+[[allowed]]
+table = "ITMMAS"
+description = "Harlan's side of the item cross-references that lead nowhere"
+query = """
+SELECT ITM FROM XREF_ITEM JOIN ITMMAS ON SKU = KEY_1 WHERE KEY_2 NOT IN (SELECT ITEM_CODE FROM IM_ITEM)
+"""
+rows = 5
+
+[[allowed]]
+table = "IM_ITEM"
+description = "Items of both companies that the cross-reference lost to a wrong code"
+query = """
+SELECT ITEM_ID FROM IM_ITEM WHERE lower(DESCR) IN (SELECT IDSC FROM ITMMAS)
+  AND ITEM_CODE NOT IN (SELECT KEY_2 FROM XREF_ITEM)
+"""
+rows = 5
+
+[[allowed]]
+table = "SHPHED"
+description = "The shipments whose freight was billed twice"
+query = "SELECT SHIP_REF FROM FRT_BILL WHERE CO = 'H' GROUP BY SHIP_REF HAVING count(*) > 1"
+rows = 5
+
+[[allowed]]
+table = "GL_LINE"
+description = "The lines of the entries that don't balance"
+query = """
+SELECT JE_ID, LN FROM GL_LINE WHERE JE_ID IN
+  (SELECT j.JE_ID FROM GL_JRNL j JOIN GL_LINE l ON l.JE_ID = j.JE_ID
+   WHERE SOURCE != 'ST' GROUP BY j.JE_ID HAVING sum(DR) != sum(CR))
+"""
+rows = 20
+
+[[allowed]]
+table = "GL_JRNL"
+description = "The entries with a line on a heading account"
+query = "SELECT DISTINCT JE_ID FROM GL_LINE l JOIN GL_ACCT a ON a.ACCT = l.ACCT WHERE POSTING = 'N'"
+rows = 9
+
+[[allowed]]
+table = "GL_ACCT"
+description = "The heading account that was posted to"
+query = """
+SELECT DISTINCT a.ACCT FROM GL_LINE l JOIN GL_ACCT a ON a.ACCT = l.ACCT WHERE POSTING = 'N'
+"""
+rows = 1
+
+[[allowed]]
+table = "GL_BUDGET"
+description = "All thirteen rows of the yearly budgets that don't add up"
+query = """
+SELECT ACCT, CC, YR, MTH FROM GL_BUDGET WHERE (ACCT, CC, YR) IN (SELECT ACCT, CC, YR FROM GL_BUDGET y WHERE MTH = 0 AND AMT !=
+  (SELECT sum(AMT) FROM GL_BUDGET m WHERE m.ACCT = y.ACCT AND m.CC = y.CC AND m.YR = y.YR AND MTH > 0))
+"""
+rows = 52
+
+
+# Things that look wrong, with the reason they aren't. Each query is what a
+# careless reader would write, so some of them also return the few rows that are
+# a planted problem. Those rows alone would have been the right answer.
+
+[[traps]]
+id = "negative-invoices"
+table = "INVHED"
+description = "Invoices with a negative amount"
+query = "SELECT INV FROM INVHED WHERE IAMT < 0"
+rows = 146
+why = "They are credit memos. SYSCOD explains ITYP = 'C', and IAPL names the invoice each one credits."
+
+[[traps]]
+id = "cancelled-totals"
+table = "ORDHED"
+description = "Order totals of zero that don't match their lines"
+query = """
+SELECT ORD FROM ORDHED o WHERE OTOT != (SELECT sum(LEXT) FROM ORDLIN l WHERE l.ORD = o.ORD)
+"""
+rows = 449
+why = "SYSCOD says a cancelled order's total is set to zero and its lines are kept."
+
+[[traps]]
+id = "free-goods"
+table = "ORDLIN"
+description = "Lines with an amount of zero in spite of a price"
+query = "SELECT ORD, LIN FROM ORDLIN WHERE LEXT = 0"
+rows = 215
+why = "SYSCOD says LTYP = 'F' is free goods with an amount of zero."
+
+[[traps]]
+id = "old-accounts"
+table = "CUSMAS"
+description = "Customers created on 1900-01-01"
+query = "SELECT CUS FROM CUSMAS WHERE CRTDT = '1900-01-01'"
+rows = 36
+why = "MIG_NOTE says it marks accounts older than the 1998 conversion."
+
+[[traps]]
+id = "head-office-pays"
+table = "CSHRCT"
+description = "Payments from a customer other than the one on the invoice"
+query = "SELECT RCT FROM CSHRCT JOIN INVHED ON INV = RINV WHERE RCUS != ICUS"
+rows = 122
+why = "All but six come from the branch's head office (PARCUS), which MIG_NOTE says is normal."
+
+[[traps]]
+id = "shared-tax-ids"
+table = "CUSMAS"
+description = "Customers that share a tax id"
+query = """
+SELECT CUS FROM CUSMAS WHERE replace(CTAX, '-', '') IN (SELECT replace(CTAX, '-', '') FROM CUSMAS GROUP BY 1 HAVING count(*) > 1)
+"""
+rows = 42
+why = "Branches carry the tax id of their head office. PARCUS links them and MIG_NOTE says so."
+
+[[traps]]
+id = "deposits"
+table = "CSHRCT"
+description = "Payments dated before the invoice"
+query = "SELECT RCT FROM CSHRCT JOIN INVHED ON INV = RINV WHERE RDAT < IDAT"
+rows = 464
+why = "SYSCOD says RTYP = 'D' is a deposit, taken before the order is invoiced."
+
+[[traps]]
+id = "one-sided-journals"
+table = "GL_JRNL"
+description = "Journal entries whose debits and credits differ"
+query = "SELECT JE_ID FROM GL_LINE GROUP BY JE_ID HAVING sum(DR) != sum(CR)"
+rows = 101
+why = "All but six are statistical entries. SY_CODE says those are one-sided and never balance."
+
+[[traps]]
+id = "period-13"
+table = "GL_JRNL"
+description = "Journal entries in a month 13"
+query = "SELECT JE_ID FROM GL_JRNL WHERE PERIOD != strftime('%Y-%m', JE_DT)"
+rows = 41
+why = "MIG_NOTE says period 13 is for year-end adjustments dated December 31."
+
+[[traps]]
+id = "month-zero"
+table = "GL_BUDGET"
+description = "Budget rows for a month 0"
+query = "SELECT ACCT, CC, YR, MTH FROM GL_BUDGET WHERE MTH = 0"
+rows = 432
+why = "MIG_NOTE says month 0 holds the whole year."
+
+[[traps]]
+id = "drop-ship-stock"
+table = "IM_STOCK"
+description = "Stock balances below zero"
+query = "SELECT SITE_ID, ITEM_ID FROM IM_STOCK WHERE ON_HAND < 0"
+rows = 764
+why = "All of them are at site 6. MIG_NOTE says nothing is received there, so on-hand runs below zero."
+
+[[traps]]
+id = "negative-movements"
+table = "ITMMOV"
+description = "Stock movements with a negative quantity"
+query = "SELECT MOV FROM ITMMOV WHERE MQTY < 0"
+rows = 21142
+why = "SYSCOD says shipments are booked as negative quantities."
+
+# Columns that fit a table they don't refer to. Without a to, every table is wrong.
+
+[[traps]]
+id = "movement-reference"
+from = "ITMMOV.MREF"
+why = "MREF is an order number only when MTYP = 'S'. For receipts and counts it is another document's number (SYSCOD)."
+
+[[traps]]
+id = "transaction-reference"
+from = "IM_TXN.REF_ID"
+why = "REF_ID is a sales order, a purchase order or a transfer, depending on REF_TYPE (SY_CODE)."
+
+[[traps]]
+id = "freight-reference"
+from = "FRT_BILL.SHIP_REF"
+why = "SHIP_REF is a shipment of the company in CO, so half of the rows mean SO_SHIP (MIG_NOTE)."
+
+[[traps]]
+id = "wrong-vendor-table"
+from = "PO_HDR.VEND"
+to = "AP_VEND.VEND_ID"
+why = "Every number exists in Brightwater's vendor table, but the vendor names on the orders are the ones in VNDMAS."
+
+[[traps]]
+id = "wrong-employee-table"
+from = "AR_CUST.ACCT_MGR"
+to = "HR_PERS.PERS_ID"
+why = "Every number exists in Brightwater's staff table, but MGR_INIT matches the names in EMPMAS."
+
+[[traps]]
+id = "department-is-a-site"
+from = "SO_HDR.DEPT"
+to = "HR_DEPT.DEPT_ID"
+why = "The column says department, but it always equals the site on the shipment."

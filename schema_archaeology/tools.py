@@ -118,6 +118,22 @@ FINISH_TOOL = tool(
 
 TOOLS = READ_TOOLS + RECORD_TOOLS + [FINISH_TOOL]
 
+# The agent_unverified system records claims without the check, to measure what
+# the check is worth. The model has to be told the truth about that, so these
+# two descriptions replace the ones above. The rules are the same.
+UNCHECKED = {
+    "record_relationship": "Claim that a column refers to another table's key (a foreign key, "
+    "declared or not). The claim is stored as you make it, as long as both columns exist. Nothing "
+    "else about it is checked, so check it yourself first: the target column must be unique and "
+    "nearly every value of the source column must exist in it.",
+    "record_issue": "Report rows where the data is broken. The report is stored as you make it, "
+    "and nobody tells you if evidence_query fails. It must return one row per bad row, with the "
+    "primary key column(s) of `table` first. Report each problem once, on the table whose rows "
+    "are wrong.",
+}
+UNVERIFIED_TOOLS = [{**t, "description": UNCHECKED.get(t["name"], t["description"])}
+                    for t in TOOLS]
+
 
 def cell(value):
     """One value in a form json can write and the model can read cheaply."""
@@ -144,10 +160,14 @@ class Toolbox:
     accepted relationships and the accepted issues. Rejected claims are kept
     too, in their own list, because how often the verifier says no is worth
     knowing.
+
+    With verify=False every claim is accepted, right or wrong. The check still
+    runs, but only to note its verdict in the report. The model never sees it.
     """
 
-    def __init__(self, db):
+    def __init__(self, db, verify=True):
         self.db = db
+        self.verify = verify
         self.report = {
             "queries": [],
             "relationships": [],
@@ -206,7 +226,7 @@ class Toolbox:
 
     def _record_relationship(self, from_column, to_column, note=""):
         verdict = check_relationship(self.db, from_column, to_column)
-        if not verdict.ok:
+        if not verdict.ok and self.verify:
             self.report["rejected"].append(
                 {"type": "relationship", "from": from_column, "to": to_column,
                  "reason": verdict.reason}
@@ -228,28 +248,36 @@ class Toolbox:
         if same:
             return "already recorded", False
         self.report["relationships"].append(claim)
+        if not self.verify:
+            return self._unchecked(claim, verdict)
         orphans = verdict.stats["orphans"]
         extra = f" {orphans} rows point at a missing parent." if orphans else ""
         return f"accepted.{extra}", False
 
     def _record_issue(self, table, kind, description, evidence_query):
         verdict = check_issue(self.db, table, evidence_query)
-        if not verdict.ok:
+        if not verdict.ok and self.verify:
             self.report["rejected"].append(
                 {"type": "issue", "table": table, "description": description,
                  "reason": verdict.reason}
             )
             return f"rejected: {verdict.reason}", True
-        self.report["issues"].append(
-            {
-                "table": table,
-                "kind": kind,
-                "description": description,
-                "evidence": self.log_query(evidence_query),
-                "rows": verdict.stats["rows"],
-            }
-        )
+        claim = {
+            "table": table,
+            "kind": kind,
+            "description": description,
+            "evidence": self.log_query(evidence_query),
+            "rows": verdict.stats.get("rows"),
+        }
+        self.report["issues"].append(claim)
+        if not self.verify:
+            return self._unchecked(claim, verdict)
         return f"accepted, {verdict.stats['rows']} rows.", False
+
+    def _unchecked(self, claim, verdict):
+        if not verdict.ok:
+            claim["would_reject"] = verdict.reason
+        return "recorded, not checked.", False
 
     def _finish(self, summary):
         self.report["summary"] = summary

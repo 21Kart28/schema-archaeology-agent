@@ -2,7 +2,8 @@ import json
 from datetime import date
 from decimal import Decimal
 
-from schema_archaeology.tools import MAX_CELL, TOOLS, Toolbox, cell
+from schema_archaeology.agent import SYSTEM, SYSTEM_UNVERIFIED
+from schema_archaeology.tools import MAX_CELL, TOOLS, UNVERIFIED_TOOLS, Toolbox, cell
 
 
 def test_every_tool_has_a_handler_and_a_closed_schema(shop):
@@ -89,6 +90,35 @@ def test_accepted_issue(shop):
     assert issue["rows"] == 1 and issue["kind"] == "bad_value"
     assert box.report["queries"] == [
         {"id": issue["evidence"], "sql": "SELECT id FROM orders WHERE total < 0"}]
+
+
+def test_without_the_verifier_every_claim_is_recorded(shop):
+    box = Toolbox(shop, verify=False)
+    wrong = {"from_column": "orders.broken_id", "to_column": "customer.id"}
+    empty = {"table": "orders", "kind": "bad_value", "description": "huge totals",
+             "evidence_query": "SELECT id FROM orders WHERE total > 9999"}
+    broken = {**empty, "evidence_query": "SELECT nope FROM orders"}
+    # the model gets the same answer whether a claim is right or wrong
+    for name, args in [("record_relationship", wrong), ("record_issue", empty),
+                       ("record_issue", broken),
+                       ("record_relationship", {**wrong, "from_column": "orders.customer_id"})]:
+        assert box.call(name, args) == ("recorded, not checked.", False)
+    assert box.report["rejected"] == []
+    # what the verifier would have said is kept for the results
+    assert "16 of 40" in box.report["relationships"][0]["would_reject"]
+    assert "would_reject" not in box.report["relationships"][1]
+    assert [i["would_reject"] for i in box.report["issues"]] == [
+        "the query returns no rows", "the query failed: no such column: nope"]
+    # a column that doesn't exist can't be written down as a claim at all
+    assert box.call("record_relationship", {**wrong, "to_column": "customer.nope"})[1]
+
+
+def test_the_unverified_agent_is_not_promised_a_check():
+    assert [t["name"] for t in UNVERIFIED_TOOLS] == [t["name"] for t in TOOLS]
+    assert [t["input_schema"] for t in UNVERIFIED_TOOLS] == [t["input_schema"] for t in TOOLS]
+    told = SYSTEM_UNVERIFIED + " ".join(t["description"] for t in UNVERIFIED_TOOLS)
+    assert "ejected" not in told and "harness" not in told
+    assert "harness re-checks each one" in SYSTEM and "harness" in TOOLS[4]["description"]
 
 
 def test_finish(shop):

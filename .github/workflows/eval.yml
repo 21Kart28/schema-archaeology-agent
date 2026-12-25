@@ -18,10 +18,10 @@ on:
     inputs:
       systems:
         description: Systems to run
-        default: names_only,single_shot,agent,hybrid
+        default: names_only,single_shot,agent,agent_unverified,hybrid
       datasets:
         description: Databases to run them on
-        default: chinook_seeded,sakila_seeded,chinook_obf,sakila_obf,heldout
+        default: chinook_seeded,sakila_seeded,chinook_obf,sakila_obf,heldout,merged
       models:
         description: Models, comma separated
         default: claude-opus-5-6
@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dataset: [chinook_seeded, sakila_seeded, chinook_obf, sakila_obf, heldout]
+        dataset: [chinook_seeded, sakila_seeded, chinook_obf, sakila_obf, heldout, merged]
     services:
       postgres:
         image: postgres:16
@@ -103,6 +103,7 @@ jobs:
           python scripts/seed_issues.py
           python scripts/obfuscate.py
           python scripts/make_heldout.py
+          python scripts/make_merged.py
 
       - name: Run the evaluation
         if: steps.wanted.outputs.yes

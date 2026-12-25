@@ -57,6 +57,29 @@ def test_llm_runs_stop_at_the_spending_cap(sandbox, monkeypatch, capsys):
     assert (folder / "run1/trace.jsonl").exists()
 
 
+def test_the_ablation_only_loses_the_verifier(sandbox, monkeypatch):
+    """The same wrong claims, with and without the check."""
+    from schema_archaeology.llm import FakeLLM
+
+    class Careless(FakeLLM):
+        def __init__(self, model, effort):
+            super().__init__([[
+                ("record_relationship", {"from_column": "ORDHDR.CUSTNO",
+                                         "to_column": "CUSTMAST.CUSTNO"}),
+                ("record_relationship", {"from_column": "ORDHDR.CUSTNO",
+                                         "to_column": "VENDOR.VNDR_NO"}),
+                ("record_issue", {"table": "VENDOR", "kind": "other", "description": "no name",
+                                  "evidence_query": "SELECT VNDR_NO FROM VENDOR WHERE VNAME = ''"}),
+                ("finish", {"summary": "done"})]])
+
+    monkeypatch.setattr(evaluate, "ClaudeLLM", Careless)
+    evaluate.evaluate(["heldout"], ["agent", "agent_unverified"], ["m"], 1, 5.0, 60, "medium")
+    scores = {name: json.loads((sandbox / f"results/heldout/{name}@m/run1/score.json").read_text())
+              for name in ("agent", "agent_unverified")}
+    assert (scores["agent"]["correct"], scores["agent"]["false"]) == (1, 0)
+    assert (scores["agent_unverified"]["correct"], scores["agent_unverified"]["false"]) == (1, 2)
+
+
 def test_summary_table_goes_into_the_readme(sandbox):
     evaluate.evaluate(["heldout"], ["name_heuristic", "profiler"], ["m"], 1, 5.0, 60, "medium")
     text = evaluate.write_summary()
