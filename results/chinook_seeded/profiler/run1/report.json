@@ -54,14 +54,22 @@
   },
   {
    "id": "q14",
-   "sql": "SELECT \"invoice_id\" FROM \"invoice\" WHERE \"invoice_date\" > now()"
+   "sql": "SELECT \"customer_id\" FROM \"customer\" WHERE trim(\"email\") != '' AND \"email\" = replace(\"email\", '@', '')"
   },
   {
    "id": "q15",
-   "sql": "SELECT \"invoice_line_id\" FROM \"invoice_line\" WHERE \"track_id\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"track\" p WHERE p.\"track_id\" = \"invoice_line\".\"track_id\")"
+   "sql": "SELECT \"invoice_id\" FROM \"invoice\" WHERE \"invoice_date\" > now()"
   },
   {
    "id": "q16",
+   "sql": "SELECT \"invoice_id\" FROM \"invoice\" WHERE \"invoice_id\" IN (SELECT p.\"invoice_id\" FROM \"invoice\" p JOIN (SELECT \"invoice_id\" AS k, count(*) AS n, sum(\"unit_price\") AS total FROM \"invoice_line\" GROUP BY \"invoice_id\") s ON s.k = p.\"invoice_id\" WHERE abs(p.\"total\" - s.total) >= 0.006)"
+  },
+  {
+   "id": "q17",
+   "sql": "SELECT \"invoice_line_id\" FROM \"invoice_line\" WHERE \"track_id\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"track\" p WHERE p.\"track_id\" = \"invoice_line\".\"track_id\")"
+  },
+  {
+   "id": "q18",
    "sql": "SELECT \"track_id\" FROM \"track\" WHERE \"milliseconds\" <= 0"
   }
  ],
@@ -248,24 +256,38 @@
    "rows": 6
   },
   {
+   "table": "customer",
+   "kind": "bad_value",
+   "description": "email has no @ in a few rows",
+   "evidence": "q14",
+   "rows": 2
+  },
+  {
    "table": "invoice",
    "kind": "bad_value",
    "description": "invoice_date is in the future",
-   "evidence": "q14",
+   "evidence": "q15",
    "rows": 3
+  },
+  {
+   "table": "invoice",
+   "kind": "mismatch",
+   "description": "total is the sum of unit_price in invoice_line except in a few rows",
+   "evidence": "q16",
+   "rows": 4
   },
   {
    "table": "invoice_line",
    "kind": "orphan",
    "description": "track_id points at rows missing from track",
-   "evidence": "q15",
+   "evidence": "q17",
    "rows": 11
   },
   {
    "table": "track",
    "kind": "bad_value",
    "description": "milliseconds is zero or negative in a few rows",
-   "evidence": "q16",
+   "evidence": "q18",
    "rows": 4
   }
  ],

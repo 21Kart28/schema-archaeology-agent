@@ -82,43 +82,63 @@
   },
   {
    "id": "q21",
-   "sql": "SELECT \"WHSE_ID\", \"ITEM_ID\" FROM \"INVBAL\" WHERE \"QTY_OH\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"X_AUDIT_LOG\" p WHERE p.\"LOG_ID\" = \"INVBAL\".\"QTY_OH\")"
+   "sql": "SELECT \"CUSTNO\" FROM \"CUSTMAST\" WHERE trim(\"EMAIL_ADDR\") != '' AND \"EMAIL_ADDR\" = replace(\"EMAIL_ADDR\", '@', '')"
   },
   {
    "id": "q22",
-   "sql": "SELECT \"WHSE_ID\", \"ITEM_ID\" FROM \"INVBAL\" WHERE \"QTY_RSV\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"X_AUDIT_LOG\" p WHERE p.\"LOG_ID\" = \"INVBAL\".\"QTY_RSV\")"
+   "sql": "SELECT \"WHSE_ID\", \"ITEM_ID\" FROM \"INVBAL\" WHERE \"QTY_OH\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"X_AUDIT_LOG\" p WHERE p.\"LOG_ID\" = \"INVBAL\".\"QTY_OH\")"
   },
   {
    "id": "q23",
-   "sql": "SELECT \"WHSE_ID\", \"ITEM_ID\" FROM \"INVBAL\" WHERE \"QTY_OH\" <= 0"
+   "sql": "SELECT \"WHSE_ID\", \"ITEM_ID\" FROM \"INVBAL\" WHERE \"QTY_RSV\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"X_AUDIT_LOG\" p WHERE p.\"LOG_ID\" = \"INVBAL\".\"QTY_RSV\")"
   },
   {
    "id": "q24",
-   "sql": "SELECT \"WHSE_ID\", \"ITEM_ID\" FROM \"INVBAL\" WHERE \"QTY_RSV\" <= 0"
+   "sql": "SELECT \"WHSE_ID\", \"ITEM_ID\" FROM \"INVBAL\" WHERE \"QTY_OH\" <= 0"
   },
   {
    "id": "q25",
-   "sql": "SELECT \"ITEM_ID\" FROM \"ITEMMAST\" WHERE \"STD_COST\" <= 0"
+   "sql": "SELECT \"WHSE_ID\", \"ITEM_ID\" FROM \"INVBAL\" WHERE \"QTY_RSV\" <= 0"
   },
   {
    "id": "q26",
-   "sql": "SELECT \"ORDNO\", \"LINE_NO\" FROM \"ORDDTL\" WHERE \"ITEM_ID\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"ITEMMAST\" p WHERE p.\"ITEM_ID\" = \"ORDDTL\".\"ITEM_ID\")"
+   "sql": "SELECT \"ITEM_ID\" FROM \"ITEMMAST\" WHERE \"STD_COST\" <= 0"
   },
   {
    "id": "q27",
-   "sql": "SELECT \"ORDNO\" FROM \"ORDHDR\" WHERE \"CUSTNO\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"CUSTMAST\" p WHERE p.\"CUSTNO\" = \"ORDHDR\".\"CUSTNO\")"
+   "sql": "SELECT \"ORDNO\", \"LINE_NO\" FROM \"ORDDTL\" WHERE \"ITEM_ID\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"ITEMMAST\" p WHERE p.\"ITEM_ID\" = \"ORDDTL\".\"ITEM_ID\")"
   },
   {
    "id": "q28",
-   "sql": "SELECT \"ORDNO\" FROM \"ORDHDR\" WHERE \"ORD_DT\" > datetime('now')"
+   "sql": "SELECT \"ORDNO\", \"LINE_NO\" FROM \"ORDDTL\" WHERE abs(\"EXT_AMT\" - (1.0 * \"QTY\" * \"UNIT_PRC\")) >= 0.006"
   },
   {
    "id": "q29",
-   "sql": "SELECT \"ORDNO\" FROM \"ORDHDR\" WHERE \"ORD_DT\" > \"SHIP_DT\""
+   "sql": "SELECT \"ORDNO\" FROM \"ORDHDR\" WHERE \"CUSTNO\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"CUSTMAST\" p WHERE p.\"CUSTNO\" = \"ORDHDR\".\"CUSTNO\")"
   },
   {
    "id": "q30",
+   "sql": "SELECT \"ORDNO\" FROM \"ORDHDR\" WHERE \"ORD_DT\" > datetime('now')"
+  },
+  {
+   "id": "q31",
+   "sql": "SELECT \"ORDNO\" FROM \"ORDHDR\" WHERE \"ORD_DT\" > \"SHIP_DT\""
+  },
+  {
+   "id": "q32",
+   "sql": "SELECT \"ORDNO\" FROM \"ORDHDR\" WHERE \"ORDNO\" IN (SELECT p.\"ORDNO\" FROM \"ORDHDR\" p JOIN (SELECT \"ORDNO\" AS k, count(*) AS n, sum(\"EXT_AMT\") AS total FROM \"ORDDTL\" GROUP BY \"ORDNO\") s ON s.k = p.\"ORDNO\" WHERE abs(p.\"ORD_TOT\" - s.total) >= 0.006)"
+  },
+  {
+   "id": "q33",
+   "sql": "SELECT \"ORDNO\" FROM \"ORDHDR\" WHERE \"ORDNO\" IN (SELECT p.\"ORDNO\" FROM \"ORDHDR\" p JOIN (SELECT \"ORDNO\" AS k, count(*) AS n, sum(\"AMT\") AS total FROM \"PMTS\" GROUP BY \"ORDNO\") s ON s.k = p.\"ORDNO\" WHERE abs(p.\"ORD_TOT\" - s.total) >= 0.006)"
+  },
+  {
+   "id": "q34",
    "sql": "SELECT \"PMT_ID\" FROM \"PMTS\" WHERE \"ORDNO\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"ORDHDR\" p WHERE p.\"ORDNO\" = \"PMTS\".\"ORDNO\")"
+  },
+  {
+   "id": "q35",
+   "sql": "SELECT \"SHP_ID\" FROM \"SHPMT\" WHERE trim(\"SHP_DT\") != '' AND NOT trim(\"SHP_DT\") GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'"
   }
  ],
  "relationships": [
@@ -417,74 +437,109 @@
    "rows": 6
   },
   {
+   "table": "CUSTMAST",
+   "kind": "bad_value",
+   "description": "EMAIL_ADDR has no @ in a few rows",
+   "evidence": "q21",
+   "rows": 3
+  },
+  {
    "table": "INVBAL",
    "kind": "orphan",
    "description": "QTY_OH points at rows missing from X_AUDIT_LOG",
-   "evidence": "q21",
+   "evidence": "q22",
    "rows": 9
   },
   {
    "table": "INVBAL",
    "kind": "orphan",
    "description": "QTY_RSV points at rows missing from X_AUDIT_LOG",
-   "evidence": "q22",
+   "evidence": "q23",
    "rows": 29
   },
   {
    "table": "INVBAL",
    "kind": "bad_value",
    "description": "QTY_OH is zero or negative in a few rows",
-   "evidence": "q23",
+   "evidence": "q24",
    "rows": 9
   },
   {
    "table": "INVBAL",
    "kind": "bad_value",
    "description": "QTY_RSV is zero or negative in a few rows",
-   "evidence": "q24",
+   "evidence": "q25",
    "rows": 29
   },
   {
    "table": "ITEMMAST",
    "kind": "bad_value",
    "description": "STD_COST is zero or negative in a few rows",
-   "evidence": "q25",
+   "evidence": "q26",
    "rows": 4
   },
   {
    "table": "ORDDTL",
    "kind": "orphan",
    "description": "ITEM_ID points at rows missing from ITEMMAST",
-   "evidence": "q26",
+   "evidence": "q27",
    "rows": 49
+  },
+  {
+   "table": "ORDDTL",
+   "kind": "mismatch",
+   "description": "EXT_AMT is QTY * UNIT_PRC except in a few rows",
+   "evidence": "q28",
+   "rows": 6
   },
   {
    "table": "ORDHDR",
    "kind": "orphan",
    "description": "CUSTNO points at rows missing from CUSTMAST",
-   "evidence": "q27",
+   "evidence": "q29",
    "rows": 22
   },
   {
    "table": "ORDHDR",
    "kind": "bad_value",
    "description": "ORD_DT is in the future",
-   "evidence": "q28",
+   "evidence": "q30",
    "rows": 3
   },
   {
    "table": "ORDHDR",
    "kind": "bad_value",
    "description": "ORD_DT is after SHIP_DT in a few rows",
-   "evidence": "q29",
+   "evidence": "q31",
    "rows": 5
+  },
+  {
+   "table": "ORDHDR",
+   "kind": "mismatch",
+   "description": "ORD_TOT is the sum of EXT_AMT in ORDDTL except in a few rows",
+   "evidence": "q32",
+   "rows": 5
+  },
+  {
+   "table": "ORDHDR",
+   "kind": "mismatch",
+   "description": "ORD_TOT is the sum of AMT in PMTS except in a few rows",
+   "evidence": "q33",
+   "rows": 6
   },
   {
    "table": "PMTS",
    "kind": "orphan",
    "description": "ORDNO points at rows missing from ORDHDR",
-   "evidence": "q30",
+   "evidence": "q34",
    "rows": 6
+  },
+  {
+   "table": "SHPMT",
+   "kind": "bad_value",
+   "description": "SHP_DT looks like 9999-99-99 except in a few rows",
+   "evidence": "q35",
+   "rows": 7
   }
  ],
  "rejected": [],

@@ -1,10 +1,10 @@
 {
- "f1": 0.7076923076923077,
- "precision": 0.7666666666666667,
- "recall": 0.6571428571428571,
- "correct": 23,
+ "f1": 0.782608695652174,
+ "precision": 0.7941176470588235,
+ "recall": 0.7714285714285715,
+ "correct": 27,
  "false": 7,
- "missed": 12,
+ "missed": 8,
  "relationships": {
   "precision": 0.8421052631578947,
   "recall": 0.8,
@@ -40,25 +40,25 @@
   "unsupported": []
  },
  "issues": {
-  "recall": 0.4666666666666667,
+  "recall": 0.7333333333333333,
   "found": [
+   "broken-emails",
    "duplicate-customers",
    "future-orders",
    "lines-without-item",
+   "mixed-date-formats",
    "negative-costs",
    "orders-without-customer",
    "payments-without-order",
-   "shipped-before-ordered"
-  ],
-  "missed": [
-   "broken-emails",
-   "duplicate-vendors",
-   "entered-after-leaving",
-   "mixed-date-formats",
-   "negative-stock",
-   "placeholder-dates",
+   "shipped-before-ordered",
    "wrong-line-amounts",
    "wrong-order-totals"
+  ],
+  "missed": [
+   "duplicate-vendors",
+   "entered-after-leaving",
+   "negative-stock",
+   "placeholder-dates"
   ],
   "failed": [],
   "unmatched": [
@@ -70,6 +70,6 @@
   "allowed": []
  },
  "hallucinated": 3,
- "queries": 30,
- "queries_per_fact": 1.3043478260869565
+ "queries": 35,
+ "queries_per_fact": 1.2962962962962963
 }
