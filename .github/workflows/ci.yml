@@ -47,3 +47,16 @@ jobs:
         run: |
           python -m schema_archaeology.evaluate --force --systems name_heuristic,profiler
           git diff --exit-code README.md results/
+
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: demo
+      - name: Type-check and build the demo site
+        run: npm run build
+        working-directory: demo

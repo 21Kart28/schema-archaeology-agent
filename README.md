@@ -117,6 +117,16 @@ What the no-LLM rows already show:
 
 The last two are the space an LLM has to win in. Whether it does is what the missing rows will say.
 
+## Demo site
+
+[`demo/`](demo/) is a small React and TypeScript site that shows these results as a grid (every planted item against every system) and replays any run step by step: each tool call, the SQL, what came back, and which claims the verifier accepted or sent back. It reads the committed files in `results/` and computes nothing live.
+
+```
+cd demo
+npm install
+npm run dev
+```
+
 ## The systems
 
 | System | LLM calls | What it sees |
@@ -190,7 +200,8 @@ schema_archaeology/
   report.py     findings -> Markdown with a diagram
 ground_truth/   relationships and planted issues for each database
 scripts/        build the databases
-tests/          275 tests, the agent ones run on a fake model with no network
+tests/          276 tests, the agent ones run on a fake model with no network
+demo/           the replay site
 ```
 
 ## Limits
