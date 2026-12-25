@@ -61,6 +61,10 @@ def cost(model, usage):
 
 class ClaudeLLM:
     def __init__(self, model=DEFAULT_MODEL, effort="medium", max_tokens=32000):
+        if model not in PRICES:
+            # it would count as free, and no spending limit would ever stop it
+            raise ValueError(f"no price for {model} in llm.py, so its cost can't be capped")
+
         # imported here so the tests and the no-LLM baselines don't need the SDK
         import anthropic
 
