@@ -2,9 +2,9 @@
 
 **Point it at a database nobody documented. It works out how the tables connect and which rows are broken, and gives you the query behind every claim.**
 
-[All results](results/RESULTS.md) · [How the benchmark works](docs/benchmark.md) · [Three tested changes](docs/exam-plan.md) · [Limits](#limits)
+[All results](results/RESULTS.md) · [How the benchmark works](docs/benchmark.md) · [Three planned tests](docs/exam-plan.md) · [Limits](#limits)
 
-**On 44 tables it had never seen, the agent found all 69 relationships and 29 of the 30 planted problems, in three runs out of three with Opus 5.6.** It made one false claim per run on average. Without tools, in one call, the same model finds about 5 of the problems and makes 7 false claims.
+**On 44 tables it had never seen, the agent found all 69 relationships and 29 of the 30 planted problems, in three runs out of three with Opus 5.6.** It made three false claims, all in one of the runs. Without tools, in one call, the same model finds about 5 of the problems and makes 7 false claims.
 
 | Two companies' systems merged, 44 tables | Score | Relationships, of 69 | Problems, of 30 | False claims | $ per run |
 |---|---|---|---|---|---|
@@ -15,7 +15,7 @@
 | One call, no tools, Sonnet 5.6 | 0.80 | 65 | 6.3 | 7.0 | 0.16 |
 | Data profiler, no LLM | 0.56 | 46 | 7 | 37 | - |
 
-The database was made for this repo and exists nowhere else, so no model can remember it. It was made with Claude's help, and every model tested is a Claude model ([limits](#limits)). Each LLM row is the mean of 3 runs, 5 for Haiku ([ranges](#what-the-results-say)). The score is Verified F1: how much of the truth a system found, marked down for what it made up. 1.00 is everything found and nothing invented.
+The database was made for this repo and is newer than the models, so none of them can remember it. It was made with Claude's help, and every model tested is a Claude model ([limits](#limits)). Each LLM row is the mean of 3 runs, 5 for Haiku ([ranges](#what-the-results-say)). The score is Verified F1: how much of the truth a system found, marked down for what it made up. 1.00 is everything found and nothing invented.
 
 On a second made-up database (28 tables) that it had never seen, the agent with Sonnet 5.6 found 203 of 204 relationships and problems over three runs and made no false claim (F1 0.993 to 1.000).
 

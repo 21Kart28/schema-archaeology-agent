@@ -57,7 +57,7 @@ function Hero({ top, failed }: { top: Headline | null; failed: boolean }) {
         <h1>An AI agent that works out how an undocumented database fits together</h1>
         <p className="lede">
           It gets read-only access and no documentation. It finds which tables refer to each other and
-          which rows are broken, and backs every claim with a query that is checked before it counts.
+          which rows are broken, and shows the query behind every claim.
         </p>
         <section className="outcome" aria-label="Result">
           {failed ? <p>The results didn't load. Reload the page to try again.</p> : top && (
