@@ -108,3 +108,11 @@ def test_seeded_copy_has_no_foreign_keys(open_db, name):
 @pytest.mark.parametrize("name, item", cases("allowed", SAMPLES))
 def test_allowed_finding_exists(open_db, name, item):
     assert count(open_db(name), item["query"]) == item["rows"]
+
+
+@pytest.mark.parametrize("name", SAMPLES + ["chinook_seeded", "sakila_seeded", "chinook_obf", "sakila_obf"])
+def test_reader_cannot_create_tables(open_db, name):
+    # sakila's own script grants this to everyone. If this fails, the databases
+    # were built before load_samples.py took it back, so build them again.
+    row = open_db(name).run_select("SELECT has_schema_privilege('public', 'CREATE')")["rows"][0]
+    assert row == (False,)
