@@ -85,6 +85,10 @@ export interface System {
   kind: Kind;
   /** Its claims are recorded without being checked. */
   unchecked?: boolean;
+  /** How a sentence calls it, where "the" and the title don't make one. */
+  inText?: string;
+  /** The database it was improved on. A score there says nothing about others. */
+  developedOn?: string;
 }
 
 const SYSTEMS: Record<string, System> = {
@@ -92,6 +96,13 @@ const SYSTEMS: Record<string, System> = {
     title: "Agent",
     text: "Explores with read-only tools and records claims, which are checked.",
     kind: "agent",
+  },
+  agent_v2: {
+    title: "Agent, version 2",
+    text: "The same agent with three more abilities: it can take a claim back, say for which rows a relationship holds, and it is told which other keys the same values fit.",
+    kind: "agent",
+    inText: "version 2 of the agent",
+    developedOn: "merged",
   },
   hybrid: {
     title: "Profiler + agent",
@@ -123,12 +134,17 @@ const SYSTEMS: Record<string, System> = {
     title: "Name matching",
     text: "No AI model. Assumes x_id refers to a table called x.",
     kind: "none",
+    inText: "name matching",
   },
 };
 
 export function aboutSystem(name: string, hasModel: boolean): System {
   return SYSTEMS[name] ?? { title: name.replace(/_/g, " "), text: "", kind: hasModel ? "test" : "none" };
 }
+
+/** A run on the database that the system was improved on. It is shown, and never used as a result. */
+export const inDevelopment = (row: { system: string; dataset: string }) =>
+  SYSTEMS[row.system]?.developedOn === row.dataset;
 
 export const systemOrder = (name: string) => {
   const place = Object.keys(SYSTEMS).indexOf(name);

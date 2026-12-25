@@ -4,8 +4,6 @@ import { plural } from "./format.ts";
 
 // One tool call and its result, in a form a person can read.
 
-export const isClaim = (name: string) => name.startsWith("record_");
-
 /** The call in plain words. */
 export function sayCall({ name, input }: ToolCall): string {
   const text = (key: string) => String(input[key] ?? "?");
@@ -14,8 +12,10 @@ export function sayCall({ name, input }: ToolCall): string {
     case "describe_table": return `Looks at the columns of ${text("table")}`;
     case "sample_rows": return `Looks at a few rows of ${text("table")}`;
     case "run_select": return "Runs a query";
-    case "record_relationship": return `Claims ${text("from_column")} refers to ${text("to_column")}`;
+    case "record_relationship":
+      return `Claims ${text("from_column")} refers to ${text("to_column")}${input.when ? ` when ${text("when")}` : ""}`;
     case "record_issue": return `Reports a problem in ${text("table")}`;
+    case "retract_claim": return `Takes back claim ${text("id")}`;
     case "finish": return "Finishes, with a summary";
     default: return `Calls ${name.replace(/_/g, " ")}`;
   }
@@ -25,7 +25,7 @@ export function sayCall({ name, input }: ToolCall): string {
 export function Input({ call }: { call: ToolCall }) {
   const { query, evidence_query, ...rest } = call.input;
   const sql = (query ?? evidence_query) as string | undefined;
-  const inTitle = ["table", "from_column", "to_column"];
+  const inTitle = ["table", "from_column", "to_column", "when"];
   const args = Object.entries(rest).filter(([key]) => !inTitle.includes(key) || !sayCall(call).includes(String(rest[key])));
   return (
     <>

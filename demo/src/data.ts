@@ -14,6 +14,9 @@ export interface Summary {
   f1: number;
   f1_min: number;
   f1_max: number;
+  /** F1 and false claims of each run in run_ids, also added by copy-results.mjs. */
+  f1_runs: number[];
+  false_runs: number[];
   precision: number;
   recall: number;
   relationship_recall: number;
@@ -37,18 +40,27 @@ export interface Score {
   traps?: number;
   /** Ids of the traps the run fell for. The claims themselves are listed as wrong. */
   trapped?: string[];
-  relationships: { found: string[]; missed: string[]; wrong: string[]; unsupported: string[] };
+  relationships: {
+    found: string[]; missed: string[]; wrong: string[]; unsupported: string[];
+    /** True for the rows the claim is about. Counts neither way. */
+    conditional?: string[];
+  };
   issues: { found: string[]; missed: string[]; failed: string[]; unmatched: string[]; allowed: string[] };
 }
 
+/** id and when only exist in reports of version 2 of the agent. */
 export interface Relationship {
+  id?: string;
   from: string;
   to: string;
+  /** SQL that picks the rows the claim is about. Without it, all of them. */
+  when?: string;
   note?: string;
   stats?: { orphans?: number };
 }
 
 export interface Issue {
+  id?: string;
   table: string;
   kind?: string;
   description: string;
@@ -60,10 +72,15 @@ export interface Rejected {
   type: string;
   from?: string;
   to?: string;
+  when?: string;
   table?: string;
   description?: string;
   reason: string;
 }
+
+/** A claim that was accepted and that the model took back later. */
+export type Retracted = { id: string; reason: string } &
+  (({ type: "relationship" } & Relationship) | ({ type: "issue" } & Issue));
 
 /** report.json: what one run claimed. */
 export interface Report {
@@ -71,6 +88,7 @@ export interface Report {
   relationships: Relationship[];
   issues: Issue[];
   rejected?: Rejected[];
+  retracted?: Retracted[];
   summary: string | null;
   run?: { model: string; stopped: string; steps: number; usd: number; seconds: number };
 }
@@ -197,42 +215,66 @@ export const pair = (from: string, to: string) => `${norm(from)} -> ${norm(to)}`
 export const tableOf = (column: string) => column.slice(0, column.lastIndexOf("."));
 export const columnOf = (column: string) => column.slice(column.lastIndexOf(".") + 1);
 
-/** right and wrong count in the score. allowed is true but was not planted, so it doesn't. */
-export type Verdict = "right" | "wrong" | "allowed";
+/** The name of a relationship in score.json. Same rule as label() in score.py. */
+export const claimName = (r: { from: string; to: string; when?: string }) =>
+  `${r.from} -> ${r.to}${r.when ? ` when ${r.when}` : ""}`;
+
+/** right and wrong count in the score. allowed is true but was not planted, and
+ *  conditional is true for some rows only. Those two count neither way. */
+export type Verdict = "right" | "wrong" | "allowed" | "conditional";
 
 /** What the answer key says about each accepted claim. */
 export interface Verdicts {
-  relationship: (from: string, to: string) => Verdict;
+  relationship: (claim: Relationship) => Verdict;
   issue: (issue: Issue) => Verdict;
+  /** Was it right to take this one back? null when score.json can't tell. */
+  retracted: (claim: Retracted) => "right" | "wrong" | null;
   /** Why the verdict is what it is, when score.json says. */
   why: (claim: string) => string;
 }
 
 export const issueName = (issue: Issue) => `${issue.table}: ${issue.description ?? ""}`;
 
-export function verdicts(score: Score): Verdicts {
+export function verdicts(score: Score, report: Report): Verdicts {
   const wrong = new Set([...score.relationships.wrong, ...score.relationships.unsupported]);
   const unmatched = new Set(score.issues.unmatched);
-  const allowed = new Set([...score.issues.allowed, ...allowedRelationships(score)]);
+  const allowed = new Set(score.issues.allowed);
+  const conditional = new Set(score.relationships.conditional);
+  // the relationships in the answer key, found or not
+  const key = new Set([...score.relationships.found, ...score.relationships.missed].map((name) => {
+    const [from, to] = name.split(" -> ");
+    return pair(from, to);
+  }));
+  // Several true claims about one pair find one relationship. It is found by
+  // the claim about all rows, or else by the first one.
+  const finders = new Map<string, string>();
+  for (const r of report.relationships) {
+    const name = claimName(r);
+    if (wrong.has(name) || conditional.has(name)) continue;
+    if (!r.when || !finders.has(pair(r.from, r.to))) finders.set(pair(r.from, r.to), name);
+  }
   // a failed claim is listed as "table: description (what went wrong)"
   const failure = (name: string) => score.issues.failed.find((f) => f.startsWith(`${name} (`));
   return {
-    relationship(from, to) {
-      const name = `${from} -> ${to}`;
-      if (allowed.has(name)) return "allowed";
-      return wrong.has(name) ? "wrong" : "right";
+    relationship(claim) {
+      const name = claimName(claim);
+      if (wrong.has(name)) return "wrong";
+      return finders.get(pair(claim.from, claim.to)) === name ? "right" : "conditional";
     },
     issue(issue) {
       const name = issueName(issue);
       if (allowed.has(name)) return "allowed";
       return unmatched.has(name) || failure(name) ? "wrong" : "right";
     },
+    retracted(claim) {
+      // score.json only judges what was handed in. But it lists the whole key
+      // for relationships, so one about all rows is right if its name is there.
+      if (claim.type === "issue" || claim.when) return null;
+      return key.has(pair(claim.from, claim.to)) ? "right" : "wrong";
+    },
     why: (claim) => failure(claim)?.slice(claim.length + 1) || "",
   };
 }
-
-const allowedRelationships = (score: Score) =>
-  (score.relationships as { allowed?: string[] }).allowed ?? [];
 
 /** One row of results/field.json: a run on a real database, as counts. */
 export interface FieldRun {
