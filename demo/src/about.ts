@@ -12,8 +12,8 @@ export interface Database {
 const DATABASES: Record<string, Database> = {
   merged: {
     title: "Merged companies",
-    text: "Two company systems merged into one, invented for this test. No model has seen it.",
-    on: "On two merged company systems invented for this test",
+    text: "The systems of two made-up distributors, dumped into one database after a merger. Both numbered everything from 1, so many columns fit the wrong company's table too. No model has seen it.",
+    on: "On a database merged from two companies, which no model has seen",
   },
   heldout: {
     title: "Parts distributor",
@@ -62,6 +62,8 @@ export interface System {
   title: string;
   text: string;
   kind: Kind;
+  /** Its claims are recorded without being checked. */
+  unchecked?: boolean;
 }
 
 const SYSTEMS: Record<string, System> = {
@@ -79,6 +81,7 @@ const SYSTEMS: Record<string, System> = {
     title: "Agent, no verifier",
     text: "The same agent with the claim checks switched off, to show what they are worth.",
     kind: "test",
+    unchecked: true,
   },
   single_shot: {
     title: "One prompt",

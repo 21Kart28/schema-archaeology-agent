@@ -179,7 +179,7 @@ export const tableOf = (column: string) => column.slice(0, column.lastIndexOf(".
 export const columnOf = (column: string) => column.slice(column.lastIndexOf(".") + 1);
 
 /** right and wrong count in the score. allowed is true but was not planted, so it doesn't.
- *  trap is a wrong claim that matches a trap set in the database on purpose. */
+ *  trap is a false alarm the database was built to cause: it looks wrong and isn't. */
 export type Verdict = "right" | "wrong" | "trap" | "allowed";
 
 /** What the answer key says about each accepted claim. */
@@ -197,22 +197,23 @@ export function verdicts(score: Score): Verdicts {
   const unmatched = new Set(score.issues.unmatched);
   const allowed = new Set([...score.issues.allowed, ...allowedRelationships(score)]);
   const traps = trapped(score);
+  const trap = (name: string) => traps.get(name) ?? [...traps.keys()].find((t) => t.startsWith(`${name} (`))?.slice(name.length + 1);
   // a failed claim is listed as "table: description (what went wrong)"
   const failure = (name: string) => score.issues.failed.find((f) => f.startsWith(`${name} (`));
   return {
     relationship(from, to) {
       const name = `${from} -> ${to}`;
       if (allowed.has(name)) return "allowed";
-      if (traps.has(name)) return "trap";
+      if (trap(name) !== undefined) return "trap";
       return wrong.has(name) ? "wrong" : "right";
     },
     issue(issue) {
       const name = issueName(issue);
       if (allowed.has(name)) return "allowed";
-      if (traps.has(name)) return "trap";
+      if (trap(name) !== undefined) return "trap";
       return unmatched.has(name) || failure(name) ? "wrong" : "right";
     },
-    why: (claim) => traps.get(claim) || failure(claim)?.slice(claim.length + 1) || "",
+    why: (claim) => trap(claim) || failure(claim)?.slice(claim.length + 1) || "",
   };
 }
 

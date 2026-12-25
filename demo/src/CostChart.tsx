@@ -26,7 +26,9 @@ const SHAPES: Record<string, string> = {
   single_shot: "M-5.5,-5.5 h11 v11 h-11 z",
   names_only: "M0,-7 L6.8,5.5 L-6.8,5.5 z",
 };
-const shape = (system: string) => SHAPES[system] ?? SHAPES.agent;
+const NO_MODEL = "M-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0"; // drawn as a ring
+const shape = (r: Summary) => (r.model ? SHAPES[r.system] ?? SHAPES.agent : NO_MODEL);
+const outlined = (r: Summary) => (!r.model || r.system === "agent_unverified" ? "mark stroke" : "mark");
 
 /** 1, 2, 5, 10, 20, 50 ... cents, whichever fall inside the range. */
 function ticks(low: number, high: number, log: boolean): number[] {
@@ -113,7 +115,7 @@ export default function CostChart(props: {
                   {row.f1_max > row.f1_min && (
                     <path className="range" d={`M${px},${y(row.f1_min)} V${y(row.f1_max)} M${px - 4},${y(row.f1_min)} h8 M${px - 4},${y(row.f1_max)} h8`} />
                   )}
-                  <path className={`mark ${row.system === "agent_unverified" ? "stroke" : ""}`} d={shape(row.system)} transform={`translate(${px},${py})`} />
+                  <path className={outlined(row)} d={shape(row)} transform={`translate(${px},${py})`} />
                   {spot && <text x={spot.x} y={spot.y} dy="0.35em" textAnchor={spot.anchor}>{fullName(row)}</text>}
                   <circle className="hit" cx={px} cy={py} r="16" />
                 </g>
@@ -149,12 +151,12 @@ function Key({ rows }: { rows: Summary[] }) {
   return (
     <span className="key">
       {models.map((r) => (
-        <span key={family(r.model)}><i className={`swatch ${family(r.model)}`} />{r.model ? modelName(r.model) : "no AI model"}</span>
+        <span key={family(r.model)}><i className={`swatch ${family(r.model)}`} />{r.model ? modelName(r.model) : "no AI model, $0"}</span>
       ))}
       {systems.map((r) => (
         <span key={r.system}>
           <svg width="16" height="16" viewBox="-9 -9 18 18" aria-hidden="true">
-            <path className={`mark ${r.system === "agent_unverified" ? "stroke" : ""}`} d={shape(r.system)} />
+            <path className={outlined(r)} d={shape(r)} />
           </svg>
           {aboutSystem(r.system, true).title}
         </span>

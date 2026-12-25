@@ -20,12 +20,14 @@ export default function App() {
   const [failed, setFailed] = useState(false);
   useEffect(() => { loadSummary().then(setRows, () => setFailed(true)); }, []);
   const top = useMemo(() => (rows ? headline(rows) : null), [rows]);
+  const broken = failed || (rows !== null && !top);
 
   return (
     <>
-      <Hero top={top} failed={failed || (rows !== null && !top)} />
+      <Hero top={top} failed={broken} />
       {rows && top && <Explorer rows={rows} top={top} />}
-      <footer className="page">
+      {/* everything under the result waits for it, so nothing jumps when it arrives */}
+      {(top || broken) && <footer className="page">
         <h2>How it works</h2>
         <p>
           The model never touches the database. It asks for a tool call, and a plain loop runs it and
@@ -42,7 +44,7 @@ export default function App() {
           This page reads the result files committed in the <a href={REPO}>repository</a>. Nothing on
           it is measured live.
         </p>
-      </footer>
+      </footer>}
     </>
   );
 }
@@ -65,13 +67,15 @@ function Hero({ top, failed }: { top: Headline | null; failed: boolean }) {
             </>
           )}
         </section>
-        <p className="actions">
-          <button className="primary" onClick={() => show("run")}>{top?.star.model ? "Watch the run" : "See what it claimed"}</button>
-          <button onClick={() => show("scores")}>Compare the scores</button>
-          <a href={REPO}>Code on GitHub</a>
-        </p>
+        {(top || failed) && (
+          <p className="actions">
+            {top && <button className="primary" onClick={() => show("run")}>{top.star.model ? "Watch the run" : "See what it claimed"}</button>}
+            {top && <button onClick={() => show("scores")}>Compare the scores</button>}
+            <a href={REPO}>Code on GitHub</a>
+          </p>
+        )}
       </div>
-      <Discovery top={top} />
+      {top && <Discovery top={top} />}
     </header>
   );
 }
@@ -94,10 +98,16 @@ function Bars({ top }: { top: Headline }) {
   );
 }
 
+/** Agent, Opus 5.6 -> the agent on Opus 5.6 */
+const star = (r: Summary) => {
+  const title = aboutSystem(r.system, r.model !== null).title.toLowerCase();
+  return `the ${title}${r.model ? ` on ${modelName(r.model)}` : ""}`;
+};
+
 /** The map of the headline run, its lines drawn once in the order they were claimed. */
-function Discovery({ top }: { top: Headline | null }) {
+function Discovery({ top }: { top: Headline }) {
   const [files, setFiles] = useState<RunFiles | null>(null);
-  useEffect(() => { if (top) loadRun(top.star, 1).then(setFiles, () => {}); }, [top]);
+  useEffect(() => { loadRun(top.star, 1).then(setFiles, () => {}); }, [top]);
   const lines = useMemo(() => {
     if (!files) return [];
     const judge = verdicts(files.score);
@@ -109,10 +119,10 @@ function Discovery({ top }: { top: Headline | null }) {
     <figure className="discovery">
       <div className="frame">{lines.length > 0 && <TableMap lines={lines} still title={`Map of ${plural(tables, "table")} and ${plural(lines.length, "relationship")}`} />}</div>
       <figcaption>
-        {top && lines.length > 0 && (
+        {lines.length > 0 && (
           <>
-            {plural(tables, "table")} and {plural(lines.length, "relationship")}, as {fullName(top.star)} mapped them
-            {wrong > 0 ? `. ${wrong === 1 ? "The dashed line is" : `The ${wrong} dashed lines are`} wrong.` : ". None was declared in the database."}
+            {plural(tables, "table")} and {plural(lines.length, "relationship")}, as {star(top.star)} mapped them{top.star.runs > 1 && " in run 1"}
+            {wrong > 0 ? `. ${wrong === 1 ? "The dashed one is" : `The ${wrong} dashed ones are`} wrong.` : ". None was declared in the database."}
           </>
         )}
       </figcaption>
@@ -127,8 +137,10 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
     return row && place.run >= 1 && place.run <= row.runs ? { row, run: place.run, at: place.at } : null;
   }, [rows]);
   const [{ row, run, at }, setPlace] = useState(() => fromHash() ?? { row: top.star, run: 1, at: null as Place["at"] });
-  const [files, setFiles] = useState<RunFiles | null>(null);
+  const [loaded, setLoaded] = useState<{ row: Summary; run: number; files: RunFiles } | null>(null);
   const [failed, setFailed] = useState(false);
+  // never the files of the run that was open before
+  const files = loaded && loaded.row === row && loaded.run === run ? loaded.files : null;
   const linked = useRef(fromHash() !== null);
 
   useEffect(() => {
@@ -144,9 +156,9 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
     let current = true;
     setFailed(false);
     loadRun(row, run).then(
-      (loaded) => {
+      (files) => {
         if (!current) return;
-        setFiles(loaded);
+        setLoaded({ row, run, files });
         // someone followed a link to a moment: take them there once it exists
         if (linked.current) requestAnimationFrame(() => show("run"));
         linked.current = false;
@@ -157,7 +169,6 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
   }, [row, run]);
 
   const open = (next: Summary, nextRun = 1) => {
-    if (next !== row || nextRun !== run) setFiles(null);
     setPlace({ row: next, run: nextRun, at: null });
     // replaceState doesn't fire hashchange, so this doesn't loop
     history.replaceState(null, "", writeHash({ dataset: next.dataset, label: label(next), run: nextRun, at: null }));
@@ -230,7 +241,7 @@ function Explorer({ rows, top }: { rows: Summary[]; top: Headline }) {
           <>
             {files.steps && files.steps.length > 0 && (
               <Replay key={`${row.dataset}/${label(row)}/${run}/${at?.join(".")}`} steps={files.steps} report={files.report}
-                      verdicts={judge} start={at} onMove={onMove} />
+                      verdicts={judge} checked={!aboutSystem(row.system, true).unchecked} start={at} onMove={onMove} />
             )}
             {row.model && !files.steps && <p className="quiet">This run has no trace file, so there is nothing to replay.</p>}
             {row.model && <h2 className="handed-in">What it handed in</h2>}

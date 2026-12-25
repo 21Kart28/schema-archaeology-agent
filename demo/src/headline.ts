@@ -35,8 +35,11 @@ const agentName = (r: Summary) =>
   `the agent running on ${modelName(r.model!)}` +
   (r.system === "hybrid" ? " (starting from the profiler's findings)" : "");
 
-const spread = (r: Summary) =>
-  r.runs > 1 && f1(r.f1_min) !== f1(r.f1_max) ? ` (${f1(r.f1_min)} to ${f1(r.f1_max)} over ${r.runs} runs)` : "";
+/** One run is weak evidence, so the sentence says when there is only one. */
+const spread = (r: Summary) => {
+  if (r.runs === 1) return r.model ? " in its only run" : "";
+  return f1(r.f1_min) === f1(r.f1_max) ? ` in all ${r.runs} runs` : ` (${f1(r.f1_min)} to ${f1(r.f1_max)} over ${r.runs} runs)`;
+};
 
 const falseClaims = (r: Summary) => {
   if (r.false_claims === 0) return "made no false claims";

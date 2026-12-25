@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useMemo, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { type Verdict, columnOf, norm, tableOf } from "./data.ts";
 import { BOX_HEIGHT, layout, route } from "./layout.ts";
 import { useWidth } from "./useWidth.ts";
@@ -20,13 +20,18 @@ export interface Line {
 
 const MEANING: Record<LineState, string> = {
   right: "right",
-  accepted: "accepted by the verifier",
+  accepted: "accepted",
   wrong: "wrong",
-  trap: "wrong, fell into a trap",
+  trap: "wrong, a planted trap",
   allowed: "true, not counted",
   missed: "missed",
-  rejected: "rejected by the verifier",
+  rejected: "rejected",
 };
+
+// A big schema is laid out at least this wide, and scrolls sideways where there
+// is less room. Squeezed into a phone's width, 70 lines are a knot.
+const BIG = 20; // tables
+const BIG_WIDTH = 820;
 
 interface Props {
   lines: Line[];
@@ -56,9 +61,20 @@ export default function TableMap({ lines, extra = [], title, still = false, clas
   const plan = useMemo(() => {
     if (!width) return null;
     const show = (key: string) => names.get(key)!;
-    return layout([...names.values()], ends.map((e) => ({ from: show(e.from), to: show(e.to) })), width);
+    const room = names.size > BIG ? Math.max(width, BIG_WIDTH) : width;
+    return layout([...names.values()], ends.map((e) => ({ from: show(e.from), to: show(e.to) })), room);
     // shape stands for names and ends, which are new objects on every render
   }, [shape, width]);
+
+  const sideways = plan !== null && plan.width > width + 1;
+
+  // while a run is replayed, keep the newest line in sight
+  const fresh = lines.findIndex((l) => l.fresh);
+  const target = fresh < 0 ? "" : names.get(ends[fresh].from)!;
+  useEffect(() => {
+    const box = plan?.boxes.get(target);
+    if (box && sideways) ref.current!.scrollLeft = box.x + box.width / 2 - width / 2;
+  }, [target, plan, sideways]);
 
   const active = still ? null : hovered ?? picked;
   const seen = new Map<string, number>();
@@ -85,7 +101,7 @@ export default function TableMap({ lines, extra = [], title, still = false, clas
 
   return (
     <div className={`map ${still ? "still" : ""} ${className}`}>
-      <div className="map-scroll" ref={ref}>
+      <div className={sideways ? "map-scroll sideways" : "map-scroll"} ref={ref}>
         {plan && (
           <svg viewBox={`0 0 ${plan.width} ${plan.height}`} role={still ? "img" : "group"} aria-label={title}
                {...(still ? {} : { width: plan.width, height: plan.height })}>
@@ -109,10 +125,10 @@ export default function TableMap({ lines, extra = [], title, still = false, clas
                 const color = line.state === "right" || line.state === "accepted" ? "right"
                   : line.state === "allowed" || line.state === "missed" ? "muted" : "wrong";
                 return (
-                  <path key={`${line.from}>${line.to}>${line.state}`} pathLength={still ? 1 : undefined}
+                  <path key={`${line.from}>${line.to}>${line.state}`}
                         className={`line ${line.state} ${line.hidden ? "hidden" : ""} ${line.fresh ? "fresh" : ""} ${touches(i) ? "lit" : ""}`}
                         style={{ ["--i" as string]: i / lines.length }}
-                        d={route(a, b, plan.columns, shift)} markerEnd={`url(#tip-${color})`} />
+                        d={route(a, b, plan.columns, plan.crossings[i], shift)} markerEnd={`url(#tip-${color})`} />
                 );
               })}
             </g>
@@ -149,7 +165,7 @@ export default function TableMap({ lines, extra = [], title, still = false, clas
               </li>
             ))}
           </ul>
-          <Reading table={active} lines={lines} />
+          <Reading table={active} lines={lines} sideways={sideways} />
         </>
       )}
     </div>
@@ -157,12 +173,12 @@ export default function TableMap({ lines, extra = [], title, still = false, clas
 }
 
 /** The lines of one table in words. */
-function Reading({ table, lines }: { table: string | null; lines: Line[] }) {
+function Reading({ table, lines, sideways }: { table: string | null; lines: Line[]; sideways: boolean }) {
   const mine = table === null ? [] : lines.filter(
     (l) => !l.hidden && [tableOf(l.from), tableOf(l.to)].some((t) => norm(t) === norm(table)));
   return (
     <div className="reading" aria-live="polite">
-      {table === null ? <p>Arrows point from the table that refers to the table it refers to. Pick a table to read its lines.</p> : (
+      {table === null ? <p>Arrows point from the table that refers to the table it refers to. Pick a table to read its lines.{sideways && " The map scrolls sideways."}</p> : (
         <>
           <p><strong>{table}</strong>{mine.length === 0 && " has no relationship here."}</p>
           <ul>

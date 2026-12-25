@@ -31,6 +31,8 @@ export default function Replay(props: {
   steps: Step[];
   report: Report;
   verdicts: Verdicts;
+  /** Whether this system's claims go through the verifier. */
+  checked: boolean;
   start: [number, number] | null;
   onMove: (at: [number, number]) => void;
 }) {
@@ -154,7 +156,7 @@ export default function Replay(props: {
           <button onClick={() => byHand(index + 1)} disabled={index === last} aria-label="Next call"><Icon d="M9 5 L17 12 L9 19 z" /></button>
           <label className="speed"><span className="sr">Speed</span>
             <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
-              {SPEEDS.map((s) => <option key={s} value={s}>{s}x speed</option>)}
+              {SPEEDS.map((s) => <option key={s} value={s}>{s}x</option>)}
             </select>
           </label>
         </div>
@@ -169,7 +171,7 @@ export default function Replay(props: {
       </div>
 
       <div className="track">
-        <div className="cells" aria-hidden="true">
+        <div className={moments.length > 60 ? "cells dense" : "cells"} aria-hidden="true">
           {moments.map((m, i) => (
             <i key={i} className={`${outcome(m).replace(" ", "-")} ${m.n === 1 ? "first" : ""} ${i === index ? "on" : ""} ${i > index ? "ahead" : ""}`} />
           ))}
@@ -200,7 +202,7 @@ export default function Replay(props: {
               <h4>{what} <code>{now.call.call.name}</code></h4>
               <Input call={now.call.call} />
               {isClaim(now.call.call.name)
-                ? <ClaimResult moment={now} report={report} verdicts={verdicts} />
+                ? <ClaimResult moment={now} report={report} verdicts={verdicts} checked={props.checked} />
                 : <div className={now.call.error ? "came-back failed" : "came-back"}>
                     <h5>{now.call.error ? "What came back: an error" : "What came back"}</h5>
                     {/* a new key folds a long table up again for the next call */}
@@ -232,7 +234,7 @@ function Reasoning({ step, open }: { step: Step; open: boolean }) {
     <div className="thinking">
       <h4>What it is thinking <span className="quiet small">(the API's summary)</span></h4>
       <p className={long && !all ? "cut" : ""}>
-        {step.thinking.trim().split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
+        {step.thinking.trim().replace(/\*\*\n+/g, "**\n").split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
       </p>
       {long && <button className="link" onClick={() => setAll(!all)}>{all ? "Show less" : "Show all of it"}</button>}
     </div>
@@ -240,7 +242,8 @@ function Reasoning({ step, open }: { step: Step; open: boolean }) {
 }
 
 /** The verifier's answer to a claim, and what the answer key said afterwards. */
-function ClaimResult({ moment, report, verdicts }: { moment: Moment; report: Report; verdicts: Verdicts }) {
+function ClaimResult(props: { moment: Moment; report: Report; verdicts: Verdicts; checked: boolean }) {
+  const { moment, report, verdicts, checked } = props;
   const { call, result, error } = moment.call!;
   const text = result.replace(/^(rejected: |accepted[.,] ?)/, "");
   const input = call.input as Record<string, string>;
@@ -253,12 +256,15 @@ function ClaimResult({ moment, report, verdicts }: { moment: Moment; report: Rep
   const KEY = {
     right: "It is right.",
     wrong: "It is wrong, so it counts as a false claim.",
-    trap: "It is wrong: the claim fell into a planted trap.",
+    trap: "It is wrong. It fell for a planted trap: this looks like a mistake, and the database itself explains why it isn't.",
     allowed: "It is true but was not planted, so it doesn't count either way.",
   };
+  const again = result.startsWith("already");
+  const outcome = again ? "Already recorded." : !checked ? "Recorded without a check."
+    : error ? "The verifier rejected it." : "The verifier accepted it.";
   return (
     <div className={error ? "verdict wrong" : "verdict right"}>
-      <p><strong>{error ? "The verifier rejected it." : result.startsWith("already") ? "Already recorded." : "The verifier accepted it."}</strong> {!result.startsWith("already") && text && text[0].toUpperCase() + text.slice(1)}</p>
+      <p><strong>{outcome}</strong> {!again && text && text[0].toUpperCase() + text.slice(1)}</p>
       {error && <p>The reason goes back to the model, which can fix the claim or drop it.</p>}
       {key && <p className="key-says">The answer key, which the model never sees: {KEY[key]}</p>}
     </div>

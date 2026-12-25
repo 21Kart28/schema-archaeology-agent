@@ -30,6 +30,11 @@ test("the agent wins", () => {
   assert.match(text, /A run costs about \$0\.43\.|A run costs about \$0\.44\./);
 });
 
+test("says when there was a single run, and when all runs agree", () => {
+  assert.match(say([row({}), agent({ runs: 1, f1: 1, f1_min: 1 })]), /It scores 1\.00 out of 1 in its only run\./);
+  assert.match(say([row({}), agent({ f1: 1, f1_min: 1 })]), /It scores 1\.00 out of 1 in all 3 runs\./);
+});
+
 test("the agent loses, and it says so", () => {
   const text = say([row({}), agent({ f1: 0.6, false_claims: 2.33 })]);
   assert.match(text, /It scores 0\.60 .* and loses to the profiler, .* which scores 0\.71\./);
