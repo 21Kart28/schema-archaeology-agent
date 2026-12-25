@@ -17,6 +17,11 @@ const DATABASES: Record<string, Database> = {
     text: "The systems of two made-up distributors, dumped into one database after a merger. Both numbered everything from 1, so many columns fit the wrong company's table too. No model has seen it.",
     on: "On a database merged from two companies, which no model has seen",
   },
+  fresh: {
+    title: "Town hall",
+    text: "The back office of a made-up town: permits, water bills, fines, bookings and vendor payments in two old systems. Built after all other databases had been measured, by a separate AI session that wasn't told what would be tested on it.",
+    on: "On the back office of a made-up town, which no model has seen",
+  },
   heldout: {
     title: "Parts distributor",
     text: "A parts distributor's database invented for this test. No model has seen it.",
