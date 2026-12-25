@@ -14,9 +14,10 @@ export interface Summary {
   f1: number;
   f1_min: number;
   f1_max: number;
-  /** F1 and false claims of each run in run_ids, also added by copy-results.mjs. */
+  /** F1, false claims and problems found of each run in run_ids, also added by copy-results.mjs. */
   f1_runs: number[];
   false_runs: number[];
+  problem_runs: number[];
   precision: number;
   recall: number;
   relationship_recall: number;
