@@ -147,6 +147,35 @@ npm install
 npm run dev
 ```
 
+## Use it from Claude Code or Claude Desktop
+
+The same tools run as an MCP server, so a chat client can explore a database of yours. It gets the read tools, the two record tools, and `get_report`, which returns what has been recorded so far as Markdown. Claims go through the same verifier as in the benchmark: one that doesn't hold comes back rejected, with the reason.
+
+From this folder, with Claude Code installed:
+
+```
+pip install -e ".[mcp]"
+python scripts/make_heldout.py
+claude mcp add parts-db -- "$(which schema-archaeology)" "$PWD/data/heldout.sqlite" mcp
+```
+
+Then start `claude` and ask it to work out how the tables in parts-db relate. For Claude Desktop, put this in `claude_desktop_config.json` with full paths to the command (`which schema-archaeology` prints it) and to the database, and restart it:
+
+```json
+{
+  "mcpServers": {
+    "parts-db": {
+      "command": "/full/path/to/schema-archaeology",
+      "args": ["/full/path/to/data/heldout.sqlite", "mcp"]
+    }
+  }
+}
+```
+
+For Postgres, pass a URL instead of the file, with a role that can only read.
+
+**The rows these tools return go to whatever model your client uses.** Nothing here masks or filters them. Don't point it at data you aren't allowed to send there.
+
 ## The systems
 
 | System | LLM calls | What it sees |
@@ -220,6 +249,7 @@ schema_archaeology/
   score.py      report + ground truth -> Verified F1
   evaluate.py   runs every system on every database, writes results/
   report.py     findings -> Markdown with a diagram
+  mcp_server.py the same tools for Claude Code and other MCP clients
 ground_truth/   relationships and planted issues for each database
 scripts/        build the databases
 tests/          the agent ones run on a fake model with no network

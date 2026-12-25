@@ -78,6 +78,9 @@ def parse_args(argv):
     explore.add_argument("--hybrid", action="store_true",
                          help="give the agent the profiler's findings to start from")
 
+    commands.add_parser(
+        "mcp", help="serve the tools to an MCP client such as Claude Code (stdio)")
+
     return parser.parse_args(argv)
 
 
@@ -129,6 +132,17 @@ def run_explore(db, args):
     save(args.out, run.report, db)
 
 
+def run_mcp(db):
+    try:
+        from .mcp_server import run
+    except ModuleNotFoundError as e:
+        # a missing package of ours should still look like the bug it is
+        if (e.name or "").split(".")[0] != "mcp":
+            raise
+        sys.exit('error: the MCP server needs an extra: pip install -e ".[mcp]"')
+    run(db)
+
+
 def main(argv=None):
     args = parse_args(argv)
     # windows consoles can't always print what's in the data
@@ -145,6 +159,8 @@ def main(argv=None):
             run_profile(db, args)
         elif args.command == "explore":
             run_explore(db, args)
+        elif args.command == "mcp":
+            run_mcp(db)
         else:
             print_result(db.run_select(args.query, args.limit))
         db.close()

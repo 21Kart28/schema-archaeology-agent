@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from schema_archaeology.cli import main
@@ -57,3 +59,11 @@ def test_explore_says_why_it_stopped(sqlite_path, tmp_path, capsys, monkeypatch)
     main([sqlite_path, "explore", "-o", str(tmp_path / "run")])
     out = capsys.readouterr().out
     assert "stopped on: error" in out and "Could not resolve authentication" in out
+
+
+def test_mcp_without_the_extra_says_what_to_install(sqlite_path, monkeypatch):
+    # None in sys.modules makes Python act as if the package isn't there
+    monkeypatch.setitem(sys.modules, "mcp", None)
+    monkeypatch.delitem(sys.modules, "schema_archaeology.mcp_server", raising=False)
+    with pytest.raises(SystemExit, match="pip install"):
+        main([sqlite_path, "mcp"])
