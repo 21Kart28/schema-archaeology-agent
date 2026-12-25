@@ -137,3 +137,11 @@ def test_sqlite_refuses_huge_values(sqlite_path, query):
     with pytest.raises(QueryError, match="too big"):
         db.run_select(query)
     db.close()
+
+
+def test_sqlite_authorizer_is_on_during_a_query(sqlite_path):
+    # this passes the SELECT check and only reads, but it isn't a table
+    db = db_module.connect(sqlite_path)
+    with pytest.raises(QueryError, match="not authorized"):
+        db.run_select("SELECT * FROM pragma_database_list")
+    db.close()

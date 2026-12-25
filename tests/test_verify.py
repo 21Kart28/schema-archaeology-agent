@@ -1,5 +1,7 @@
+import sqlite3
 from decimal import Decimal
 
+from schema_archaeology.db import connect
 from schema_archaeology.verify import check_issue, check_relationship, key, resolve
 
 
@@ -104,3 +106,18 @@ def test_issue_on_a_table_without_a_key(shop):
 def test_key_makes_values_comparable():
     assert key((Decimal("5"), Decimal("2.50"), "a")) == (5, Decimal("2.50"), "a")
     assert key([3]) == (3,)
+
+
+def test_five_percent_orphans_pass_and_six_do_not(tmp_path):
+    path = tmp_path / "edge.sqlite"
+    conn = sqlite3.connect(path)
+    conn.executescript("CREATE TABLE p (id INTEGER PRIMARY KEY); CREATE TABLE c (five INT, six INT);")
+    conn.executemany("INSERT INTO p VALUES (?)", [(i,) for i in range(1, 101)])
+    conn.executemany("INSERT INTO c VALUES (?, ?)",
+                     [(-1 if i <= 5 else i, -1 if i <= 6 else i) for i in range(1, 101)])
+    conn.commit()
+    conn.close()
+    db = connect(str(path))
+    assert check_relationship(db, "c.five", "p.id").ok
+    assert "6 of 100" in check_relationship(db, "c.six", "p.id").reason
+    db.close()
