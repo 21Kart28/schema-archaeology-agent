@@ -31,12 +31,17 @@ def missing_parents(db, claim):
     # The a. and b. matter. SQLite reads a bare "name" as the text 'name' when
     # there is no such column, so a dropped column would go unnoticed.
     columns = ", ".join(f"a.{quote(c)}" for c in dict.fromkeys(pk + [column]))
+    rows, when = sql_name(db, child), claim.get("when", "")
+    if when:
+        # in its own SELECT, because the parent can have columns of the same name
+        rows = f"(SELECT * FROM {rows} WHERE ({when}))"
     sql = (f"SELECT {columns}\n"
-           f"FROM {sql_name(db, child)} a\n"
+           f"FROM {rows} a\n"
            f"LEFT JOIN {sql_name(db, parent)} b ON b.{quote(parent_column)} = a.{quote(column)}\n"
            f"WHERE a.{quote(column)} IS NOT NULL AND b.{quote(parent_column)} IS NULL")
     return {"name": f"{child} {column}", "sql": sql, "key_columns": len(pk),
-            "about": f"Every {child}.{column} should exist in {parent}.{parent_column}."}
+            "about": f"Every {child}.{column} should exist in {parent}.{parent_column}"
+                     + (f" when {when}." if when else ".")}
 
 
 def repeated_keys(db, table, column):

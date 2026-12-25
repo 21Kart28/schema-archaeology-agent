@@ -165,6 +165,8 @@ class Toolbox:
     runs, but only to note its verdict in the report. The model never sees it.
     """
 
+    tools = TOOLS  # what the model may call. tools_v2.py has a longer list
+
     def __init__(self, db, verify=True):
         self.db = db
         self.verify = verify
@@ -184,7 +186,7 @@ class Toolbox:
         something the model can recover from, so it gets the error as text.
         """
         handler = getattr(self, f"_{name}", None)
-        if handler is None or name not in [t["name"] for t in TOOLS]:
+        if handler is None or name not in [t["name"] for t in self.tools]:
             return f"error: no such tool: {name}", True
         try:
             return handler(**args)

@@ -35,6 +35,12 @@ Some things look wrong and aren't, and the database itself says why (a negative
 invoice that is a credit memo). Those can be listed under [[traps]]. Claiming
 one is a false claim like any other. It's also listed under "trapped", so the
 results can say how many of them a system fell for.
+
+Version 2 of the agent can give a relationship a condition ("when"), for a
+column that means different things in different rows. Such columns are listed
+under [[conditional]] with the condition for each meaning. A claim that picks
+at least half of the same rows counts neither way, because version 1 has no way
+to make it, and the two should stay comparable.
 """
 
 import argparse
@@ -43,7 +49,7 @@ import tomllib
 from pathlib import Path
 
 from .db import PostgresDB, QueryError, connect
-from .verify import key
+from .verify import check_condition, key, resolve, sql_name
 
 GROUND_TRUTH = Path(__file__).resolve().parent.parent / "ground_truth"
 
@@ -100,7 +106,26 @@ def expected_rows(db, item):
     return {key(row) for row in all_rows(db, item["query"])}
 
 
-def score_relationships(report, truth):
+def label(claim):
+    when = f" when {claim['when']}" if claim.get("when") else ""
+    return f"{claim['from']} -> {claim['to']}{when}"
+
+
+def same_condition(db, claim, item):
+    """Do the two conditions pick about the same rows of the referring table?"""
+    try:
+        table, _ = resolve(db, claim["from"])
+        check_condition(db, table, claim["when"])
+        a, b = claim["when"], item["when"]
+        both, either = db.run_select(
+            f"SELECT count(CASE WHEN ({a}) AND ({b}) THEN 1 END), "
+            f"count(CASE WHEN ({a}) OR ({b}) THEN 1 END) FROM {sql_name(db, table)}")["rows"][0]
+    except QueryError:
+        return False
+    return either > 0 and both / either >= MIN_OVERLAP
+
+
+def score_relationships(report, truth, db):
     queries = {q["id"]: norm(q["sql"]) for q in report["queries"]}
     expected = {(norm(r["from"]), norm(r["to"])): r for r in truth["relationships"]}
 
@@ -115,34 +140,45 @@ def score_relationships(report, truth):
     traps = [(trap["id"], norm(trap["from"]), norm(trap.get("to", "")))
              for trap in truth.get("traps", []) if "from" in trap]
 
-    found, wrong, unsupported, trapped = [], [], [], set()
+    def matches_conditional(claim, key):
+        return any(key == (norm(item["from"]), norm(item["to"])) and same_condition(db, claim, item)
+                   for item in truth.get("conditional", []))
+
+    found, wrong, unsupported, conditional, trapped = [], [], [], [], set()
     seen = set()
     for claim in report["relationships"]:
         key = (norm(claim["from"]), norm(claim["to"]))
-        if key in seen:
+        when = claim.get("when", "")
+        # with conditions there can be two true claims about one pair, but
+        # the relationship they found is still one
+        if key in found or (key, when) in seen:
             continue
-        seen.add(key)
-        label = f"{claim['from']} -> {claim['to']}"
+        seen.add((key, when))
         if not supported(claim):
-            unsupported.append(label)
+            unsupported.append(label(claim))
         elif key in expected:
             found.append(key)
+        elif when and matches_conditional(claim, key):
+            conditional.append(label(claim))
         else:
-            wrong.append(label)
+            wrong.append(label(claim))
             trapped |= {id_ for id_, from_, to in traps
                         if from_ == key[0] and to in ("", key[1])}
 
     # a column that's null everywhere can't be confirmed, so missing it is fine
     required = [key for key, r in expected.items() if not r.get("no_data")]
     missed = [key for key in required if key not in found]
-    return {
-        "precision": ratio(len(found), len(seen)),
+    result = {
+        "precision": ratio(len(found), len(found) + len(wrong) + len(unsupported)),
         "recall": ratio(len(required) - len(missed), len(required)),
         "found": [f"{expected[k]['from']} -> {expected[k]['to']}" for k in found],
         "missed": [f"{expected[k]['from']} -> {expected[k]['to']}" for k in missed],
         "wrong": wrong,
         "unsupported": unsupported,
-    }, trapped
+    }
+    if conditional:
+        result["conditional"] = conditional
+    return result, trapped
 
 
 def score_issues(report, truth, db):
@@ -223,7 +259,7 @@ def all_rows(db, query):
 
 
 def score(report, truth, db):
-    relationships, trapped = score_relationships(report, truth)
+    relationships, trapped = score_relationships(report, truth, db)
     issues, more = score_issues(report, truth, db)
     confirmed = len(relationships["found"]) + len(issues["found"])
     false = (
@@ -279,6 +315,7 @@ def print_score(result):
         ("missed relationships", rel["missed"]),
         ("wrong relationships", rel["wrong"]),
         ("relationships without evidence", rel["unsupported"]),
+        ("true under their condition, not counted", rel.get("conditional", [])),
         ("missed issues", issues["missed"]),
         ("issues that don't hold up", issues["failed"]),
         ("issues not in the ground truth", issues["unmatched"]),

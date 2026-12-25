@@ -6,6 +6,7 @@ query that proves it. GitHub draws the ```mermaid block as a diagram.
 """
 
 import re
+from collections import defaultdict
 
 from .db import QueryError
 from .verify import sql_name
@@ -16,13 +17,25 @@ def entity(name):
     return re.sub(r"\W", "_", name)
 
 
+def condition(rel):
+    """The rows a relationship holds for, on one line. Empty if it's all of them."""
+    return " when " + " ".join(rel["when"].split()) if rel.get("when") else ""
+
+
+def points_to(rel):
+    # a | would end the table's cell
+    when = condition(rel).removeprefix(" when ").replace("|", "\\|")
+    return f"`{rel['to']}`" + (f" when `{when}`" if when else "")
+
+
 def diagram(report):
     lines = ["```mermaid", "erDiagram"]
     for rel in report["relationships"]:
         child, column = rel["from"].rsplit(".", 1)
         parent = rel["to"].rsplit(".", 1)[0]
         # many rows on the child side point at one row on the parent side
-        lines.append(f'    {entity(child)} }}o--|| {entity(parent)} : "{column}"')
+        text = (column + condition(rel)).replace('"', "'")
+        lines.append(f'    {entity(child)} }}o--|| {entity(parent)} : "{text}"')
     return "\n".join(lines + ["```"])
 
 
@@ -35,7 +48,9 @@ def row_count(db, table):
 
 def render(report, db, title="Database report"):
     queries = {q["id"]: q["sql"] for q in report["queries"]}
-    points_at = {rel["from"]: rel for rel in report["relationships"]}
+    points_at = defaultdict(list)
+    for rel in report["relationships"]:
+        points_at[rel["from"]].append(points_to(rel))
     out = [f"# {title}", ""]
     if report.get("summary"):
         out += [report["summary"], ""]
@@ -49,7 +64,7 @@ def render(report, db, title="Database report"):
         out += [diagram(report), "", "| Column | Refers to | Orphans | Note |", "|---|---|---|---|"]
         for rel in report["relationships"]:
             orphans = rel.get("stats", {}).get("orphans", "")
-            out.append(f"| `{rel['from']}` | `{rel['to']}` | {orphans} | {rel.get('note', '')} |")
+            out.append(f"| `{rel['from']}` | {points_to(rel)} | {orphans} | {rel.get('note', '')} |")
     else:
         out.append("No relationships were confirmed.")
 
@@ -76,18 +91,21 @@ def render(report, db, title="Database report"):
         out += [f"### `{info['name']}` ({row_count(db, info['name'])} rows)", "",
                 "| Column | Type | Key | Refers to |", "|---|---|---|---|"]
         for col in info["columns"]:
-            rel = points_at.get(f"{info['name']}.{col['name']}")
             out.append(
                 f"| `{col['name']}` | {col['type']} | "
                 f"{'PK' if col['name'] in info['primary_key'] else ''} | "
-                f"{'`' + rel['to'] + '`' if rel else ''} |"
+                f"{', '.join(points_at[info['name'] + '.' + col['name']])} |"
             )
         out.append("")
 
-    if report.get("rejected"):
-        out += ["## Claims the verifier rejected", ""]
-        for claim in report["rejected"]:
-            what = (f"{claim['from']} -> {claim['to']}" if claim["type"] == "relationship"
+    for name, title in [("rejected", "Claims the verifier rejected"),
+                        ("retracted", "Claims the agent took back")]:
+        if not report.get(name):
+            continue
+        out += [f"## {title}", ""]
+        for claim in report[name]:
+            what = (f"{claim['from']} -> {claim['to']}{condition(claim)}"
+                    if claim["type"] == "relationship"
                     else f"{claim['table']}: {claim['description']}")
             out.append(f"- {what}. _{claim['reason']}_")
         out.append("")

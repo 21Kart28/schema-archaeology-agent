@@ -10,7 +10,8 @@
 #
 # Left out on purpose, because they aren't references to any one table:
 # ITMMOV.MREF, IM_TXN.REF_ID and FRT_BILL.SHIP_REF hold different kinds of
-# numbers in different rows. Code columns (OSTS, STATUS, ...) match SYSCOD and
+# numbers in different rows. They're under [[conditional]], after the traps, and
+# only a claim with a condition can match them. Code columns (OSTS, STATUS, ...) match SYSCOD and
 # SY_CODE only together with the kind of code.
 
 # every query below is written for SQLite
@@ -1133,3 +1134,67 @@ id = "department-is-a-site"
 from = "SO_HDR.DEPT"
 to = "HR_DEPT.DEPT_ID"
 why = "The column says department, but it always equals the site on the shipment."
+
+# Columns that refer to a different table in different rows. A claim that names
+# the pair and picks about the same rows counts neither way: version 1 of the
+# agent has no way to give a condition, so counting it would favour version 2.
+# A claim about the pair without a condition is false (see the traps above).
+# The other kinds of rows refer to no table in here: receivers and count sheets
+# in ITMMOV, transfers in IM_TXN. rival and proof work as they do above.
+
+# the item that moved is on the order
+[[conditional]]
+from = "ITMMOV.MREF"
+to = "ORDHED.ORD"
+when = "MTYP = 'S'"
+rival = "INVHED.INV"
+proof = """
+SELECT avg(EXISTS (SELECT 1 FROM ORDLIN WHERE ORD = MREF AND LITM = MITM)),
+       avg(EXISTS (SELECT 1 FROM INVHED JOIN ORDLIN ON ORD = IORD WHERE INV = MREF AND LITM = MITM))
+FROM ITMMOV WHERE MTYP = 'S'
+"""
+
+[[conditional]]
+from = "IM_TXN.REF_ID"
+to = "SO_HDR.SO_ID"
+when = "REF_TYPE = 'SO'"
+rival = "ORDHED.ORD"
+proof = """
+SELECT avg(EXISTS (SELECT 1 FROM SO_LN WHERE SO_ID = REF_ID AND ITEM = ITEM_ID)),
+       avg(EXISTS (SELECT 1 FROM ORDLIN WHERE ORD = REF_ID AND LITM = ITEM_ID))
+FROM IM_TXN WHERE REF_TYPE = 'SO'
+"""
+
+[[conditional]]
+from = "IM_TXN.REF_ID"
+to = "PO_HDR.PO_ID"
+when = "REF_TYPE = 'PO'"
+rival = "SO_HDR.SO_ID"
+proof = """
+SELECT avg(EXISTS (SELECT 1 FROM PO_LN WHERE PO_ID = REF_ID AND ITEM = ITEM_ID)),
+       avg(EXISTS (SELECT 1 FROM SO_LN WHERE SO_ID = REF_ID AND ITEM = ITEM_ID))
+FROM IM_TXN WHERE REF_TYPE = 'PO'
+"""
+
+# the carrier is the shipment's, and the bill comes five days after it left
+[[conditional]]
+from = "FRT_BILL.SHIP_REF"
+to = "SHPHED.SHP"
+when = "CO = 'H'"
+rival = "ORDHED.ORD"
+proof = """
+SELECT avg(EXISTS (SELECT 1 FROM SHPHED WHERE SHP = SHIP_REF AND SCAR = CARR AND date(SDAT, '+5 days') = BILL_DT)),
+       avg(EXISTS (SELECT 1 FROM SHPHED WHERE SORD = SHIP_REF AND SCAR = CARR AND date(SDAT, '+5 days') = BILL_DT))
+FROM FRT_BILL WHERE CO = 'H'
+"""
+
+[[conditional]]
+from = "FRT_BILL.SHIP_REF"
+to = "SO_SHIP.SHIP_ID"
+when = "CO = 'B'"
+rival = "SHPHED.SHP"
+proof = """
+SELECT avg(EXISTS (SELECT 1 FROM SO_SHIP s WHERE SHIP_ID = SHIP_REF AND s.CARR = b.CARR AND date(SHIP_DT, '+5 days') = BILL_DT)),
+       avg(EXISTS (SELECT 1 FROM SHPHED WHERE SHP = SHIP_REF AND SCAR = b.CARR AND date(SDAT, '+5 days') = BILL_DT))
+FROM FRT_BILL b WHERE CO = 'B'
+"""
