@@ -18,9 +18,9 @@ def load(name):
 
 def cases(key, names):
     return [
-        pytest.param(name, item, id=f"{name}-{item.get('id') or item['from']}")
+        pytest.param(name, item, id=f"{name}-{item.get('id') or item.get('from') or item['description']}")
         for name in names
-        for item in load(name)[key]
+        for item in load(name).get(key, [])
     ]
 
 
@@ -103,3 +103,8 @@ def test_seeded_issue_exists(open_db, name, issue):
 @pytest.mark.parametrize("name", SAMPLES)
 def test_seeded_copy_has_no_foreign_keys(open_db, name):
     assert foreign_keys(open_db(f"{name}_seeded")) == set()
+
+
+@pytest.mark.parametrize("name, item", cases("allowed", SAMPLES))
+def test_allowed_finding_exists(open_db, name, item):
+    assert count(open_db(name), item["query"]) == item["rows"]

@@ -98,5 +98,17 @@ description = "The same city with whitespace, copied onto that customer's invoic
 query = "SELECT InvoiceId FROM Invoice WHERE BillingCity != trim(BillingCity)"
 rows = 7
 
-# Left out on purpose: six pairs of tracks share a name and album (Imagine,
-# Branch Closing...). Their lengths differ, so they could be separate versions.
+# True findings that aren't clearly problems. A report that includes one is
+# neither credited nor penalized for it. These were decided by hand.
+
+# Six pairs of tracks share a name and album (Imagine, Branch Closing...).
+# Their lengths differ, so they could be separate versions.
+[[allowed]]
+table = "track"
+description = "Tracks with the same name on the same album"
+query = """
+SELECT track_id FROM track t WHERE EXISTS (
+    SELECT 1 FROM track o
+    WHERE o.name = t.name AND o.album_id = t.album_id AND o.track_id != t.track_id)
+"""
+rows = 12

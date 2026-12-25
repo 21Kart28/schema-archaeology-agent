@@ -15,6 +15,21 @@ A report looks like this:
 queries is every query the agent ran. The query behind an issue has to return
 the primary key of the bad rows in its first columns. Nothing in the report is
 taken on trust, the issue queries are run again here.
+
+The headline number is f1 (the README calls it Verified F1). It puts
+relationships and issues in one pool:
+
+    correct  claims that match the ground truth
+    false    claims that don't: wrong or unsupported relationships, issues
+             whose query fails, and issues that match nothing planted
+    missed   ground truth nobody claimed
+
+    precision = correct / (correct + false)     how much of what it said is true
+    recall    = correct / (correct + missed)    how much of the truth it found
+    f1        = 2 * precision * recall / (precision + recall)
+
+Some true findings aren't planted problems (two actors who share a name). They
+are listed under [[allowed]] in the ground truth and count neither way.
 """
 
 import argparse
@@ -23,6 +38,7 @@ import tomllib
 from pathlib import Path
 
 from .db import PostgresDB, QueryError, connect
+from .verify import key
 
 GROUND_TRUTH = Path(__file__).resolve().parent.parent / "ground_truth"
 
@@ -34,12 +50,25 @@ MIN_OVERLAP = 0.5
 
 
 def load_truth(name):
-    """chinook_seeded has chinook's relationships and both files' issues."""
+    """chinook_seeded has chinook's relationships and both files' issues.
+
+    The obfuscated databases (chinook_obf) have a generated .json file instead,
+    written by scripts/obfuscate.py. Their issues list the keys of the bad rows
+    instead of a query, because the original queries use the original names.
+    """
+    generated = GROUND_TRUTH / f"{name}.json"
+    if generated.exists():
+        return json.loads(generated.read_text("utf-8"))
     base = name.removesuffix("_seeded")
     truth = tomllib.loads((GROUND_TRUTH / f"{base}.toml").read_text("utf-8"))
     if name != base:
         seeded = tomllib.loads((GROUND_TRUTH / f"{name}.toml").read_text("utf-8"))
         truth["issues"] = truth["issues"] + seeded["issues"]
+    truth.setdefault("allowed", [])
+    # a file can say once, at the top, which engine all its queries are for
+    if "only_in" in truth:
+        for item in truth["issues"] + truth["allowed"]:
+            item.setdefault("only_in", truth["only_in"])
     return truth
 
 
@@ -53,9 +82,17 @@ def ratio(part, whole):
 
 
 def overlap(claimed, expected):
+    """Jaccard overlap of two sets of row keys: shared rows / all rows."""
     width = len(next(iter(expected)))
-    claimed = {tuple(row[:width]) for row in claimed}
+    claimed = {key(row[:width]) for row in claimed}
     return len(claimed & expected) / len(claimed | expected)
+
+
+def expected_rows(db, item):
+    """The keys of the rows a ground truth issue is about."""
+    if "keys" in item:
+        return {tuple(k) for k in item["keys"]}
+    return {key(row) for row in all_rows(db, item["query"])}
 
 
 def score_relationships(report, truth):
@@ -101,12 +138,17 @@ def score_issues(report, truth, db):
     backend = "postgres" if isinstance(db, PostgresDB) else "sqlite"
     queries = {q["id"]: q["sql"] for q in report["queries"]}
     expected = {
-        issue["id"]: (norm(issue["table"]), set(all_rows(db, issue["query"])))
+        issue["id"]: (norm(issue["table"]), expected_rows(db, issue))
         for issue in truth["issues"]
         if issue.get("only_in", "postgres") == backend
     }
+    allowed = [
+        (norm(item["table"]), expected_rows(db, item))
+        for item in truth.get("allowed", [])
+        if item.get("only_in", "postgres") == backend
+    ]
 
-    found, failed, unmatched = set(), [], []
+    found, failed, unmatched, tolerated = set(), [], [], []
     for claim in report["issues"]:
         label = f"{claim['table']}: {claim.get('description', '')}"
         sql = queries.get(claim.get("evidence"))
@@ -127,7 +169,16 @@ def score_issues(report, truth, db):
             if table == norm(claim["table"]) and overlap(rows, bad_rows) >= MIN_OVERLAP
         ]
         if matches:
-            found.update(matches)
+            # One claim finds one issue. Two planted problems can sit on the
+            # same rows (blank district and blank phone, in every address), and
+            # reporting one of them isn't finding both.
+            new = [id_ for id_ in matches if id_ not in found]
+            found.add((new or matches)[0])
+        elif any(
+            table == norm(claim["table"]) and overlap(rows, ok_rows) >= MIN_OVERLAP
+            for table, ok_rows in allowed
+        ):
+            tolerated.append(label)
         else:
             unmatched.append(label)
 
@@ -136,9 +187,10 @@ def score_issues(report, truth, db):
         "found": sorted(found),
         "missed": sorted(set(expected) - found),
         # failed claims have nothing behind them. unmatched ones do return rows,
-        # so they might be real problems that aren't in the ground truth.
+        # but not rows anyone planted or allowed, so they count as false.
         "failed": failed,
         "unmatched": unmatched,
+        "allowed": tolerated,
     }
 
 
@@ -150,7 +202,25 @@ def score(report, truth, db):
     relationships = score_relationships(report, truth)
     issues = score_issues(report, truth, db)
     confirmed = len(relationships["found"]) + len(issues["found"])
+    false = (
+        len(relationships["wrong"])
+        + len(relationships["unsupported"])
+        + len(issues["failed"])
+        + len(issues["unmatched"])
+    )
+    missed = len(relationships["missed"]) + len(issues["missed"])
+    precision = ratio(confirmed, confirmed + false)
+    recall = ratio(confirmed, confirmed + missed)
+    f1 = 0.0
+    if confirmed:
+        f1 = 2 * precision * recall / (precision + recall)
     return {
+        "f1": f1,
+        "precision": precision,
+        "recall": recall,
+        "correct": confirmed,
+        "false": false,
+        "missed": missed,
         "relationships": relationships,
         "issues": issues,
         "hallucinated": len(relationships["wrong"])
@@ -167,6 +237,9 @@ def show(value):
 
 def print_score(result):
     rel, issues = result["relationships"], result["issues"]
+    print(f"verified F1             {show(result['f1'])}")
+    print(f"  precision             {show(result['precision'])}")
+    print(f"  recall                {show(result['recall'])}")
     print(f"relationship precision  {show(rel['precision'])}")
     print(f"relationship recall     {show(rel['recall'])}")
     print(f"issue recall            {show(issues['recall'])}")
@@ -179,6 +252,7 @@ def print_score(result):
         ("missed issues", issues["missed"]),
         ("issues that don't hold up", issues["failed"]),
         ("issues not in the ground truth", issues["unmatched"]),
+        ("true but not planted, not counted", issues["allowed"]),
     ]
     for title, items in details:
         if items:
