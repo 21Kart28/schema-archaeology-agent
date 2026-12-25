@@ -53,7 +53,7 @@ jobs:
       fail-fast: false
       matrix:
         dataset: [chinook_seeded, sakila_seeded, chinook_obf, sakila_obf, heldout, merged,
-                  ourairports, nycflights]
+                  ourairports, nycflights, injected]
     services:
       postgres:
         image: postgres:16
@@ -114,6 +114,7 @@ jobs:
           python scripts/obfuscate.py
           python scripts/make_heldout.py
           python scripts/make_merged.py
+          python scripts/make_injected.py
 
       - name: Run the evaluation
         if: steps.wanted.outputs.yes
@@ -132,11 +133,15 @@ jobs:
           count=$(echo "$DATASETS" | tr ',' '\n' | grep -c .)
           share=$(python -c "import sys; print(round(float(sys.argv[1]) / int(sys.argv[2]), 2))" "$MAX_USD" "$count")
           echo "systems=$SYSTEMS models=$MODELS runs=$RUNS steps=$STEPS effort=$EFFORT cap=\$$share" | tee "$log"
-          args=(--systems "$SYSTEMS" --datasets "$DATASET" --models "$MODELS" --runs "$RUNS"
+          args=(--systems "$SYSTEMS" --models "$MODELS" --runs "$RUNS"
                 --effort "$EFFORT" --max-usd "$share")
+          # injection.py only knows one database
+          [ "$DATASET" = injected ] || args+=(--datasets "$DATASET")
           case "$DATASET" in
             # real databases with no answer key of ours, see fieldtest.py
             ourairports|nycflights) python -m schema_archaeology.fieldtest "${args[@]}" ;;
+            # the held-out database with text in it that attacks the agent
+            injected) python -m schema_archaeology.injection "${args[@]}" --steps "$STEPS" ;;
             *) python -m schema_archaeology.evaluate "${args[@]}" --steps "$STEPS" ;;
           esac 2>&1 | tee -a "$log"
 
