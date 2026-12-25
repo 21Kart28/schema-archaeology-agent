@@ -193,6 +193,10 @@ class Toolbox:
         except TypeError as e:
             # missing or unexpected arguments
             return f"error: bad arguments for {name}: {e}", True
+        except Exception as e:
+            # a number where a name belongs, text the driver can't encode, a
+            # value Python can't convert. One odd call shouldn't end a paid run.
+            return f"error: {type(e).__name__}: {e}", True
 
     def log_query(self, sql):
         id_ = f"q{len(self.report['queries']) + 1}"

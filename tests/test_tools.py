@@ -2,6 +2,8 @@ import json
 from datetime import date
 from decimal import Decimal
 
+import pytest
+
 from schema_archaeology.agent import SYSTEM, SYSTEM_UNVERIFIED
 from schema_archaeology.tools import MAX_CELL, TOOLS, UNVERIFIED_TOOLS, Toolbox, cell
 
@@ -135,3 +137,24 @@ def test_cell():
     assert cell(b"\x00\x01\x02") == "<3 bytes>"
     long = cell("x" * 500)
     assert len(long) == MAX_CELL and long.endswith("...")
+
+
+@pytest.mark.parametrize("name, args", [
+    ("describe_table", {"table": "?"}),
+    ("sample_rows", {"table": "?"}),
+    ("sample_rows", {"table": "artist", "limit": "?"}),
+    ("run_select", {"query": "?"}),
+    ("record_relationship", {"from_column": "?", "to_column": "artist.id"}),
+    ("record_relationship", {"from_column": "album.artist_id", "to_column": "?"}),
+    ("record_issue", {"table": "?", "kind": "other", "description": "", "evidence_query": "SELECT 1"}),
+    ("record_issue", {"table": "artist", "kind": "other", "description": "", "evidence_query": "?"}),
+])
+def test_wrong_types_never_raise(db, name, args):
+    for bad in [None, 7, ["orders"], {"a": 1}, "\ud800", "\x00", ""]:
+        text, failed = Toolbox(db).call(name, {k: bad if v == "?" else v for k, v in args.items()})
+        # the only call here that makes sense is limit=7
+        assert text and (failed or bad == 7 and "limit" in args)
+
+
+def test_infinity_in_a_result_does_not_raise(pg):
+    assert Toolbox(pg).call("run_select", {"query": "SELECT 'Infinity'::numeric"})[1]
