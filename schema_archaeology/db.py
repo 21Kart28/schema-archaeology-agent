@@ -13,6 +13,7 @@ import psycopg
 
 MAX_ROWS = 100
 TIMEOUT = 5  # seconds
+MAX_VALUE = 1_000_000  # bytes in one SQLite value
 
 
 class QueryError(Exception):
@@ -57,6 +58,9 @@ class SQLiteDB:
         if not path.is_file():
             raise FileNotFoundError(f"no such database: {path}")
         self.conn = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
+        # The timeout is only checked between steps of a query, so one function
+        # call on a huge string can outlast it, and zeroblob(1e9) fills the memory
+        self.conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE)
 
     def close(self):
         self.conn.close()

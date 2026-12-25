@@ -125,3 +125,15 @@ def test_sqlite_authorizer(sqlite_path, tmp_path):
         db.conn.execute(f"ATTACH '{target}' AS other")
     assert not target.exists()
     db.close()
+
+
+@pytest.mark.parametrize("query", [
+    "SELECT zeroblob(500000000)",  # half a gigabyte
+    # one call to instr() that would run for half a minute, past any timeout
+    "SELECT instr(hex(zeroblob(1000000)), hex(zeroblob(500000)) || '1')",
+])
+def test_sqlite_refuses_huge_values(sqlite_path, query):
+    db = db_module.connect(sqlite_path)
+    with pytest.raises(QueryError, match="too big"):
+        db.run_select(query)
+    db.close()
