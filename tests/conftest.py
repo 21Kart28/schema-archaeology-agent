@@ -95,6 +95,21 @@ def heldout(heldout_path):
     db.close()
 
 
+@pytest.fixture(scope="session")
+def merged_path(tmp_path_factory):
+    """The hard database, built fresh."""
+    import make_merged
+
+    return str(make_merged.main(tmp_path_factory.mktemp("merged") / "merged.sqlite"))
+
+
+@pytest.fixture
+def merged(merged_path):
+    db = connect(merged_path)
+    yield db
+    db.close()
+
+
 @pytest.fixture
 def shop(tmp_path):
     """A tiny shop with one of everything the verifier has to say no to."""

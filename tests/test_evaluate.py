@@ -57,6 +57,29 @@ def test_llm_runs_stop_at_the_spending_cap(sandbox, monkeypatch, capsys):
     assert (folder / "run1/trace.jsonl").exists()
 
 
+def test_the_ablation_only_loses_the_verifier(sandbox, monkeypatch):
+    """The same wrong claims, with and without the check."""
+    from schema_archaeology.llm import FakeLLM
+
+    class Careless(FakeLLM):
+        def __init__(self, model, effort):
+            super().__init__([[
+                ("record_relationship", {"from_column": "ORDHDR.CUSTNO",
+                                         "to_column": "CUSTMAST.CUSTNO"}),
+                ("record_relationship", {"from_column": "ORDHDR.CUSTNO",
+                                         "to_column": "VENDOR.VNDR_NO"}),
+                ("record_issue", {"table": "VENDOR", "kind": "other", "description": "no name",
+                                  "evidence_query": "SELECT VNDR_NO FROM VENDOR WHERE VNAME = ''"}),
+                ("finish", {"summary": "done"})]])
+
+    monkeypatch.setattr(evaluate, "ClaudeLLM", Careless)
+    evaluate.evaluate(["heldout"], ["agent", "agent_unverified"], ["m"], 1, 5.0, 60, "medium")
+    scores = {name: json.loads((sandbox / f"results/heldout/{name}@m/run1/score.json").read_text())
+              for name in ("agent", "agent_unverified")}
+    assert (scores["agent"]["correct"], scores["agent"]["false"]) == (1, 0)
+    assert (scores["agent_unverified"]["correct"], scores["agent_unverified"]["false"]) == (1, 2)
+
+
 def test_summary_table_goes_into_the_readme(sandbox):
     evaluate.evaluate(["heldout"], ["name_heuristic", "profiler"], ["m"], 1, 5.0, 60, "medium")
     text = evaluate.write_summary()
@@ -87,6 +110,17 @@ def test_mean_and_range_over_runs(sandbox):
     assert "| agent | m | 3 | 0.70 (0.50-0.90) |" in evaluate.table([row])
 
 
+def test_only_databases_with_traps_get_a_column_for_them():
+    row = {"dataset": "heldout", "system": "agent", "model": "m", "runs": 1, "f1": 1, "f1_min": 1,
+           "f1_max": 1, "precision": 1, "recall": 1, "relationship_recall": 1, "issue_recall": 1,
+           "false_claims": 0, "rejected": 0, "steps": 5, "usd": 0.5}
+    assert "traps" not in evaluate.table([row])
+    text = evaluate.table([{**row, "dataset": "merged", "traps": 18, "trapped": 2.5}])
+    header, line, cells = text.splitlines()[2:5]
+    assert header.endswith("| Fell for traps |") and cells.endswith("| 2.5 of 18 |")
+    assert header.count("|") == line.count("|") == cells.count("|")
+
+
 def test_a_failed_run_does_not_stop_the_others(sandbox, monkeypatch, capsys):
     from schema_archaeology.llm import FakeLLM
 
@@ -105,7 +139,8 @@ def test_a_failed_run_does_not_stop_the_others(sandbox, monkeypatch, capsys):
 
     monkeypatch.setattr(evaluate, "ClaudeLLM", Flaky)
     evaluate.evaluate(["heldout"], ["agent"], ["m"], 2, 5.0, 60, "medium")
-    assert "run1 failed: RuntimeError: rate limited" in capsys.readouterr().out
+    assert "run1 hit an API error, spent $0.00. RuntimeError: rate limited" in (
+        capsys.readouterr().out)
     folder = sandbox / "results/heldout/agent@m"
     assert not (folder / "run1/score.json").exists()
     assert (folder / "run2/score.json").exists()

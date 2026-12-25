@@ -46,21 +46,32 @@ wrong, with a query that returns exactly the bad rows.
 You have a limited number of steps. You can call several tools in one step. \
 When you've recorded everything you can back up, call finish."""
 
+# For the agent_unverified system. The same prompt, except for the parts that
+# promise a check it doesn't get.
+SYSTEM_UNVERIFIED = SYSTEM.replace(
+    "Only recorded claims do, and the harness re-checks each one against the database and "
+    "rejects what doesn't hold. A wrong claim is worse than a missing one, so don't record "
+    "guesses. If a claim is rejected, read the reason, then fix it or drop it.",
+    "Only recorded claims do. They are stored as you make them, and nothing checks them for "
+    "you. A wrong claim is worse than a missing one, so don't record guesses.")
+
 TASK = "Explore this database. Start with list_tables."
 
 
 @dataclass
 class Limits:
     steps: int = 60  # model calls
-    tokens: int = 3_000_000  # input + output, summed over the run
-    seconds: int = 1800
+    # Input and output, summed over the run. Every step sends the conversation
+    # again and cached input counts too, so a long run adds up to millions.
+    tokens: int = 10_000_000
+    seconds: int = 3600
     usd: float = 5.0
 
 
 @dataclass
 class Run:
     report: dict
-    stopped: str  # finish, end_turn, steps, tokens, seconds, usd, or a stop reason
+    stopped: str  # finish, end_turn, error, a limit's name, or a stop reason
     steps: int = 0
     usage: dict = field(default_factory=dict)
     usd: float = 0.0
@@ -102,16 +113,17 @@ def over_budget(limits, steps, usage, usd, started):
 
 
 def run_agent(db, llm, limits=None, trace=None, hints=None, tools=TOOLS, task=TASK,
-              system=SYSTEM, one_shot=False):
+              system=SYSTEM, one_shot=False, verify=True):
     """Explore db with llm and return what it found.
 
     hints is extra text for the first message (the hybrid system passes the
     profiler's output). one_shot stops after the first response, which is how
     the single-prompt baseline runs through the same code as the agent.
+    verify=False accepts every claim unchecked.
     """
     limits = limits or Limits()
     trace = trace or Trace()
-    box = Toolbox(db)
+    box = Toolbox(db, verify)
     started = time.monotonic()
     usage = {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0}
     usd = 0.0
@@ -129,13 +141,20 @@ def run_agent(db, llm, limits=None, trace=None, hints=None, tools=TOOLS, task=TA
         if stopped:
             break
 
-        reply = llm.complete(system, messages, tools)
+        try:
+            reply = llm.complete(system, messages, tools)
+        except Exception as e:
+            # The SDK already retried. Stop here, but keep the findings and the
+            # money spent so far on the books.
+            trace.add(type="error", step=steps + 1, error=f"{type(e).__name__}: {e}")
+            stopped = "error"
+            break
         steps += 1
         for name, count in reply.usage.items():
             usage[name] = usage.get(name, 0) + count
         usd += cost(llm.model, reply.usage)
-        trace.add(type="model", step=steps, text=reply.text, calls=reply.tool_calls,
-                  stop_reason=reply.stop_reason, usage=reply.usage,
+        trace.add(type="model", step=steps, thinking=reply.thinking, text=reply.text,
+                  calls=reply.tool_calls, stop_reason=reply.stop_reason, usage=reply.usage,
                   seconds=round(reply.seconds, 2), usd=round(usd, 4))
 
         # Tool calls only count when the model stopped in order to make them.

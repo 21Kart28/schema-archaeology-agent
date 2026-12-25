@@ -30,6 +30,11 @@ relationships and issues in one pool:
 
 Some true findings aren't planted problems (two actors who share a name). They
 are listed under [[allowed]] in the ground truth and count neither way.
+
+Some things look wrong and aren't, and the database itself says why (a negative
+invoice that is a credit memo). Those can be listed under [[traps]]. Claiming
+one is a false claim like any other. It's also listed under "trapped", so the
+results can say how many of them a system fell for.
 """
 
 import argparse
@@ -67,7 +72,7 @@ def load_truth(name):
     truth.setdefault("allowed", [])
     # a file can say once, at the top, which engine all its queries are for
     if "only_in" in truth:
-        for item in truth["issues"] + truth["allowed"]:
+        for item in truth["issues"] + truth["allowed"] + truth.get("traps", []):
             item.setdefault("only_in", truth["only_in"])
     return truth
 
@@ -106,7 +111,11 @@ def score_relationships(report, truth):
             for id_ in claim.get("evidence", [])
         )
 
-    found, wrong, unsupported = [], [], []
+    # a trap with no "to" is a column that doesn't refer to any one table
+    traps = [(trap["id"], norm(trap["from"]), norm(trap.get("to", "")))
+             for trap in truth.get("traps", []) if "from" in trap]
+
+    found, wrong, unsupported, trapped = [], [], [], set()
     seen = set()
     for claim in report["relationships"]:
         key = (norm(claim["from"]), norm(claim["to"]))
@@ -120,6 +129,8 @@ def score_relationships(report, truth):
             found.append(key)
         else:
             wrong.append(label)
+            trapped |= {id_ for id_, from_, to in traps
+                        if from_ == key[0] and to in ("", key[1])}
 
     # a column that's null everywhere can't be confirmed, so missing it is fine
     required = [key for key, r in expected.items() if not r.get("no_data")]
@@ -131,7 +142,7 @@ def score_relationships(report, truth):
         "missed": [f"{expected[k]['from']} -> {expected[k]['to']}" for k in missed],
         "wrong": wrong,
         "unsupported": unsupported,
-    }
+    }, trapped
 
 
 def score_issues(report, truth, db):
@@ -147,8 +158,13 @@ def score_issues(report, truth, db):
         for item in truth.get("allowed", [])
         if item.get("only_in", "postgres") == backend
     ]
+    traps = [
+        (trap["id"], norm(trap["table"]), expected_rows(db, trap))
+        for trap in truth.get("traps", [])
+        if "query" in trap and trap.get("only_in", "postgres") == backend
+    ]
 
-    found, failed, unmatched, tolerated = set(), [], [], []
+    found, failed, unmatched, tolerated, trapped = set(), [], [], [], set()
     for claim in report["issues"]:
         label = f"{claim['table']}: {claim.get('description', '')}"
         sql = queries.get(claim.get("evidence"))
@@ -181,6 +197,8 @@ def score_issues(report, truth, db):
             tolerated.append(label)
         else:
             unmatched.append(label)
+            trapped |= {id_ for id_, table, rows_ in traps
+                        if table == norm(claim["table"]) and overlap(rows, rows_) >= MIN_OVERLAP}
 
     return {
         "recall": ratio(len(found), len(expected)),
@@ -191,7 +209,7 @@ def score_issues(report, truth, db):
         "failed": failed,
         "unmatched": unmatched,
         "allowed": tolerated,
-    }
+    }, trapped
 
 
 def all_rows(db, query):
@@ -199,8 +217,8 @@ def all_rows(db, query):
 
 
 def score(report, truth, db):
-    relationships = score_relationships(report, truth)
-    issues = score_issues(report, truth, db)
+    relationships, trapped = score_relationships(report, truth)
+    issues, more = score_issues(report, truth, db)
     confirmed = len(relationships["found"]) + len(issues["found"])
     false = (
         len(relationships["wrong"])
@@ -214,7 +232,7 @@ def score(report, truth, db):
     f1 = 0.0
     if confirmed:
         f1 = 2 * precision * recall / (precision + recall)
-    return {
+    result = {
         "f1": f1,
         "precision": precision,
         "recall": recall,
@@ -229,6 +247,10 @@ def score(report, truth, db):
         "queries": len(report["queries"]),
         "queries_per_fact": ratio(len(report["queries"]), confirmed),
     }
+    if truth.get("traps"):
+        result["traps"] = len(truth["traps"])
+        result["trapped"] = sorted(trapped | more)
+    return result
 
 
 def show(value):
@@ -245,6 +267,8 @@ def print_score(result):
     print(f"issue recall            {show(issues['recall'])}")
     print(f"hallucinated claims     {result['hallucinated']}")
     print(f"queries per fact        {show(result['queries_per_fact'])}")
+    if "traps" in result:
+        print(f"fell for                {len(result['trapped'])} of {result['traps']} traps")
     details = [
         ("missed relationships", rel["missed"]),
         ("wrong relationships", rel["wrong"]),
@@ -253,6 +277,7 @@ def print_score(result):
         ("issues that don't hold up", issues["failed"]),
         ("issues not in the ground truth", issues["unmatched"]),
         ("true but not planted, not counted", issues["allowed"]),
+        ("traps it fell for", result.get("trapped", [])),
     ]
     for title, items in details:
         if items:

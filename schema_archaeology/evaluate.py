@@ -19,12 +19,13 @@ import os
 from pathlib import Path
 from statistics import mean
 
-from .agent import Limits, Trace, run_agent
+from .agent import SYSTEM_UNVERIFIED, Limits, Trace, run_agent
 from .baselines import names_only_prompt, run_name_heuristic, run_one_call, single_shot_prompt
 from .db import connect
 from .llm import DEFAULT_MODEL, ClaudeLLM
 from .profiler import hints, profile, run_profiler
 from .score import load_truth, score
+from .tools import UNVERIFIED_TOOLS
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
@@ -37,9 +38,10 @@ DATASETS = {
     "chinook_obf": f"{PG}/chinook_obf",
     "sakila_obf": f"{PG}/sakila_obf",
     "heldout": str(ROOT / "data" / "heldout.sqlite"),
+    "merged": str(ROOT / "data" / "merged.sqlite"),
 }
 NO_LLM = ["name_heuristic", "profiler"]
-LLM = ["names_only", "single_shot", "agent", "hybrid"]
+LLM = ["names_only", "single_shot", "agent", "agent_unverified", "hybrid"]
 
 
 def run_system(system, db, llm, trace, limits):
@@ -54,6 +56,9 @@ def run_system(system, db, llm, trace, limits):
         return run_one_call(db, llm, single_shot_prompt(db), trace).report
     if system == "agent":
         return run_agent(db, llm, limits, trace).report
+    if system == "agent_unverified":
+        return run_agent(db, llm, limits, trace, tools=UNVERIFIED_TOOLS,
+                         system=SYSTEM_UNVERIFIED, verify=False).report
     if system == "hybrid":
         return run_agent(db, llm, limits, trace, hints=hints(profile(db))).report
     raise ValueError(f"no such system: {system}")
@@ -91,9 +96,20 @@ def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=Fals
                             print("three runs failed, stopping")
                             return spent
                         continue
+                    run = report.get("run", {})
+                    spent += run.get("usd", 0)
+                    if run.get("stopped") == "error":
+                        # spent money, but an interrupted run isn't a result
+                        failures += 1
+                        print(f"{dataset} {label} run{n} hit an API error, spent ${spent:.2f}. "
+                              f"{trace.events[-2].get('error')}")
+                        db.close()
+                        if failures >= 3:
+                            print("three runs failed, stopping")
+                            return spent
+                        continue
                     result = score(report, truth, db)
                     db.close()
-                    spent += report.get("run", {}).get("usd", 0)
                     save(folder / "report.json", report)
                     save(folder / "score.json", result)
                     print(f"{dataset:15} {label:32} run{n}  F1 {result['f1']:.2f}  "
@@ -133,6 +149,9 @@ def summarize():
             "steps": mean(r.get("run", {}).get("steps", 0) for _, r in runs),
             "usd": mean(r.get("run", {}).get("usd", 0) for _, r in runs),
         })
+        if "traps" in runs[0][0]:
+            rows[-1]["traps"] = runs[0][0]["traps"]
+            rows[-1]["trapped"] = mean(len(s["trapped"]) for s, _ in runs)
     return rows
 
 
@@ -145,11 +164,13 @@ def table(rows):
                       key=lambda r: (order.get(r["system"], 99), r["model"] or ""))
         if not mine:
             continue
+        # only some databases have traps in their ground truth
+        traps = "traps" in mine[0]
         out += [f"**{dataset}**", "",
                 "| System | Model | Runs | Verified F1 (min-max) | Precision | Recall | "
                 "Relationships found | Issues found | False claims | Rejected by verifier | "
-                "Steps | $ per run |",
-                "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+                "Steps | $ per run |" + (" Fell for traps |" if traps else ""),
+                "|---|---|---|---|---|---|---|---|---|---|---|---|" + ("---|" if traps else "")]
         for r in mine:
             spread = f" ({r['f1_min']:.2f}-{r['f1_max']:.2f})" if r["runs"] > 1 else ""
             llm = r["model"] is not None
@@ -159,6 +180,7 @@ def table(rows):
                 f"{r['relationship_recall']:.0%} | {r['issue_recall']:.0%} | "
                 f"{r['false_claims']:.1f} | {r['rejected']:.1f} | "
                 f"{'%.0f' % r['steps'] if llm else '-'} | {'%.2f' % r['usd'] if llm else '-'} |"
+                + (f" {r['trapped']:.1f} of {r['traps']} |" if traps else "")
             )
         out.append("")
     return "\n".join(out)
