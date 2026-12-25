@@ -1,0 +1,281 @@
+# What a system should find in the held-out database (data/heldout.sqlite,
+# built by scripts/make_heldout.py). Same format as the other files.
+#
+# None of these relationships is declared in the schema, and several don't
+# share a name with the key they point at (SLSREP, ENTRD_BY, MGR_EMP, SUPV_NO).
+#
+# X_AUDIT_LOG.REC_KEY is left out on purpose. It holds keys of three different
+# tables depending on TBL, so it isn't a reference to any one of them.
+
+# every query below is written for SQLite
+only_in = "sqlite"
+
+[[relationships]]
+from = "CUSTMAST.REGN_CD"
+to = "REGION.REGN_CD"
+
+[[relationships]]
+from = "CUSTMAST.SLSREP"
+to = "EMPL.EMPNO"
+
+[[relationships]]
+from = "EMPL.SUPV_NO"
+to = "EMPL.EMPNO"
+
+[[relationships]]
+from = "EMPL.WHSE_ID"
+to = "WHSE.WHSE_ID"
+
+[[relationships]]
+from = "WHSE.REGN_CD"
+to = "REGION.REGN_CD"
+
+[[relationships]]
+from = "WHSE.MGR_EMP"
+to = "EMPL.EMPNO"
+
+[[relationships]]
+from = "ITEMMAST.CATG"
+to = "ITMCAT.CATG"
+
+[[relationships]]
+from = "ITMCAT.PARENT_CATG"
+to = "ITMCAT.CATG"
+
+[[relationships]]
+from = "ITEMMAST.VNDR_NO"
+to = "VENDOR.VNDR_NO"
+
+[[relationships]]
+from = "ORDHDR.CUSTNO"
+to = "CUSTMAST.CUSTNO"
+
+[[relationships]]
+from = "ORDHDR.ENTRD_BY"
+to = "EMPL.EMPNO"
+
+[[relationships]]
+from = "ORDHDR.SHIP_WHSE"
+to = "WHSE.WHSE_ID"
+
+[[relationships]]
+from = "ORDDTL.ORDNO"
+to = "ORDHDR.ORDNO"
+
+[[relationships]]
+from = "ORDDTL.ITEM_ID"
+to = "ITEMMAST.ITEM_ID"
+
+[[relationships]]
+from = "INVBAL.WHSE_ID"
+to = "WHSE.WHSE_ID"
+
+[[relationships]]
+from = "INVBAL.ITEM_ID"
+to = "ITEMMAST.ITEM_ID"
+
+[[relationships]]
+from = "PMTS.ORDNO"
+to = "ORDHDR.ORDNO"
+
+[[relationships]]
+from = "SHPMT.ORDNO"
+to = "ORDHDR.ORDNO"
+
+[[relationships]]
+from = "SHPMT.WHSE_ID"
+to = "WHSE.WHSE_ID"
+
+[[relationships]]
+from = "X_AUDIT_LOG.CHG_BY"
+to = "EMPL.EMPNO"
+
+
+# The 15 planted problems, numbered as in make_heldout.py's plant().
+
+[[issues]]
+id = "lines-without-item"
+kind = "orphan"
+table = "ORDDTL"
+description = "Order lines for three items that were deleted"
+query = "SELECT ORDNO, LINE_NO FROM ORDDTL WHERE ITEM_ID NOT IN (SELECT ITEM_ID FROM ITEMMAST)"
+rows = 49
+
+[[issues]]
+id = "orders-without-customer"
+kind = "orphan"
+table = "ORDHDR"
+description = "Orders of two customers that were deleted"
+query = "SELECT ORDNO FROM ORDHDR WHERE CUSTNO NOT IN (SELECT CUSTNO FROM CUSTMAST)"
+rows = 22
+
+[[issues]]
+id = "payments-without-order"
+kind = "orphan"
+table = "PMTS"
+description = "Six payments against order numbers that don't exist"
+query = "SELECT PMT_ID FROM PMTS WHERE ORDNO NOT IN (SELECT ORDNO FROM ORDHDR)"
+rows = 6
+
+[[issues]]
+id = "duplicate-customers"
+kind = "duplicate"
+table = "CUSTMAST"
+description = "Three customers exist twice under different numbers"
+query = """
+SELECT CUSTNO FROM CUSTMAST
+WHERE CNAME IN (SELECT CNAME FROM CUSTMAST GROUP BY CNAME HAVING count(*) > 1)
+"""
+rows = 6
+
+[[issues]]
+id = "duplicate-vendors"
+kind = "duplicate"
+table = "VENDOR"
+description = "Two vendors exist twice under different numbers"
+query = """
+SELECT VNDR_NO FROM VENDOR
+WHERE VNAME IN (SELECT VNAME FROM VENDOR GROUP BY VNAME HAVING count(*) > 1)
+"""
+rows = 4
+
+[[issues]]
+id = "negative-costs"
+kind = "bad_value"
+table = "ITEMMAST"
+description = "Four items have a negative standard cost"
+query = "SELECT ITEM_ID FROM ITEMMAST WHERE STD_COST < 0"
+rows = 4
+
+[[issues]]
+id = "shipped-before-ordered"
+kind = "bad_value"
+table = "ORDHDR"
+description = "Five orders have a ship date before their order date"
+query = "SELECT ORDNO FROM ORDHDR WHERE SHIP_DT < ORD_DT"
+rows = 5
+
+[[issues]]
+id = "future-orders"
+kind = "bad_value"
+table = "ORDHDR"
+description = "Three orders are dated seven years ahead"
+query = "SELECT ORDNO FROM ORDHDR WHERE ORD_DT > '2026-12-31'"
+rows = 3
+
+[[issues]]
+id = "wrong-order-totals"
+kind = "mismatch"
+table = "ORDHDR"
+description = "Five order totals don't match the sum of their lines"
+query = """
+SELECT ORDNO FROM ORDHDR o
+WHERE ORD_TOT != (SELECT sum(EXT_AMT) FROM ORDDTL d WHERE d.ORDNO = o.ORDNO)
+"""
+rows = 5
+
+[[issues]]
+id = "wrong-line-amounts"
+kind = "mismatch"
+table = "ORDDTL"
+description = "Six line amounts are ten times quantity x unit price"
+query = "SELECT ORDNO, LINE_NO FROM ORDDTL WHERE EXT_AMT != QTY * UNIT_PRC"
+rows = 6
+
+[[issues]]
+id = "negative-stock"
+kind = "bad_value"
+table = "INVBAL"
+description = "Four stock balances are below zero"
+query = "SELECT WHSE_ID, ITEM_ID FROM INVBAL WHERE QTY_OH < 0"
+rows = 4
+
+[[issues]]
+id = "broken-emails"
+kind = "bad_value"
+table = "CUSTMAST"
+description = "Three customer emails are missing the @"
+query = "SELECT CUSTNO FROM CUSTMAST WHERE EMAIL_ADDR NOT LIKE '%@%'"
+rows = 3
+
+[[issues]]
+id = "entered-after-leaving"
+kind = "mismatch"
+table = "ORDHDR"
+description = "Four orders were entered by employees after their termination date"
+query = """
+SELECT o.ORDNO FROM ORDHDR o JOIN EMPL e ON e.EMPNO = o.ENTRD_BY
+WHERE o.ORD_DT > e.TERM_DT
+"""
+rows = 4
+
+[[issues]]
+id = "mixed-date-formats"
+kind = "bad_value"
+table = "SHPMT"
+description = "Seven shipment dates are MM/DD/YYYY instead of YYYY-MM-DD"
+query = "SELECT SHP_ID FROM SHPMT WHERE SHP_DT NOT LIKE '____-__-__'"
+rows = 7
+
+[[issues]]
+id = "placeholder-dates"
+kind = "bad_value"
+table = "CUSTMAST"
+description = "Five customers were created on 1900-01-01"
+query = "SELECT CUSTNO FROM CUSTMAST WHERE CRT_DT = '1900-01-01'"
+rows = 5
+
+
+# True findings that follow from the planted problems seen from another angle.
+# Neither credited nor penalized. Decided by hand.
+
+[[allowed]]
+table = "ORDHDR"
+description = "Order total differs from sum(QTY * UNIT_PRC): the wrong totals plus the orders with a wrong line amount"
+query = """
+SELECT ORDNO FROM ORDHDR o
+WHERE ORD_TOT != (SELECT sum(QTY * UNIT_PRC) FROM ORDDTL d WHERE d.ORDNO = o.ORDNO)
+"""
+rows = 11
+
+[[allowed]]
+table = "ORDHDR"
+description = "Orders with a wrong line amount, reported on the order instead of the line"
+query = "SELECT DISTINCT ORDNO FROM ORDDTL WHERE EXT_AMT != QTY * UNIT_PRC"
+rows = 6
+
+[[allowed]]
+table = "ORDHDR"
+description = "Closed orders whose payments don't add up to the total: the wrong totals plus the orders whose payment was keyed to a wrong number"
+query = """
+SELECT ORDNO FROM ORDHDR o
+WHERE STAT = 'C'
+  AND ORD_TOT != coalesce((SELECT sum(AMT) FROM PMTS p WHERE p.ORDNO = o.ORDNO), 0)
+"""
+rows = 11
+
+[[allowed]]
+table = "ORDHDR"
+description = "Closed orders with no payment at all, because their payment was keyed to a wrong number"
+query = """
+SELECT ORDNO FROM ORDHDR o
+WHERE STAT = 'C' AND NOT EXISTS (SELECT 1 FROM PMTS p WHERE p.ORDNO = o.ORDNO)
+"""
+rows = 5
+
+[[allowed]]
+table = "EMPL"
+description = "The two former employees who appear on orders after they left"
+query = """
+SELECT DISTINCT e.EMPNO FROM ORDHDR o JOIN EMPL e ON e.EMPNO = o.ENTRD_BY
+WHERE o.ORD_DT > e.TERM_DT
+"""
+rows = 2
+
+[[allowed]]
+table = "SHPMT"
+description = "Shipments of the orders that shipped before they were placed"
+query = """
+SELECT s.SHP_ID FROM SHPMT s JOIN ORDHDR o ON o.ORDNO = s.ORDNO WHERE o.SHIP_DT < o.ORD_DT
+"""
+rows = 5
