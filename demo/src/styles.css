@@ -130,6 +130,7 @@ table { font-variant-numeric: tabular-nums; }
 .facts { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
 .facts th, .facts td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--rule); text-align: right; font-weight: 400; vertical-align: top; }
 .facts thead th { vertical-align: bottom; line-height: 1.2; color: var(--muted); font-size: 0.8125rem; }
+.facts thead th:first-child { text-align: left; }
 .facts tbody th { text-align: left; font-weight: 600; font-stretch: 90%; min-width: 120px; }
 .wide { margin-top: 24px; }
 .note { margin: 12px 0; }

@@ -73,7 +73,7 @@ export default function CostChart(props: {
     .filter((v) => v >= floor - 1e-9 && (1 - floor < 0.55 || Math.round(v * 10) % 2 === 0));
 
   const points = props.rows.map((row) => ({ row, x: x(row.usd), y: y(row.f1) }));
-  const labels = width ? placeLabels(points, right, y) : new Map<string, Spot>();
+  const labels = width ? placeLabels([...points].sort((a, b) => Number(b.row === props.picked) - Number(a.row === props.picked)), right, y) : new Map<string, Spot>();
   const shown = props.rows.find((r) => label(r) === hover);
 
   return (
@@ -168,7 +168,8 @@ function Key({ rows }: { rows: Summary[] }) {
 interface Spot { x: number; y: number; anchor: "start" | "end" }
 
 /** Puts a name next to each point where it fits, trying a few places. A name
- *  that would land on something else is left out. The tooltip and table have it. */
+ *  that would land on something else is left out. The tooltip and table have it.
+ *  The first points get the best places, so the picked one comes first. */
 function placeLabels(points: { row: Summary; x: number; y: number }[], right: number, y: (v: number) => number) {
   const taken = points.map((p) => ({ x1: p.x - 9, x2: p.x + 9, y1: Math.min(p.y - 9, y(p.row.f1_max)), y2: Math.max(p.y + 9, y(p.row.f1_min)) }));
   const spots = new Map<string, Spot>();
