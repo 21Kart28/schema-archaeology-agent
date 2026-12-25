@@ -353,6 +353,19 @@ def test_the_report_shows_the_condition(tickets):
     assert "## Claims the agent took back\n\n- ticket.about -> machine.id. _not every row_" in text
 
 
+def test_line_breaks_and_pipes_dont_break_the_report(tickets):
+    box = ToolboxV2(tickets)
+    relate(box, "ticket.about", "machine.id", when="kind = 'M'", note="machines |\nnot rooms")
+    box.call("record_issue", {"table": "ticket", "kind": "other", "description": "two\nlines | here",
+                              "evidence_query": "SELECT id FROM ticket"})
+    relate(box, "ticket.id", "machine.id", when="kind\n= 'M'")
+    box.call("retract_claim", {"id": "r2", "reason": "wrong,\n\nsee the notes"})
+    text = render(box.report, tickets)
+    assert "| 0 | machines \\| not rooms |\n" in text
+    assert "`ticket`: two lines | here\n" in text  # a heading may have a |
+    assert "- ticket.id -> machine.id when kind = 'M'. _wrong, see the notes_\n" in text
+
+
 def test_the_check_keeps_the_condition(tickets):
     box = ToolboxV2(tickets)
     relate(box, "ticket.about", "room.id", when="kind = 'R' AND ticket.id > 0")
