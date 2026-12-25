@@ -21,7 +21,7 @@ $ grep -c ok today.txt; grep "new row" today.txt
 27_airport_frequencies_frequencies_of_500_mhz_and_up.sql   3 new rows: 613362, 613365, 613366 (285 known)
 ```
 
-Two of these are plain mistakes made in that month. Old Nabire Airport (26747) was marked closed and still says it has scheduled flights. Runway 240975 had headings of 144.4 and 324.4 degrees, which are opposite, and now has 144 and 32.
+Two of these rows changed in that month in a way that doesn't add up. Old Nabire Airport (26747) was marked closed and still says it has scheduled flights. Runway 240975 had headings of 144.4 and 324.4 degrees, which are opposite, and now has 144 and 32.
 
 Check 27 shows the limit. The agent decided that no airport frequency can be above 500 MHz. The three new rows are 1157, 991 and 1575.42 MHz, on entries labelled DME, ILS-DME and SBAS, which are navigation signals that do use that range. A check is only as good as the finding behind it, so read the `.sql` files before you rely on them.
 

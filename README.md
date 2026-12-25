@@ -4,18 +4,18 @@
 
 [All results](results/RESULTS.md) · [How the benchmark works](docs/benchmark.md) · [Limits](#limits)
 
-**On 44 tables it had never seen, the agent found all 69 relationships and 29 of the 30 planted problems, in three runs out of three with Opus 5.6.** Without tools, in one call, the same model finds about 5 of the problems.
+**On 44 tables it had never seen, the agent found all 69 relationships and 29 of the 30 planted problems, in three runs out of three with Opus 5.6.** It made one false claim per run on average. Without tools, in one call, the same model finds about 5 of the problems and makes 7 false claims.
 
-| Two companies' systems merged, 44 tables | Score | Relationships, of 69 | Problems, of 30 | $ per run |
-|---|---|---|---|---|
-| **Agent**, Opus 5.6 | **0.99** | 69 | 29 | 1.64 |
-| **Agent**, Sonnet 5.6 | **0.97** | 68.7 | 28.3 | 0.87 |
-| **Agent**, Haiku 5.5 | 0.75 | 54.4 | 11.4 | 0.04 |
-| One call, no tools, Opus 5.6 | 0.80 | 64.7 | 5.3 | 0.35 |
-| One call, no tools, Sonnet 5.6 | 0.80 | 65 | 6.3 | 0.16 |
-| Data profiler, no LLM | 0.56 | 46 | 7 | - |
+| Two companies' systems merged, 44 tables | Score | Relationships, of 69 | Problems, of 30 | False claims | $ per run |
+|---|---|---|---|---|---|
+| **Agent**, Opus 5.6 | **0.99** | 69 | 29 | 1.0 | 1.64 |
+| **Agent**, Sonnet 5.6 | **0.97** | 68.7 | 28.3 | 4.0 | 0.87 |
+| **Agent**, Haiku 5.5 | 0.75 | 54.4 | 11.4 | 10.4 | 0.04 |
+| One call, no tools, Opus 5.6 | 0.80 | 64.7 | 5.3 | 7.0 | 0.35 |
+| One call, no tools, Sonnet 5.6 | 0.80 | 65 | 6.3 | 7.0 | 0.16 |
+| Data profiler, no LLM | 0.56 | 46 | 7 | 37 | - |
 
-The database was made for this repo and exists nowhere else, so no model can remember it. Each LLM row is the mean of 3 runs, 5 for Haiku ([ranges](#what-the-results-say)). The score is Verified F1: how much of the truth a system found, marked down for what it made up. 1.00 is everything found and nothing invented.
+The database was made for this repo and exists nowhere else, so no model can remember it. It was made with Claude's help, and every model tested is a Claude model ([limits](#limits)). Each LLM row is the mean of 3 runs, 5 for Haiku ([ranges](#what-the-results-say)). The score is Verified F1: how much of the truth a system found, marked down for what it made up. 1.00 is everything found and nothing invented.
 
 ![One moment of a recorded run, on the replay site: a summary of the agent's reasoning, the query behind its claim, the verifier's answer, and the map of 44 tables it has worked out so far](docs/replay.png)
 
@@ -60,7 +60,7 @@ It's a plain loop on the Anthropic SDK, no agent framework ([`agent.py`](schema_
 
 The database can't be changed: connections are read-only, SQLite has an authorizer on top, Postgres a role without write rights, and every query has a 5 second limit ([`db.py`](schema_archaeology/db.py)).
 
-Every claim goes through a verifier, which runs its own query before accepting it ([`verify.py`](schema_archaeology/verify.py)). **It proves that a claim is possible, not that it's true.** Of the 770 ways to pair a column with a key in the held-out database, it accepts 48, and 20 are real ([measured](results/VERIFIER.md)).
+Every claim goes through a verifier ([`verify.py`](schema_archaeology/verify.py)). For a relationship it runs its own query. For a problem it runs the model's query again and checks that it returns real rows of that table, which shows that the rows exist and not that they're wrong. **So an accepted claim is possible, not proven.** Of the 770 ways to pair a column with a key in the held-out database, it accepts 48, and 20 are real ([measured](results/VERIFIER.md)).
 
 ## What the results say
 
@@ -99,7 +99,7 @@ Mean of 3 to 5 runs per model and database, with the lowest and highest where th
 
 ## What it gets wrong
 
-- **It overlooks what's wrong everywhere.** In Sakila the district and the phone number are blank in every address. No agent run has reported either, though the profiler lists both.
+- **It overlooks what's wrong everywhere.** In Sakila the district and the phone number are blank in every address. No agent run has reported either on its own. Some of the runs that were handed the profiler's list did.
 - **It overlooks what's missing.** Playlists with no tracks show up only if you ask for them. No agent run has found the ones in Chinook.
 - **Haiku 5.5 misses more than a third of the problems** in the held-out database, though it finds nearly every relationship. In five runs it never noticed orders entered by people who had already left, or customers created on 1900-01-01.
 - **It falls for coincidences.** Haiku's 0.11 on the renamed Sakila: customer numbers 1 to 599 fit the city numbers 1 to 600, so it claimed that customers are cities. The verifier accepted it. The run made three relationship claims, all wrong, and stopped after 10 steps.
@@ -140,7 +140,7 @@ $ schema-archaeology data/ourairports.sqlite check checks
 21_runways_headings_of_the_two_ends_of_one_runway_are.sql  1 new row: 240975 (322 known)
 ```
 
-Both are real mistakes made in that month: an airport marked closed that still has scheduled flights, and a runway whose two ends no longer point in opposite directions.
+Both rows changed in that month: an airport was marked closed and still says it has scheduled flights, and a runway's second heading went from 324.4 to 32 degrees, so its two ends no longer point in opposite directions.
 
 ## Run the benchmark
 
