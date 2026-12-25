@@ -85,3 +85,27 @@ def test_mean_and_range_over_runs(sandbox):
     assert (row["f1_min"], row["f1_max"]) == (0.5, 0.9)
     assert row["false_claims"] == 2 and row["rejected"] == 2 and row["steps"] == 20
     assert "| agent | m | 3 | 0.70 (0.50-0.90) |" in evaluate.table([row])
+
+
+def test_a_failed_run_does_not_stop_the_others(sandbox, monkeypatch, capsys):
+    from schema_archaeology.llm import FakeLLM
+
+    class Flaky(FakeLLM):
+        made = 0
+
+        def __init__(self, model, effort):
+            super().__init__([[("finish", {"summary": "done"})]])
+            Flaky.made += 1
+            self.broken = Flaky.made == 1
+
+        def complete(self, *args):
+            if self.broken:
+                raise RuntimeError("rate limited")
+            return super().complete(*args)
+
+    monkeypatch.setattr(evaluate, "ClaudeLLM", Flaky)
+    evaluate.evaluate(["heldout"], ["agent"], ["m"], 2, 5.0, 60, "medium")
+    assert "run1 failed: RuntimeError: rate limited" in capsys.readouterr().out
+    folder = sandbox / "results/heldout/agent@m"
+    assert not (folder / "run1/score.json").exists()
+    assert (folder / "run2/score.json").exists()

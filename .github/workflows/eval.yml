@@ -1,11 +1,16 @@
 # Runs the LLM systems on the benchmark and saves what they did.
 #
-# This spends API credit, so it only ever starts by hand: Actions tab, "eval",
-# Run workflow. It needs a repository secret called ANTHROPIC_API_KEY.
-# max_usd is a hard stop: once that much is spent, no new run starts.
+# This spends API credit, so it never starts by itself. Two ways to start it:
+#   - Actions tab, "eval", Run workflow (once this file is on main)
+#   - push a branch called run-eval. The settings then come from
+#     eval-request.env in that branch.
+# It needs a repository secret called ANTHROPIC_API_KEY.
 #
-# The results come back two ways: as a downloadable artifact, and as a branch
-# called eval-results-<run number> that can be opened as a pull request.
+# max_usd is a hard stop for the whole evaluation. Each database runs as its
+# own job, in parallel, with an equal share of it.
+#
+# Each job pushes what it produced to a branch called
+# eval-results-<run number>-<database>, including a log of what happened.
 name: eval
 
 on:
@@ -30,8 +35,10 @@ on:
         description: Model effort
         default: medium
       max_usd:
-        description: Stop starting runs after this many dollars
+        description: Stop starting runs after this many dollars in total
         default: "5"
+  push:
+    branches: [run-eval]
 
 permissions:
   contents: write
@@ -39,7 +46,11 @@ permissions:
 jobs:
   eval:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [chinook_seeded, sakila_seeded, chinook_obf, sakila_obf, heldout]
     services:
       postgres:
         image: postgres:16
@@ -54,15 +65,39 @@ jobs:
       PGHOST: localhost
       PGUSER: postgres
       PGPASSWORD: postgres
+      DATASET: ${{ matrix.dataset }}
+      # inputs are passed through the environment, never pasted into a script
+      SYSTEMS: ${{ inputs.systems }}
+      DATASETS: ${{ inputs.datasets }}
+      MODELS: ${{ inputs.models }}
+      RUNS: ${{ inputs.runs }}
+      STEPS: ${{ inputs.steps }}
+      EFFORT: ${{ inputs.effort }}
+      MAX_USD: ${{ inputs.max_usd }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Read the settings from eval-request.env
+        if: github.event_name == 'push'
+        run: grep -E '^[A-Z_]+=[A-Za-z0-9_.,-]+$' eval-request.env >> "$GITHUB_ENV"
+
+      - name: Is this database part of the request?
+        id: wanted
+        run: |
+          case ",$DATASETS," in
+            *",$DATASET,"*) echo "yes=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "$DATASET was not requested" ;;
+          esac
+
       - uses: actions/setup-python@v5
+        if: steps.wanted.outputs.yes
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev]"
 
       - name: Build the benchmark databases
+        if: steps.wanted.outputs.yes
         run: |
+          pip install -q -e ".[dev]"
           psql -q -d postgres -f docker/init.sql
           python scripts/load_samples.py
           python scripts/seed_issues.py
@@ -70,33 +105,32 @@ jobs:
           python scripts/make_heldout.py
 
       - name: Run the evaluation
+        if: steps.wanted.outputs.yes
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          # inputs are passed through the environment, never pasted into the script
-          SYSTEMS: ${{ inputs.systems }}
-          DATASETS: ${{ inputs.datasets }}
-          MODELS: ${{ inputs.models }}
-          RUNS: ${{ inputs.runs }}
-          STEPS: ${{ inputs.steps }}
-          EFFORT: ${{ inputs.effort }}
-          MAX_USD: ${{ inputs.max_usd }}
         run: |
-          python -m schema_archaeology.evaluate --systems "$SYSTEMS" --datasets "$DATASETS" \
+          set -o pipefail
+          mkdir -p results/logs
+          log="results/logs/eval-${{ github.run_number }}-$DATASET.txt"
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "The ANTHROPIC_API_KEY repository secret is empty or missing." | tee "$log"
+            exit 1
+          fi
+          # this database's share of the cap
+          count=$(echo "$DATASETS" | tr ',' '\n' | grep -c .)
+          share=$(python -c "print(round($MAX_USD / $count, 2))")
+          echo "systems=$SYSTEMS models=$MODELS runs=$RUNS steps=$STEPS effort=$EFFORT cap=\$$share" | tee "$log"
+          python -m schema_archaeology.evaluate --systems "$SYSTEMS" --datasets "$DATASET" \
             --models "$MODELS" --runs "$RUNS" --steps "$STEPS" --effort "$EFFORT" \
-            --max-usd "$MAX_USD"
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: results
-          path: results/
+            --max-usd "$share" 2>&1 | tee -a "$log"
 
       - name: Push the results to a branch
-        if: always()
+        if: always() && steps.wanted.outputs.yes
         run: |
+          branch="eval-results-${{ github.run_number }}-$DATASET"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "eval-results-${{ github.run_number }}"
-          git add results README.md
-          git commit -m "Add eval results from run ${{ github.run_number }}" || exit 0
-          git push origin "eval-results-${{ github.run_number }}"
+          git checkout -b "$branch"
+          git add results
+          git commit -q -m "Add eval results for $DATASET from run ${{ github.run_number }}" || exit 0
+          git push origin "$branch"

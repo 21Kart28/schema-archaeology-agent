@@ -61,6 +61,7 @@ def run_system(system, db, llm, trace, limits):
 
 def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=False):
     spent = 0.0
+    failures = 0
     for dataset in datasets:
         truth = load_truth(dataset)
         for system in systems:
@@ -80,7 +81,16 @@ def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=Fals
                     llm = ClaudeLLM(model, effort) if uses_llm else None
                     trace = Trace(folder / "trace.jsonl") if uses_llm else None
                     limits = Limits(steps=steps, usd=min(5.0, max_usd - spent))
-                    report = run_system(system, db, llm, trace, limits)
+                    try:
+                        report = run_system(system, db, llm, trace, limits)
+                    except Exception as e:  # an API error shouldn't lose the other runs
+                        failures += 1
+                        print(f"{dataset} {label} run{n} failed: {type(e).__name__}: {e}")
+                        db.close()
+                        if failures >= 3:
+                            print("three runs failed, stopping")
+                            return spent
+                        continue
                     result = score(report, truth, db)
                     db.close()
                     spent += report.get("run", {}).get("usd", 0)
