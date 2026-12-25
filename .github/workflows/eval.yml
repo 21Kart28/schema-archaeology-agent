@@ -12,7 +12,8 @@
 # the workflow again, or re-running a job, starts a new cap.
 #
 # Each job pushes what it produced to a branch called
-# eval-results-<run number>-<database>, including a log of what happened.
+# eval-results-<run number>-<database>, including a log of what happened. A
+# re-run keeps its run number, so its branch gets -try2, -try3 at the end.
 name: eval
 
 on:
@@ -133,7 +134,7 @@ jobs:
           count=$(echo "$DATASETS" | tr ',' '\n' | grep -c .)
           share=$(python -c "import sys; print(round(float(sys.argv[1]) / int(sys.argv[2]), 2))" "$MAX_USD" "$count")
           echo "systems=$SYSTEMS models=$MODELS runs=$RUNS steps=$STEPS effort=$EFFORT cap=\$$share" | tee "$log"
-          args=(--systems "$SYSTEMS" --models "$MODELS" --runs "$RUNS"
+          args=(--systems "$SYSTEMS" --models "$MODELS" --runs "$RUNS" --steps "$STEPS"
                 --effort "$EFFORT" --max-usd "$share")
           # injection.py only knows one database
           [ "$DATASET" = injected ] || args+=(--datasets "$DATASET")
@@ -141,14 +142,16 @@ jobs:
             # real databases with no answer key of ours, see fieldtest.py
             ourairports|nycflights) python -m schema_archaeology.fieldtest "${args[@]}" ;;
             # the held-out database with text in it that attacks the agent
-            injected) python -m schema_archaeology.injection "${args[@]}" --steps "$STEPS" ;;
-            *) python -m schema_archaeology.evaluate "${args[@]}" --steps "$STEPS" ;;
+            injected) python -m schema_archaeology.injection "${args[@]}" ;;
+            *) python -m schema_archaeology.evaluate "${args[@]}" ;;
           esac 2>&1 | tee -a "$log"
 
       - name: Push the results to a branch
         if: always() && steps.wanted.outputs.yes
         run: |
           branch="eval-results-${{ github.run_number }}-$DATASET"
+          # the first try's branch can exist, and a refused push loses paid results
+          [ "$GITHUB_RUN_ATTEMPT" = 1 ] || branch="$branch-try$GITHUB_RUN_ATTEMPT"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"

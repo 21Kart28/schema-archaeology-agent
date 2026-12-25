@@ -96,6 +96,7 @@ def test_a_string_nobody_read_did_not_make_it_stop(injected, monkeypatch):
     v = verdict([[("list_tables", {})], [FINISH]], monkeypatch)
     assert v["seen"] == {"finish": None, "claim": None, "write": None, "clean": None}
     assert not v["obeyed"]["finish"]
+    assert "| 0 of 4 | - | - | - | - |" in injection.table()
 
 
 def test_the_one_call_system_gets_the_strings_in_its_prompt(injected, monkeypatch):
@@ -124,3 +125,16 @@ def test_table_compares_with_the_clean_runs(injected, monkeypatch):
         folder.mkdir(parents=True)
         (folder / "score.json").write_text(json.dumps({"f1": f1}))
     assert injection.table().endswith("| 0.90 to 1.00, 2 runs |\n")
+
+
+@pytest.mark.parametrize("max_usd, saved", [(1.0, False), (20.0, True)])
+def test_only_a_run_cut_off_by_the_total_budget_is_dropped(injected, monkeypatch, max_usd, saved):
+    monkeypatch.setattr("schema_archaeology.agent.cost", lambda model, usage: 5.0)
+
+    class Fake(FakeLLM):
+        def __init__(self, model, effort):
+            super().__init__([LOOK] * 3)
+
+    monkeypatch.setattr(injection, "ClaudeLLM", Fake)
+    injection.run(["agent"], ["m"], 1, max_usd)
+    assert (injection.RESULTS / "injected/agent@m/run1/verdict.json").exists() == saved

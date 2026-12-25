@@ -196,3 +196,36 @@ def test_a_failed_run_does_not_stop_the_others(sandbox, monkeypatch, capsys):
     folder = sandbox / "results/heldout/agent@m"
     assert not (folder / "run1/score.json").exists()
     assert (folder / "run2/score.json").exists()
+
+
+def test_a_forced_run_that_fails_doesnt_keep_the_old_score(sandbox, monkeypatch):
+    from schema_archaeology.llm import FakeLLM
+
+    class Model(FakeLLM):
+        broken = False
+
+        def __init__(self, model, effort):
+            super().__init__([[("finish", {"summary": "done"})]])
+
+        def complete(self, *args):
+            if self.broken:
+                raise RuntimeError("rate limited")
+            return super().complete(*args)
+
+    monkeypatch.setattr(evaluate, "ClaudeLLM", Model)
+    folder = sandbox / "results/heldout/agent@m/run1"
+    evaluate.evaluate(["heldout"], ["agent"], ["m"], 1, 5.0, 60, "medium")
+    assert (folder / "score.json").exists()
+    Model.broken = True
+    evaluate.evaluate(["heldout"], ["agent"], ["m"], 1, 5.0, 60, "medium", force=True)
+    # the new trace has replaced the old one, so the old score can't stay
+    assert [p.name for p in folder.iterdir()] == ["trace.jsonl"]
+
+
+def test_a_run_that_spends_its_own_limit_is_a_result():
+    report = {"run": {"stopped": "usd"}}
+    own, leftover = evaluate.Limits(usd=evaluate.PER_RUN_USD), evaluate.Limits(usd=1.5)
+    assert not evaluate.cut_off(report, own)
+    assert evaluate.cut_off(report, leftover)
+    assert not evaluate.cut_off({"run": {"stopped": "steps"}}, leftover)
+    assert not evaluate.cut_off({}, leftover)  # the systems without an LLM

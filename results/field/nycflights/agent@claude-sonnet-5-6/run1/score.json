@@ -1,0 +1,22 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier",
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa"
+ ],
+ "missed": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "wrongly_rejected": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "to_check": [],
+ "issues_to_check": [
+  "flights: dest is BQN, PSE, SJU or STT, which have no row in airports. (7602 rows)",
+  "weather: wind_speed of about 1048 mph is physically impossible. (1 rows)",
+  "airports: US airports with wrong coordinates: DVT and MYF have positive longitude and Chinese time zone; EEN (New Hampshire) is at lat 72, lon 43. (3 rows)",
+  "planes: A330-223 is a twin-engine aircraft but these rows list 3 engines. (2 rows)",
+  "airports: Same airport stored twice: UST repeats SGJ (same name and coordinates), and IDL (Idlewild, former name) repeats JFK. (2 rows)"
+ ]
+}

@@ -3,7 +3,7 @@
 
 import { aboutDatabase, aboutSystem, modelName, sortDatabases } from "./about.ts";
 import { type Summary, label } from "./data.ts";
-import { count, dollars, f1, percent } from "./format.ts";
+import { allRuns, count, dollars, f1, percent } from "./format.ts";
 
 export interface Headline {
   dataset: string;
@@ -38,22 +38,20 @@ const agentName = (r: Summary) =>
 /** One run is weak evidence, so the sentence says when there is only one. */
 const spread = (r: Summary) => {
   if (r.runs === 1) return r.model ? " in its only run" : "";
-  return f1(r.f1_min) === f1(r.f1_max) ? ` in all ${r.runs} runs` : ` (${f1(r.f1_min)} to ${f1(r.f1_max)} over ${r.runs} runs)`;
+  return f1(r.f1_min) === f1(r.f1_max) ? ` in ${allRuns(r.runs)}` : ` (${f1(r.f1_min)} to ${f1(r.f1_max)} over ${r.runs} runs)`;
 };
 
-const falseClaims = (r: Summary) => {
-  if (r.false_claims === 0) return "made no false claims";
+/** The numbers of several runs are means. Only a share of 100% and a count of 0
+ *  say the same about every run. */
+function foundText(r: Summary): string {
+  const found = `found ${percent(r.relationship_recall)} of the links between tables and ` +
+    `${percent(r.issue_recall)} of the planted data problems`;
+  const varies = r.runs > 1 && (r.relationship_recall < 1 || r.issue_recall < 1);
+  if (r.false_claims === 0) return `${found}, ${varies ? "on average, " : ""}and made no false claims`;
   const number = count(r.false_claims);
-  return `made ${number} false ${number === "1" ? "claim" : "claims"}${r.runs > 1 ? " per run" : ""}`;
-};
-
-/** The shares are means, and only a mean of 100% says the same about every run. */
-const mean = (r: Summary) =>
-  r.runs > 1 && (r.relationship_recall < 1 || r.issue_recall < 1) ? "on average " : "";
-
-const foundText = (r: Summary) =>
-  `found ${mean(r)}${percent(r.relationship_recall)} of the links between tables and ` +
-  `${percent(r.issue_recall)} of the planted data problems, and ${falseClaims(r)}`;
+  return `${found}, and made ${number} false ${number === "1" ? "claim" : "claims"}` +
+    (r.runs > 1 ? " per run, on average" : "");
+}
 
 export function headline(rows: Summary[]): Headline | null {
   const datasets = sortDatabases(rows.map((r) => r.dataset));
@@ -103,15 +101,16 @@ export function headline(rows: Summary[]): Headline | null {
         (side === "same" ? "scores the same." : `does better, at ${f1(oneCall.f1)}.`),
     );
   }
-  sentences.push(`A run costs about ${dollars(agent.usd)}.`);
+  sentences.push(agent.runs === 1 ? `The run cost ${dollars(agent.usd)}.` : `A run costs about ${dollars(agent.usd)}.`);
   return { dataset, star: agent, rows: ranked(mine, agent), sentences };
 }
 
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-/** The best row of each system, best score first. Shows the star's own row for its system. */
+/** The best row of each system, best score first. Shows the star's own row for its system.
+ *  A variant that only measures a part of the agent isn't a competitor. The scoreboard has it. */
 function ranked(rows: Summary[], star: Summary): Summary[] {
-  const systems = [...new Set(rows.map((r) => r.system))];
+  const systems = [...new Set(rows.filter((r) => kind(r) !== "test" || r === star).map((r) => r.system))];
   return systems
     .map((s) => (s === star.system ? star : best(rows.filter((r) => r.system === s))!))
     .sort((a, b) => b.f1 - a.f1 || label(a).localeCompare(label(b)));

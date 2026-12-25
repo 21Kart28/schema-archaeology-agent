@@ -66,6 +66,27 @@ def run_system(system, db, llm, trace, limits):
     raise ValueError(f"no such system: {system}")
 
 
+def empty(folder):
+    """Make the folder for a run, without what an earlier run left in it.
+
+    With --force there can be a score from last time. The trace is overwritten
+    from the first call on, so if the new run then isn't saved, the old score
+    would sit next to a trace it has nothing to do with.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    for file in folder.glob("*.json*"):
+        file.unlink()
+
+
+def cut_off(report, limits):
+    """Did the money for the whole evaluation run out in the middle of this run?
+
+    Scoring it would punish it for coming last. PER_RUN_USD is something else:
+    that's the run's own limit, like its steps, and hitting it is a result.
+    """
+    return report.get("run", {}).get("stopped") == "usd" and limits.usd < PER_RUN_USD
+
+
 def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=False):
     spent = 0.0
     failures = 0
@@ -83,7 +104,7 @@ def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=Fals
                     if uses_llm and spent >= max_usd:
                         print(f"skipping {dataset} {label} run{n}: spending cap reached")
                         continue
-                    folder.mkdir(parents=True, exist_ok=True)
+                    empty(folder)
                     db = connect(DATASETS[dataset])
                     llm = ClaudeLLM(model, effort) if uses_llm else None
                     trace = Trace(folder / "trace.jsonl") if uses_llm else None
@@ -110,16 +131,15 @@ def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=Fals
                             print("three runs failed, stopping")
                             return spent
                         continue
-                    if run.get("stopped") == "usd" and limits.usd < PER_RUN_USD:
-                        # It ran out of the evaluation's money, not its own.
-                        # Scoring it would punish it for coming last.
+                    if cut_off(report, limits):
                         print(f"{dataset} {label} run{n} was cut off by the spending cap, "
                               f"not saved. Spent ${spent:.2f}.")
                         db.close()
                         continue
+                    # saved first, it was paid for even if scoring it fails
+                    save(folder / "report.json", report)
                     result = score(report, truth, db)
                     db.close()
-                    save(folder / "report.json", report)
                     save(folder / "score.json", result)
                     print(f"{dataset:15} {label:32} run{n}  F1 {result['f1']:.2f}  "
                           f"spent ${spent:.2f}")

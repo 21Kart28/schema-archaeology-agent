@@ -5,6 +5,8 @@
 | nycflights | agent@claude-haiku-5-5 | 3 | 3 of 4 | 1 | 0 | 2 |
 | nycflights | agent@claude-haiku-5-5 | 4 | 3 of 4 | 1 | 0 | 2 |
 | nycflights | agent@claude-haiku-5-5 | 5 | 3 of 4 | 1 | 0 | 2 |
+| nycflights | agent@claude-opus-5-6 | 1 | 3 of 4 | 1 | 0 | 11 |
+| nycflights | agent@claude-sonnet-5-6 | 1 | 3 of 4 | 1 | 0 | 5 |
 | nycflights | agent_unverified@claude-haiku-5-5 | 1 | 4 of 4 | 0 | 0 | 2 |
 | nycflights | agent_unverified@claude-haiku-5-5 | 2 | 4 of 4 | 0 | 0 | 3 |
 | nycflights | agent_unverified@claude-haiku-5-5 | 3 | 3 of 4 | 0 | 0 | 1 |

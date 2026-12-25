@@ -1,0 +1,28 @@
+{
+ "documented": 4,
+ "found": [
+  "flights.carrier -> airlines.carrier",
+  "flights.origin -> airports.faa",
+  "flights.dest -> airports.faa"
+ ],
+ "missed": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "wrongly_rejected": [
+  "flights.tailnum -> planes.tailnum"
+ ],
+ "to_check": [],
+ "issues_to_check": [
+  "flights: dest codes BQN, SJU, STT, PSE (Puerto Rico / Virgin Islands) are missing from airports (7602 rows)",
+  "flights: tailnum is not in planes (mostly carriers AA and MQ) (50094 rows)",
+  "weather: Impossible wind_speed of 1048 mph (1 rows)",
+  "weather: JFK temp 13.1F / dewp 12.02 in May between hours of 57F: Celsius values stored as Fahrenheit (1 rows)",
+  "airports: US airports with wrong coordinates: DVT and MYF lost the minus sign on lon (and got a China time zone); EEN (New Hampshire) has lat/lon 72.27/42.90 swapped with lost sign (3 rows)",
+  "airports: Same airport stored twice under another code: IDL=JFK, UST=SGJ, EGA=EGE, STG=PBV (4 rows)",
+  "planes: Airbus A330-223 is a twin-jet but engines is 3 (2 rows)",
+  "planes: Tail numbers flown by airlines on scheduled jet routes are described as tiny private planes or helicopters (under 20 seats, e.g. Cessna 150, Robinson R66) (39 rows)",
+  "planes: Boeing 737-524 with build year 1965, before the 737 first flew (1967) (1 rows)",
+  "flights: Distance to EGE differs for the same route (EWR 1725 vs 1726, JFK 1746 vs 1747); rows with the less common value (95 rows)",
+  "planes: Same manufacturer spelled several ways: AIRBUS INDUSTRIE vs AIRBUS, MCDONNELL DOUGLAS AIRCRAFT CO / CORPORATION vs MCDONNELL DOUGLAS, with shared models (517 rows)"
+ ]
+}
