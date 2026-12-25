@@ -5,6 +5,7 @@ A report goes stale. `checks` turns each confirmed finding into a `.sql` file th
 This is a real run. The agent (Opus 5.6) explored the OurAirports data of December 25, 2026. The checks were written against the same data as it was on November 21, then run on the December version:
 
 ```
+$ python scripts/load_field.py              # December, and nycflights13
 $ python scripts/load_field.py --november
 $ schema-archaeology data/ourairports_nov.sqlite checks results/field/ourairports/agent@claude-opus-5-6/run1/report.json -o checks
 wrote 34 checks to checks
