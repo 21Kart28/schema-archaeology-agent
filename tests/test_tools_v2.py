@@ -99,6 +99,19 @@ def test_a_claim_gets_an_id_and_can_be_taken_back(shop):
         ("relationship", "r1", "wrong table"), ("issue", "i1", "a refund")]
 
 
+def test_a_restored_notebook_does_not_give_out_an_id_twice(shop):
+    box = ToolboxV2(shop)
+    relate(box, "orders.customer_id", "customer.id")
+    box.call("record_issue", NEGATIVE)
+    box.call("retract_claim", {"id": "r1", "reason": "wrong table"})
+    # as explore --resume does it: the report went through a file, the toolbox is new
+    again = ToolboxV2(shop)
+    again.restore(json.loads(json.dumps(box.report)))
+    assert relate(again, "orders.customer_id", "customer.id")[0].startswith("accepted as r2 (")
+    assert again.call("record_issue", NEGATIVE)[0].startswith("accepted as i2,")
+    assert [c["id"] for c in again.report["retracted"]] == ["r1"]
+
+
 def test_two_claims_from_one_column_are_pointed_out(tickets):
     box = ToolboxV2(tickets)
     relate(box, "ticket.about", "badge.no", when="kind = 'R'")

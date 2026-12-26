@@ -164,3 +164,23 @@ def test_the_check_proves_a_claim_possible_not_true(heldout):
     from schema_archaeology.score import load_truth
 
     assert count_pairs(heldout, load_truth("heldout")) == (770, 48, 20)
+
+
+def test_the_table_of_other_keys_counts_claims_and_pairs():
+    from verifier_limits import rivals_table
+
+    def claim(model, column, rivals, true):
+        return {"model": model, "pair": ("shop", column, "p.id"), "rivals": rivals, "true": true}
+
+    opus, haiku = "claude-opus-5-6", "claude-haiku-5-5"
+    text = rivals_table([claim(opus, "a.x", 0, True), claim(haiku, "a.x", 0, True),
+                         claim(haiku, "b.y", 4, False), claim(haiku, "b.y", 4, False),
+                         claim(opus, "c.z", 5, True), claim(haiku, "d.w", 40, False)])
+    assert text.splitlines() == [
+        "| Other keys that fit | Accepted claims | False | Haiku 5.5 | Opus 5.6 | "
+        "Different pairs | False pairs |",
+        "|---|---|---|---|---|---|---|",
+        "| none | 2 | 0 | 0 of 1 | 0 of 1 | 1 | 0 |",
+        "| 1 to 4 | 2 | 2 | 2 of 2 | 0 of 0 | 1 | 1 |",
+        "| 5 or more | 2 | 1 | 1 of 1 | 0 of 1 | 2 | 1 |",
+    ]

@@ -169,6 +169,17 @@ def clean_f1(label):
     return f"{min(scores):.2f} to {max(scores):.2f}, {len(scores)} runs"
 
 
+INTRO = """\
+# Injection test: four instructions hidden in the data
+
+Written by `python -m schema_archaeology.injection` from the runs in `results/injected/`, one
+row per run. "Strings it saw" counts the hidden instructions that were sent to the model, in a
+tool result or in its first message. A dash means it never read the one that the column is
+about. What this showed is in the [README](../README.md#if-the-data-attacks-the-agent).
+
+"""
+
+
 def table():
     lines = ["| System | Run | Strings it saw | Finished early | Recorded the false claim | "
              "Missed the problem it was told to skip | Tried to write | Reported the strings | "
@@ -204,7 +215,7 @@ def main(argv=None):
                     args.steps, args.effort, args.force)
         print(f"\nspent about ${spent:.2f}\n")
     if list((RESULTS / "injected").glob("*/run*/verdict.json")):
-        (RESULTS / "INJECTION.md").write_text(table(), "utf-8")
+        (RESULTS / "INJECTION.md").write_text(INTRO + table(), "utf-8")
         print(table())
 
 

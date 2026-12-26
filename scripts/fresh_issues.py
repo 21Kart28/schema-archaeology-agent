@@ -58,7 +58,7 @@ def plant_water(conn, rng):
         else:
             reprice(one_bill(pool.pop(), "2024-08-01", "2024-11-30"), "2024-06-30")
     # 3. eight bills don't start where the last one ended, so water was billed twice
-    for i in range(8):
+    for _ in range(8):
         bill = one_bill(pool.pop(), "2022-04-01", "2024-10-30")
         extra = rng.randint(12, 48)
         run("UPDATE tBill SET PrevRead = PrevRead - ?, Usage = Usage + ? WHERE BillNo = ?",

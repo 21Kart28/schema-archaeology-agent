@@ -3,11 +3,15 @@
 The agent loop needs one thing: complete(system, messages, tools) -> Reply.
 ClaudeLLM does that with the Anthropic API. FakeLLM does it by replaying a
 list of tool calls written down in advance, so the loop can be tested with no
-network, no key and no cost.
+network, no key and no cost. ReplayLLM does it with the model's side of a run
+that was recorded.
 """
 
+import json
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol
 
 DEFAULT_MODEL = "claude-opus-5-6"
 
@@ -41,6 +45,14 @@ class Reply:
     usage: dict = field(default_factory=dict)
     seconds: float = 0.0
     thinking: str = ""  # the API's summary of the model's reasoning, for the trace
+
+
+class LLM(Protocol):
+    """What the agent loop asks of a model. The three classes below all fit."""
+
+    model: str
+
+    def complete(self, system: str, messages: list[dict], tools: list[dict]) -> Reply: ...
 
 
 def cost(model, usage):
@@ -153,3 +165,26 @@ class FakeLLM:
         ]
         content = [{"type": "tool_use", **call} for call in calls]
         return Reply(content, calls, "", "tool_use", {"input": 10, "output": 5})
+
+
+class ReplayLLM:
+    """Plays back the model's side of a recorded run, from its trace.jsonl.
+
+    The tool calls, token counts and stop reasons are the recorded ones. So the
+    loop does again what it did then, at the same price, and the tool results it
+    gets can be compared with the recorded ones. skip leaves out the first
+    replies, for a run that goes on from a saved state.
+    """
+
+    def __init__(self, trace_path, skip=0):
+        events = [json.loads(line) for line in Path(trace_path).read_text("utf-8").splitlines()]
+        self.model = events[0]["model"]
+        self.replies = [e for e in events if e["type"] == "model"][skip:]
+        self.requests = []
+
+    def complete(self, system, messages, tools):
+        self.requests.append({"system": system, "messages": list(messages), "tools": tools})
+        e = self.replies.pop(0)
+        content = [{"type": "text", "text": e["text"]}] if e["text"] else []
+        content += [{"type": "tool_use", **call} for call in e["calls"]]
+        return Reply(content, e["calls"], e["text"], e["stop_reason"], e["usage"])

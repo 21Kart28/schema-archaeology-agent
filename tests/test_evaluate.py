@@ -17,9 +17,9 @@ def sandbox(tmp_path, heldout_path, monkeypatch):
 
 
 def test_no_llm_systems_run_once_and_are_saved(sandbox):
-    spent = evaluate.evaluate(["heldout"], ["name_heuristic", "profiler"], ["m"], 3, 5.0, 60,
-                              "medium")
-    assert spent == 0
+    spent, failures = evaluate.evaluate(["heldout"], ["name_heuristic", "profiler"], ["m"], 3,
+                                        5.0, 60, "medium")
+    assert (spent, failures) == (0, 0)
     runs = sorted(p.relative_to(sandbox).as_posix() for p in sandbox.glob("results/*/*/*"))
     assert runs == ["results/heldout/name_heuristic/run1", "results/heldout/profiler/run1"]
     result = json.loads((sandbox / "results/heldout/profiler/run1/score.json").read_text())
@@ -48,7 +48,7 @@ def test_llm_runs_stop_at_the_spending_cap(sandbox, monkeypatch, capsys):
             return reply
 
     monkeypatch.setattr(evaluate, "ClaudeLLM", Paid)
-    spent = evaluate.evaluate(["heldout"], ["agent"], ["claude-opus-5-6"], 3, 3.0, 60, "medium")
+    spent, _ = evaluate.evaluate(["heldout"], ["agent"], ["claude-opus-5-6"], 3, 3.0, 60, "medium")
     # run 1 and run 2 cost $2 each. Run 3 never starts: $4 is past the $3 cap.
     assert spent == 4.0
     assert "run3: spending cap reached" in capsys.readouterr().out
@@ -96,7 +96,8 @@ def test_a_run_gets_no_more_than_what_is_left(sandbox, monkeypatch):
 
     monkeypatch.setattr(evaluate, "ClaudeLLM", Paid)
     # run 1 spends $3. Run 2 has $1 left, so it's cut off after one step.
-    assert evaluate.evaluate(["heldout"], ["agent"], ["m"], 2, 4.0, 60, "medium") == 4.0
+    # that is the cap doing its work, not a failure
+    assert evaluate.evaluate(["heldout"], ["agent"], ["m"], 2, 4.0, 60, "medium") == (4.0, 0)
     # and a run that was cut off for coming last isn't a result
     folder = sandbox / "results/heldout/agent@m"
     assert (folder / "run1/score.json").exists()
@@ -190,12 +191,27 @@ def test_a_failed_run_does_not_stop_the_others(sandbox, monkeypatch, capsys):
             return super().complete(*args)
 
     monkeypatch.setattr(evaluate, "ClaudeLLM", Flaky)
-    evaluate.evaluate(["heldout"], ["agent"], ["m"], 2, 5.0, 60, "medium")
+    assert evaluate.evaluate(["heldout"], ["agent"], ["m"], 2, 5.0, 60, "medium") == (0, 1)
     assert "run1 hit an API error, spent $0.00. RuntimeError: rate limited" in (
         capsys.readouterr().out)
     folder = sandbox / "results/heldout/agent@m"
     assert not (folder / "run1/score.json").exists()
     assert (folder / "run2/score.json").exists()
+
+
+def test_the_command_ends_with_1_when_a_run_failed(sandbox, monkeypatch, capsys):
+    def broken(db):
+        raise RuntimeError("no such column")
+
+    monkeypatch.setattr(evaluate, "run_profiler", broken)
+    with pytest.raises(SystemExit) as stopped:
+        evaluate.main(["--datasets", "heldout", "--systems", "name_heuristic,profiler"])
+    assert stopped.value.code == "1 of the runs failed and are not in the tables"
+    out = capsys.readouterr().out
+    assert "heldout profiler run1 failed: RuntimeError: no such column" in out
+    # the other system's run is saved and in the table
+    assert "| name_heuristic | - | 1 | 0.54 |" in out
+    evaluate.main(["--datasets", "heldout", "--systems", "name_heuristic"])
 
 
 def test_a_forced_run_that_fails_doesnt_keep_the_old_score(sandbox, monkeypatch):
@@ -229,3 +245,22 @@ def test_a_run_that_spends_its_own_limit_is_a_result():
     assert evaluate.cut_off(report, leftover)
     assert not evaluate.cut_off({"run": {"stopped": "steps"}}, leftover)
     assert not evaluate.cut_off({}, leftover)  # the systems without an LLM
+
+
+def test_every_database_has_its_place_on_the_results_page():
+    assert sorted(evaluate.PAGE_ORDER) == sorted(evaluate.DATASETS)
+
+
+def test_the_readme_says_how_many_model_runs_there_are_and_what_they_cost(sandbox):
+    assert evaluate.bill() == ""
+    for folder, run in [("heldout/agent@claude-opus-5-6/run1", {"usd": 0.5}),
+                        ("heldout/agent@claude-opus-5-6/run2", {"usd": 0.25}),
+                        # the field test's runs are in other folders, and count
+                        ("field/nycflights/agent@claude-haiku-5-5/run1", {"usd": 0.014}),
+                        ("heldout/profiler/run1", None)]:
+        (sandbox / "results" / folder).mkdir(parents=True)
+        evaluate.save(sandbox / "results" / folder / "report.json", {"run": run} if run else {})
+    assert evaluate.bill() == ("Behind this page are 3 model runs that cost $0.76 together: "
+                               "2 with Opus 5.6 ($0.75), 1 with Haiku 5.5 ($0.01).")
+    evaluate.write_summary()
+    assert "3 model runs" in (sandbox / "README.md").read_text("utf-8")

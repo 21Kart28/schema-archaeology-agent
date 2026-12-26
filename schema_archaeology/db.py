@@ -8,6 +8,7 @@ import re
 import sqlite3
 import time
 from pathlib import Path
+from typing import Protocol
 
 import psycopg
 
@@ -18,6 +19,10 @@ MAX_VALUE = 1_000_000  # bytes in one SQLite value
 
 class QueryError(Exception):
     pass
+
+
+class QueryTimeout(QueryError):
+    """The time limit cut the query off. That says nothing about the data."""
 
 
 def check_select(query):
@@ -45,7 +50,24 @@ def fetch(cursor, limit, cap):
     }
 
 
-def connect(target):
+class Database(Protocol):
+    """What the rest of the code asks of a database. SQLiteDB and PostgresDB both fit.
+
+    Tables come as {"name", "type"}, a description as {"name", "columns", "primary_key",
+    "foreign_keys"}, rows as {"columns", "rows", "truncated"}.
+    """
+
+    timeout: float  # seconds one query may take
+
+    def list_tables(self) -> list[dict]: ...
+    def describe_table(self, table: str) -> dict: ...
+    def sample_rows(self, table: str, limit: int = 5) -> dict: ...
+    def run_select(self, query: str, limit: int = MAX_ROWS, cap: int = MAX_ROWS) -> dict: ...
+    def role_warning(self) -> str | None: ...
+    def close(self) -> None: ...
+
+
+def connect(target: str) -> Database:
     """Open a postgres URL or a path to a SQLite file."""
     if target.startswith(("postgresql://", "postgres://")):
         return PostgresDB(target)
@@ -53,7 +75,7 @@ def connect(target):
 
 
 class SQLiteDB:
-    timeout = TIMEOUT
+    timeout: float = TIMEOUT
 
     def __init__(self, path):
         path = Path(path).resolve()
@@ -69,6 +91,9 @@ class SQLiteDB:
 
     def close(self):
         self.conn.close()
+
+    def role_warning(self):
+        return None  # a file has no roles. See PostgresDB
 
     def list_tables(self):
         rows = self.conn.execute(
@@ -109,7 +134,11 @@ class SQLiteDB:
             return fetch(self.conn.execute(query), limit, cap)
         except (sqlite3.Error, sqlite3.Warning) as e:
             if time.monotonic() > deadline:
-                raise QueryError(f"query took longer than {self.timeout}s") from e
+                raise QueryTimeout(f"query took longer than {self.timeout}s") from e
+            if str(e) == "interrupted":
+                # Not by the deadline, so by Ctrl-C: it arrived while SQLite was asking the
+                # handler above, and SQLite made a failed query of it. The run would go on.
+                raise KeyboardInterrupt from e
             raise QueryError(str(e)) from e
         finally:
             self.conn.set_authorizer(None)
@@ -165,11 +194,15 @@ PG_TABLES = """
     JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE c.relkind IN ('r', 'p', 'f', 'v', 'm')
       AND n.nspname !~ '^pg_' AND n.nspname != 'information_schema'
+      -- a partitioned table once, not once more for each of its parts
+      AND NOT c.relispartition
+      -- only what this role can read. A grant on some columns is enough
+      AND has_schema_privilege(n.oid, 'USAGE') AND has_any_column_privilege(c.oid, 'SELECT')
 """
 
 
 class PostgresDB:
-    timeout = TIMEOUT
+    timeout: float = TIMEOUT
 
     def __init__(self, url):
         self.conn = psycopg.connect(url, autocommit=True)
@@ -184,15 +217,7 @@ class PostgresDB:
 
     def describe_table(self, table):
         oid = self._table_oid(table)
-        columns = self.conn.execute(
-            """
-            SELECT attname, format_type(atttypid, atttypmod), NOT attnotnull
-            FROM pg_attribute
-            WHERE attrelid = %s AND attnum > 0 AND NOT attisdropped
-            ORDER BY attnum
-            """,
-            (oid,),
-        )
+        columns = self._columns(oid)
         # information_schema hides constraints from users who only have SELECT
         keys = self.conn.execute(
             f"""
@@ -216,15 +241,21 @@ class PostgresDB:
             for kind, ref_table, cols, ref_cols in keys
             if kind == "f"
         ]
-        return {
+        info = {
             "name": table,
             "columns": [
                 {"name": name, "type": type_, "nullable": nullable}
-                for name, type_, nullable in columns
+                for name, type_, nullable, _ in columns
             ],
             "primary_key": next((cols for kind, _, cols, _ in keys if kind == "p"), []),
             "foreign_keys": sorted(fks, key=lambda fk: fk["columns"]),
         }
+        # The catalog shows every column's name and type to anyone. Whether the role may
+        # read the values is another matter, and only then is this key there.
+        withheld = [name for name, _, _, readable in columns if not readable]
+        if withheld:
+            info["not_readable"] = withheld
+        return info
 
     def sample_rows(self, table, limit=5):
         oid = self._table_oid(table)
@@ -236,24 +267,63 @@ class PostgresDB:
             """,
             (oid,),
         ).fetchone()[0]
-        return self.run_select(f"SELECT * FROM {name}", limit)
+        # not SELECT *, which the database refuses when one column is withheld from the role
+        readable = [quote(column) for column, _, _, ok in self._columns(oid) if ok]
+        return self.run_select(f"SELECT {', '.join(readable)} FROM {name}", limit)
 
     def run_select(self, query, limit=MAX_ROWS, cap=MAX_ROWS):
         check_select(query)
         try:
-            with self.conn.transaction(force_rollback=True):
-                self.conn.execute(
-                    "SELECT set_config('statement_timeout', %s, true)", (f"{self.timeout}s",)
-                )
-                # a named cursor only accepts a single query and doesn't pull
-                # the whole result into memory
-                with self.conn.cursor(name="run_select") as cur:
-                    cur.execute(query)
-                    return fetch(cur, limit, cap)
+            try:
+                with self.conn.transaction(force_rollback=True):
+                    self.conn.execute(
+                        "SELECT set_config('statement_timeout', %s, true)", (f"{self.timeout}s",)
+                    )
+                    # a named cursor only accepts a single query and doesn't pull
+                    # the whole result into memory
+                    with self.conn.cursor(name="run_select") as cur:
+                        cur.execute(query)
+                        return fetch(cur, limit, cap)
+            finally:
+                # A lock taken with pg_advisory_lock() outlives the rollback, and a
+                # program that uses the same number would wait for it. Inside the
+                # outer try, so that a failure here is reported like any other.
+                self.conn.execute("SELECT pg_advisory_unlock_all()")
         except psycopg.errors.QueryCanceled as e:
-            raise QueryError(f"query took longer than {self.timeout}s") from e
+            raise QueryTimeout(f"query took longer than {self.timeout}s") from e
         except psycopg.Error as e:
             raise QueryError(str(e)) from e
+
+    def role_warning(self):
+        """One sentence if this role can do more than this tool should be given, else None.
+
+        The tool only sends SELECTs in read-only transactions. But what a SELECT
+        may read and call is up to the role, and the rows go to the model.
+        """
+        superuser, hashes = self.conn.execute(
+            "SELECT current_setting('is_superuser') = 'on', "
+            "has_table_privilege('pg_catalog.pg_authid', 'SELECT')"
+        ).fetchone()
+        if superuser:
+            return ("this role is a superuser. A query can read files on the server and "
+                    "end other sessions")
+        if hashes:
+            return ("this role can read pg_authid, which holds the password hashes of all "
+                    "roles. Members of pg_read_all_data can")
+        return None
+
+    def _columns(self, oid):
+        """A table's columns as (name, type, nullable, may this role read it)."""
+        return self.conn.execute(
+            """
+            SELECT attname, format_type(atttypid, atttypmod), NOT attnotnull,
+                   has_column_privilege(attrelid, attnum, 'SELECT')
+            FROM pg_attribute
+            WHERE attrelid = %s AND attnum > 0 AND NOT attisdropped
+            ORDER BY attnum
+            """,
+            (oid,),
+        ).fetchall()
 
     def _table_oid(self, table):
         row = self.conn.execute(

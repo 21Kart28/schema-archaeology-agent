@@ -25,6 +25,6 @@ Then start `claude` and ask it to work out how the tables in parts-db relate. Fo
 
 Add `--v2` after `mcp` for the tools of `agent_v2`: a claim can have a condition and can be taken back.
 
-For Postgres, pass a URL instead of the file, with a role that can only read. Never use a superuser: its SELECT can read files on the server.
+For Postgres, pass a URL instead of the file, with a role that can read the tables you want mapped and nothing else ([the role as SQL](least-privilege.md)). Never use a superuser: its SELECT can read files on the server. The server prints a warning on stderr for such a role.
 
 **The rows these tools return go to whatever model your client uses.** Nothing here masks or filters them. Don't point it at data you aren't allowed to send there.

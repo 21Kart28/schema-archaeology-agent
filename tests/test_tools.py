@@ -16,6 +16,15 @@ def test_every_tool_has_a_handler_and_a_closed_schema(shop):
         assert set(tool["input_schema"]["required"]) <= set(tool["input_schema"]["properties"])
 
 
+def test_only_the_listed_tools_can_be_called(shop):
+    box = Toolbox(shop)
+    # _rows and _unchecked are methods of the toolbox. They aren't tools
+    empty = {"columns": [], "rows": [], "truncated": False}
+    assert box.call("rows", {"result": empty}) == ("error: no such tool: rows", True)
+    assert box.call("unchecked", {"claim": {}, "verdict": None})[1]
+    assert box.report["relationships"] == []
+
+
 def test_read_tools_return_json(shop):
     box = Toolbox(shop)
     text, failed = box.call("list_tables", {})

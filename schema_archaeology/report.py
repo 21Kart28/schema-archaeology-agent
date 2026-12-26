@@ -8,7 +8,7 @@ query that proves it. GitHub draws the ```mermaid block as a diagram.
 import re
 from collections import defaultdict
 
-from .db import QueryError
+from .db import Database, QueryError
 from .verify import sql_name
 
 
@@ -55,7 +55,7 @@ def row_count(db, table):
         return "?"
 
 
-def render(report, db, title="Database report"):
+def render(report: dict, db: Database, title: str = "Database report") -> str:
     queries = {q["id"]: q["sql"] for q in report["queries"]}
     points_at = defaultdict(list)
     for rel in report["relationships"]:
@@ -101,8 +101,10 @@ def render(report, db, title="Database report"):
         out += [f"### `{info['name']}` ({row_count(db, info['name'])} rows)", "",
                 "| Column | Type | Key | Refers to |", "|---|---|---|---|"]
         for col in info["columns"]:
+            # nothing in the report can be about such a column, so say why
+            withheld = ", not readable by this role" * (col["name"] in info.get("not_readable", []))
             out.append(
-                f"| `{cell(col['name'])}` | {cell(col['type'])} | "
+                f"| `{cell(col['name'])}` | {cell(col['type'])}{withheld} | "
                 f"{'PK' if col['name'] in info['primary_key'] else ''} | "
                 f"{cell(', '.join(points_at[info['name'] + '.' + col['name']]))} |"
             )

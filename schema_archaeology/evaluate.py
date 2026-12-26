@@ -17,6 +17,9 @@ and nothing else.
 import argparse
 import json
 import os
+import sys
+from collections import defaultdict
+from contextlib import closing
 from pathlib import Path
 from statistics import mean
 
@@ -94,65 +97,61 @@ def cut_off(report, limits):
     return report.get("run", {}).get("stopped") == "usd" and limits.usd < PER_RUN_USD
 
 
-def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=False):
-    spent = 0.0
-    failures = 0
+def wanted(datasets, systems, models, runs):
+    """Every run that was asked for: (dataset, system, model, n). No model without an LLM."""
     for dataset in datasets:
-        truth = load_truth(dataset)
         for system in systems:
-            uses_llm = system in LLM
-            for model in models if uses_llm else [None]:
-                label = f"{system}@{model}" if model else system
+            for model in models if system in LLM else [None]:
                 # the no-LLM systems give the same answer every time
-                for n in range(1, (runs if uses_llm else 1) + 1):
-                    folder = RESULTS / dataset / label / f"run{n}"
-                    if (folder / "score.json").exists() and not force:
-                        if uses_llm:
-                            print(f"{dataset} {label} run{n} is already there, --runs counts it too")
-                        continue
-                    if uses_llm and spent >= max_usd:
-                        print(f"skipping {dataset} {label} run{n}: spending cap reached")
-                        continue
-                    empty(folder)
-                    db = connect(DATASETS[dataset])
-                    llm = ClaudeLLM(model, effort) if uses_llm else None
-                    trace = Trace(folder / "trace.jsonl") if uses_llm else None
-                    limits = Limits(steps=steps, usd=min(PER_RUN_USD, max_usd - spent))
-                    try:
-                        report = run_system(system, db, llm, trace, limits)
-                    except Exception as e:  # an API error shouldn't lose the other runs
-                        failures += 1
-                        print(f"{dataset} {label} run{n} failed: {type(e).__name__}: {e}")
-                        db.close()
-                        if failures >= 3:
-                            print("three runs failed, stopping")
-                            return spent
-                        continue
-                    run = report.get("run", {})
-                    spent += run.get("usd", 0)
-                    if run.get("stopped") == "error":
-                        # spent money, but an interrupted run isn't a result
-                        failures += 1
-                        print(f"{dataset} {label} run{n} hit an API error, spent ${spent:.2f}. "
-                              f"{trace.events[-2].get('error')}")
-                        db.close()
-                        if failures >= 3:
-                            print("three runs failed, stopping")
-                            return spent
-                        continue
-                    if cut_off(report, limits):
-                        print(f"{dataset} {label} run{n} was cut off by the spending cap, "
-                              f"not saved. Spent ${spent:.2f}.")
-                        db.close()
-                        continue
-                    # saved first, it was paid for even if scoring it fails
-                    save(folder / "report.json", report)
-                    result = score(report, truth, db)
-                    db.close()
-                    save(folder / "score.json", result)
-                    print(f"{dataset:15} {label:32} run{n}  F1 {result['f1']:.2f}  "
-                          f"spent ${spent:.2f}")
-    return spent
+                for n in range(1, (runs if model else 1) + 1):
+                    yield dataset, system, model, n
+
+
+def evaluate(datasets, systems, models, runs, max_usd, steps, effort, force=False):
+    """Do the runs that aren't there yet. Returns the money spent and how many runs failed."""
+    spent, failures = 0.0, 0
+    truth = {dataset: load_truth(dataset) for dataset in datasets}
+    for dataset, system, model, n in wanted(datasets, systems, models, runs):
+        label = f"{system}@{model}" if model else system
+        name = f"{dataset} {label} run{n}"
+        folder = RESULTS / dataset / label / f"run{n}"
+        if (folder / "score.json").exists() and not force:
+            if model:
+                print(f"{name} is already there, --runs counts it too")
+            continue
+        if model and spent >= max_usd:
+            print(f"skipping {name}: spending cap reached")
+            continue
+        empty(folder)
+        llm = ClaudeLLM(model, effort) if model else None
+        trace = Trace(folder / "trace.jsonl") if model else None
+        limits = Limits(steps=steps, usd=min(PER_RUN_USD, max_usd - spent))
+        with closing(connect(DATASETS[dataset])) as db:
+            failed = None
+            try:
+                report = run_system(system, db, llm, trace, limits)
+            except Exception as e:  # an API error shouldn't lose the other runs
+                report, failed = {}, f"failed: {type(e).__name__}: {e}"
+            run = report.get("run", {})
+            spent += run.get("usd", 0)
+            if run.get("stopped") == "error":
+                # spent money, but an interrupted run isn't a result
+                failed = f"hit an API error, spent ${spent:.2f}. {trace.events[-2].get('error')}"
+            if failed:
+                failures += 1
+                print(f"{name} {failed}")
+                if failures >= 3:
+                    print("three runs failed, stopping")
+                    break
+            elif cut_off(report, limits):
+                print(f"{name} was cut off by the spending cap, not saved. Spent ${spent:.2f}.")
+            else:
+                # saved first, it was paid for even if scoring it fails
+                save(folder / "report.json", report)
+                result = score(report, truth[dataset], db)
+                save(folder / "score.json", result)
+                print(f"{dataset:15} {label:32} run{n}  F1 {result['f1']:.2f}  spent ${spent:.2f}")
+    return spent, failures
 
 
 def save(path, data):
@@ -202,11 +201,17 @@ NOTES = {
 }
 
 
+# RESULTS.md shows the databases in this order: the three no model can have seen first,
+# the two it may know by heart last
+PAGE_ORDER = ["merged", "fresh", "heldout", "chinook_obf", "sakila_obf",
+              "chinook_seeded", "sakila_seeded"]
+
+
 def table(rows):
     """The results as a Markdown table, one block per database."""
     order = {name: i for i, name in enumerate(NO_LLM + LLM)}
     out = []
-    for dataset in DATASETS:
+    for dataset in PAGE_ORDER:
         mine = sorted((r for r in rows if r["dataset"] == dataset),
                       key=lambda r: (order.get(r["system"], 99), r["model"] or ""))
         if not mine:
@@ -250,6 +255,12 @@ SHORT_SYSTEMS = {
 }
 
 
+def nice(model):
+    """claude-haiku-5-5 is Haiku 5.5"""
+    family, *version = model.removeprefix("claude-").split("-")
+    return f"{family.capitalize()} {'.'.join(version)}".strip()
+
+
 def short_table(rows):
     """Verified F1 only: systems down, databases across."""
     by_key = {(r["dataset"], r["system"], r["model"]): r for r in rows}
@@ -264,8 +275,7 @@ def short_table(rows):
                 continue
             if model:
                 run_counts |= {r["runs"] for r in mine if r}
-                family, *version = model.removeprefix("claude-").split("-")
-                name = f"{title}, {family.capitalize()} {'.'.join(version)}"
+                name = f"{title}, {nice(model)}"
             else:
                 name = title
             usd = mine[0]["usd"] if model and mine[0] else None
@@ -289,13 +299,33 @@ def short_cell(r):
     return mean_ if low == high else f"{mean_} ({low}-{high})"
 
 
+def bill():
+    """One sentence: how many model runs are under results/, and what they cost.
+
+    Counted from every report.json, so the field test and the injection test are in it.
+    """
+    runs, usd = defaultdict(int), defaultdict(float)
+    for path in sorted(RESULTS.rglob("report.json")):
+        model = path.parent.parent.name.partition("@")[2]
+        if model:  # a system without a model has no bill
+            runs[model] += 1
+            usd[model] += json.loads(path.read_text("utf-8"))["run"]["usd"]
+    if not runs:
+        return ""
+    parts = [f"{runs[model]} with {nice(model)} (${usd[model]:.2f})"
+             for model in sorted(runs, key=runs.get, reverse=True)]
+    return (f"Behind this page are {sum(runs.values())} model runs that cost "
+            f"${sum(usd.values()):.2f} together: {', '.join(parts)}.")
+
+
 START, END = "<!-- results:start -->", "<!-- results:end -->"
 RESULTS_INTRO = """\
 # Results
 
 Written by `python -m schema_archaeology.evaluate` from the runs in this folder. Verified F1 is
 the mean over the runs, with the lowest and highest. The other columns are means. What the
-databases and systems are is in the [README](../README.md).
+databases and systems are is in [benchmark.md](../docs/benchmark.md#the-systems). The README
+calls `single_shot` "one call, no tools" and `name_heuristic` "column names only".
 """
 
 
@@ -309,7 +339,8 @@ def write_summary():
     if START in content and END in content:
         before, rest = content.split(START)
         after = rest.split(END)[1]
-        readme.write_text(f"{before}{START}\n{short_table(rows)}\n{END}{after}", "utf-8")
+        block = "\n\n".join(part for part in (short_table(rows), bill()) if part)
+        readme.write_text(f"{before}{START}\n{block}\n{END}{after}", "utf-8")
     return text
 
 
@@ -326,12 +357,16 @@ def main(argv=None):
     parser.add_argument("--force", action="store_true", help="redo runs that exist")
     parser.add_argument("--summary-only", action="store_true")
     args = parser.parse_args(argv)
+    failures = 0
     if not args.summary_only:
-        spent = evaluate(args.datasets.split(","), args.systems.split(","),
-                         args.models.split(","), args.runs, args.max_usd, args.steps,
-                         args.effort, args.force)
+        spent, failures = evaluate(args.datasets.split(","), args.systems.split(","),
+                                   args.models.split(","), args.runs, args.max_usd, args.steps,
+                                   args.effort, args.force)
         print(f"\nspent about ${spent:.2f}\n")
     print(write_summary())
+    if failures:
+        # the tables above lack those runs, and a script that calls this should notice
+        sys.exit(f"{failures} of the runs failed and are not in the tables")
 
 
 if __name__ == "__main__":

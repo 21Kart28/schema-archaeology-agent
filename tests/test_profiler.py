@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from schema_archaeology.db import QueryError, connect
+from schema_archaeology.db import QueryError, QueryTimeout, connect
 from schema_archaeology.profiler import profile
 from schema_archaeology.profiler_issues import has_shape, shape
 
@@ -123,3 +123,66 @@ def test_a_query_that_is_too_slow_costs_one_finding(heldout, monkeypatch, capsys
     monkeypatch.setattr(heldout, "run_select", slower)
     assert profile(heldout)["issues"] == [i for i in before if i != slow]
     assert f"left out: {slow['table']}: {slow['description']}" in capsys.readouterr().err
+
+
+def test_a_table_that_cannot_be_counted_is_named(heldout, monkeypatch, capsys):
+    run_select = heldout.run_select
+
+    def no_orders(query, *args, **kwargs):
+        if query.startswith("SELECT count(*), count(") and query.endswith('FROM "ORDHDR"'):
+            raise QueryTimeout("query took longer than 5s")
+        return run_select(query, *args, **kwargs)
+
+    monkeypatch.setattr(heldout, "run_select", no_orders)
+    found = profile(heldout)
+    assert not any(r["from"].startswith("ORDHDR.") for r in found["relationships"])
+    assert ("left out: ORDHDR: its columns couldn't be counted (query took longer than 5s)"
+            in capsys.readouterr().err)
+
+
+def test_a_check_that_ran_out_of_time_is_named(heldout, monkeypatch, capsys):
+    run_select = heldout.run_select
+
+    def slow_counts(query, *args, **kwargs):
+        if "trim(" in query and query.startswith("SELECT count(*) FROM"):
+            raise QueryTimeout("query took longer than 5s")
+        return run_select(query, *args, **kwargs)
+
+    monkeypatch.setattr(heldout, "run_select", slow_counts)
+    profile(heldout)
+    assert "left out: a check that query took longer than 5s: SELECT count(*) FROM" in (
+        capsys.readouterr().err)
+
+
+@pytest.fixture
+def hotel(postgres_url, postgres_admin):
+    """Four tables in the test database with types SQLite doesn't have: json and uuid."""
+    import psycopg
+
+    with psycopg.connect(postgres_admin) as conn:
+        conn.execute("""
+            CREATE TABLE guest (id integer PRIMARY KEY, prefs json);
+            CREATE TABLE stay (id integer PRIMARY KEY, guest_id integer);
+            CREATE TABLE door (id uuid PRIMARY KEY);
+            CREATE TABLE entry (id integer PRIMARY KEY, door_id uuid);
+            INSERT INTO guest SELECT i, '{}' FROM generate_series(1, 30) i;
+            INSERT INTO stay SELECT i, 1 + i % 30 FROM generate_series(1, 90) i;
+            INSERT INTO door SELECT md5(i::text)::uuid FROM generate_series(1, 30) i;
+            INSERT INTO entry SELECT i, md5((1 + i % 30)::text)::uuid FROM generate_series(1, 90) i;
+        """)
+    db = connect(postgres_url)
+    yield db
+    db.close()
+    with psycopg.connect(postgres_admin) as conn:
+        conn.execute("DROP TABLE guest, stay, door, entry")
+
+
+def test_a_column_that_cannot_be_compared_does_not_hide_its_table(hotel):
+    # count(DISTINCT prefs) fails for json, and used to take the whole table with it
+    found = [(r["from"], r["to"]) for r in profile(hotel)["relationships"]]
+    assert ("stay.guest_id", "guest.id") in found
+
+
+def test_uuid_keys_are_tried(hotel):
+    found = [(r["from"], r["to"]) for r in profile(hotel)["relationships"]]
+    assert ("entry.door_id", "door.id") in found

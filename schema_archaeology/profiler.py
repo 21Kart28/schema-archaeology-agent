@@ -18,7 +18,7 @@ tracks in it, or that a customer's payment belongs on that customer's rental.
 
 import sys
 
-from .db import QueryError, quote
+from .db import Database, QueryError, quote
 from .profiler_issues import find_issues
 from .tools import Toolbox
 from .verify import ALL_ROWS, check_relationship, sql_name
@@ -40,6 +40,8 @@ def family(type_):
         return "date"
     if any(word in t for word in ("numeric", "decimal", "real", "double", "float", "money")):
         return "number"
+    if t == "uuid":
+        return "uuid"  # a key type. No check on values applies to it
     return "other"
 
 
@@ -47,17 +49,27 @@ def column_stats(db, table):
     """Row counts for every column of a table, in one query."""
     info = db.describe_table(table)
     t = sql_name(db, table)
+    # A column the role may not read can't be counted, and one of them in the query
+    # would lose the whole table. It gets no row here, so no check looks at it.
+    readable = [col for col in info["columns"] if col["name"] not in info.get("not_readable", [])]
     parts = ["count(*)"]
-    for col in info["columns"]:
+    for col in readable:
         c = quote(col["name"])
-        parts += [f"count({c})", f"count(DISTINCT {c})"]
+        # json can't be compared, so one such column would fail the count for the whole
+        # table. No check uses the distinct count of a column of family "other"
+        distinct = "0" if family(col["type"]) == "other" else f"count(DISTINCT {c})"
+        parts += [f"count({c})", distinct]
     try:
         row = db.run_select(f"SELECT {', '.join(parts)} FROM {t}")["rows"][0]
-    except QueryError:
-        return info, []  # a type that can't be counted, like json
+    except QueryError as e:
+        # A table too big for the time limit, or one this login may not read. Said out
+        # loud, or the report would show a table with nothing wrong in it.
+        print(f"left out: {table}: its columns couldn't be counted ({str(e).splitlines()[0]})",
+              file=sys.stderr)
+        return info, []
     columns = []
     pk = info["primary_key"]
-    for i, col in enumerate(info["columns"]):
+    for i, col in enumerate(readable):
         filled, distinct = row[1 + 2 * i], row[2 + 2 * i]
         columns.append(
             {
@@ -104,7 +116,7 @@ def best_parents(db, child, parents):
 
 def find_relationships(db, columns):
     """Every column whose values fit another table's key, with that key."""
-    possible = [c for c in columns if c["family"] in ("int", "text")]
+    possible = [c for c in columns if c["family"] in ("int", "text", "uuid")]
     keys = [c for c in possible if c["key"] or (c["key"] is None and c["unique"])]
     # A reference can also point at a unique column that isn't the declared key,
     # like a country code. Those are only tried when no key fits: letting them
@@ -127,7 +139,7 @@ def find_relationships(db, columns):
     return found
 
 
-def profile(db):
+def profile(db: Database) -> dict:
     """Run every check. Returns {"relationships": [...], "issues": [...]}."""
     tables = [t["name"] for t in db.list_tables() if t["type"] == "table"]
     described = [column_stats(db, table) for table in tables]

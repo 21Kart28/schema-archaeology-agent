@@ -1,18 +1,20 @@
 [project]
 name = "schema-archaeology"
 version = "0.1.0"
-description = "Agent that explores an unfamiliar database and documents it"
-requires-python = ">=3.11"
+description = "An LLM agent that works out how the tables of an undocumented database connect and which rows are broken"
+requires-python = ">=3.12"
 dependencies = [
     "psycopg[binary]>=3.1",
 ]
 
+# The lower bounds here and above are guesses, nothing older was tried. CI installs
+# the newest: psycopg 3.3, anthropic 2.25 and mcp 2.4 in December 2026.
 [project.optional-dependencies]
 # only the agent needs the Claude API. The tools, profiler and scorer don't.
 agent = ["anthropic>=1.0"]
 # lets Claude Code, Claude Desktop and other MCP clients use the tools
 mcp = ["mcp>=2.0"]
-dev = ["pytest", "anthropic>=1.0"]
+dev = ["pytest", "ruff", "anthropic>=1.0"]
 
 [project.scripts]
 schema-archaeology = "schema_archaeology.cli:main"
@@ -23,3 +25,11 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["schema_archaeology"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
+# zip() without strict= in 37 places, and a closure that is called before the loop goes on
+ignore = ["B905", "B023"]

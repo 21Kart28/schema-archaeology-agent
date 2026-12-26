@@ -18,9 +18,9 @@ It is as hard as merged.sqlite for the same kinds of reasons, with other content
   (memo) and code table (cds) say why. Those are the [[traps]] in
   ground_truth/fresh.toml.
 
-It was built after everything else had been measured, by a Claude session that
-wasn't told what would be tested on it. No model had been run on it when it was
-frozen, and a test compares its content with a fingerprint.
+It was built after everything else had been measured, apart from the work on the
+agent and without knowledge of what would be tested on it. No model had been run
+on it when it was frozen, and a test compares its content with a fingerprint.
 
 The tables are in fresh_schema.py, the planted problems in fresh_issues.py.
 Everything comes from one random seed, so the file is identical every time.
@@ -634,7 +634,7 @@ def main(path=DATA / "fresh.sqlite"):
     fill(conn, "memo", [(i, *note) for i, note in enumerate(MEMO, 1)])
     rng = random.Random(2003)
     # no two people get the same name by accident
-    people = [file_name(n) for n in rng.sample([f"{f} {l}" for f in FIRST for l in LAST], 3900)]
+    people = [file_name(n) for n in rng.sample([f"{first} {last}" for first in FIRST for last in LAST], 3900)]
     staff = build_staff(conn, rng, people)
     expense = build_accounts(conn)
     land = build_land(conn, rng, people)

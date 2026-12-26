@@ -1,3 +1,11 @@
+# Field test: two public databases nobody planted anything in
+
+Written by `python -m schema_archaeology.fieldtest` from the runs in `results/field/`, one row
+per run. The owners of OurAirports and nycflights13 document which column refers to which
+table, so that much is counted. There is no answer key for the data problems, so they are
+counted and not judged. What this showed is in the
+[README](../README.md#on-databases-nobody-planted-anything-in).
+
 | Database | System | Run | Documented references found | Rejected by our verifier although documented | Other relationships claimed | Issues claimed, not checked |
 |---|---|---|---|---|---|---|
 | nycflights | agent@claude-haiku-5-5 | 1 | 3 of 4 | 1 | 0 | 4 |

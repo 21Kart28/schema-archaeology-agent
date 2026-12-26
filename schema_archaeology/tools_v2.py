@@ -14,9 +14,8 @@ them. Everything else is version 1's, from tools.py:
 from collections import Counter
 
 from .rivals import Keys, find_rivals
-from .score import label
 from .tools import FINISH_TOOL, READ_TOOLS, RECORD_TOOLS, Toolbox, tool
-from .verify import check_relationship, resolve
+from .verify import check_relationship, label, resolve
 
 MAX_RIVALS = 5  # named in the answer. The report keeps them all
 
@@ -64,6 +63,13 @@ class ToolboxV2(Toolbox):
         # counted apart from the lists, so the id of a retracted claim isn't used again
         self.ids[letter] += 1
         return f"{letter}{self.ids[letter]}"
+
+    def restore(self, report):
+        super().restore(report)
+        # the counters go on after the highest id that was given out, taken back or not
+        for claim in report["relationships"] + report["issues"] + report["retracted"]:
+            letter, number = claim["id"][0], int(claim["id"][1:])
+            self.ids[letter] = max(self.ids[letter], number)
 
     def _record_relationship(self, from_column, to_column, when="", note=""):
         when = (when or "").strip()

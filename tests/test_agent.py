@@ -4,7 +4,7 @@ from contextlib import contextmanager
 import pytest
 
 from schema_archaeology import llm as llm_module
-from schema_archaeology.agent import Limits, Trace, run_agent
+from schema_archaeology.agent import CantResume, Limits, Trace, plain, run_agent
 from schema_archaeology.llm import ClaudeLLM, FakeLLM, cost
 from schema_archaeology.tools import TOOLS
 
@@ -235,3 +235,86 @@ def test_the_prompts_do_not_name_what_was_planted():
     assert WHAT_COUNTS in SYSTEM and WHAT_COUNTS in ONE_CALL
     for hint in ("negative", "future", "total", "email", "malformed", "balance", "supervisor"):
         assert hint not in (SYSTEM + ONE_CALL).lower()
+
+
+def test_the_state_is_whole_after_every_step_and_gone_after_finish(shop, tmp_path):
+    state = tmp_path / "state.json"
+
+    class Looks(FakeLLM):
+        def complete(self, system, messages, tools):
+            if self.requests:
+                # what the file holds is what this request is about to send
+                saved = json.loads(state.read_text("utf-8"))
+                assert saved["messages"] == messages and saved["steps"] == len(self.requests)
+                assert len(saved["report"]["relationships"]) == (len(self.requests) >= 2)
+            return super().complete(system, messages, tools)
+
+    run = run_agent(shop, Looks([[("list_tables", {})], [REL], [ISSUE], [FINISH]]), state=state)
+    assert run.stopped == "finish" and not state.exists()
+
+
+def test_a_stopped_run_goes_on_from_its_state(shop, tmp_path):
+    state, path = tmp_path / "state.json", tmp_path / "trace.jsonl"
+    first = run_agent(shop, FakeLLM([[("list_tables", {})], [REL], [ISSUE], [FINISH]]),
+                      Limits(steps=2), Trace(path), state=state)
+    assert first.stopped == "steps" and len(first.report["relationships"]) == 1
+
+    # the second part, as another process would run it: nothing is shared but the two files
+    rest = FakeLLM([[ISSUE], [FINISH]])
+    run = run_agent(shop, rest, Limits(steps=10), Trace(path, append=True), state=state)
+    assert run.stopped == "finish"
+    # the steps and the bill are the whole run's, and so are the limits
+    assert run.steps == 4 and run.usage == {"input": 40, "output": 20, "cache_read": 0,
+                                            "cache_write": 0}
+    assert len(run.report["relationships"]) == 1 and len(run.report["issues"]) == 1
+    # the model was sent the conversation of the first part, and then its own results
+    assert [m["role"] for m in rest.requests[0]["messages"]] == [
+        "user", "assistant", "user", "assistant", "user"]
+    assert rest.requests[1]["messages"][-1]["content"][-1]["text"] == "[7 steps left]"
+    events = [json.loads(line)["type"] for line in path.read_text("utf-8").splitlines()]
+    assert events == ["start", "model", "tool", "model", "tool", "end",
+                      "resume", "model", "tool", "model", "tool", "end"]
+
+
+def test_the_same_limit_stops_a_resumed_run_at_once(shop, tmp_path):
+    state = tmp_path / "state.json"
+    run_agent(shop, FakeLLM([[REL]] * 5), Limits(steps=2), state=state)
+    again = FakeLLM([[FINISH]])
+    run = run_agent(shop, again, Limits(steps=2), state=state)
+    assert run.stopped == "steps" and run.steps == 2 and again.requests == []
+    assert len(run.report["relationships"]) == 1
+
+
+def test_a_run_does_not_go_on_with_another_prompt_or_model(shop, tmp_path):
+    from schema_archaeology.agent import SYSTEM_NOTES
+
+    state = tmp_path / "state.json"
+    run_agent(shop, FakeLLM([[REL]] * 5), Limits(steps=1), state=state)
+    with pytest.raises(CantResume, match="another model, prompt or set of tools"):
+        run_agent(shop, FakeLLM([[FINISH]]), state=state, system=SYSTEM_NOTES)
+
+    class Other(FakeLLM):
+        model = "another"
+
+    with pytest.raises(CantResume):
+        run_agent(shop, Other([[FINISH]]), state=state)
+
+
+def test_a_saved_reply_is_what_the_api_sent():
+    """The model's replies are SDK objects. Saved and read back, they have to be the
+    dicts the API sent, or a resumed run would send something else than a live one."""
+    anthropic = pytest.importorskip("anthropic")
+    content = [
+        {"type": "thinking", "thinking": "Start with the tables.", "signature": "c2lnbmF0dXJl"},
+        {"type": "redacted_thinking", "data": "b3BhcXVl"},
+        {"type": "text", "text": "Looking."},
+        {"type": "tool_use", "id": "toolu_1", "name": "run_select",
+         "input": {"query": "SELECT 'é'", "limit": 5}},
+    ]
+    message = anthropic.types.Message.model_validate({
+        "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6",
+        "stop_reason": "tool_use", "stop_sequence": None, "content": content,
+        "usage": {"input_tokens": 10, "output_tokens": 5}})
+    assert json.loads(json.dumps(plain(message.content))) == content
+    # the tool results are dicts already, and the first message is text
+    assert plain(content) == content and plain("go") == "go"

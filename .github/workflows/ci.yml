@@ -8,6 +8,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # a green run takes about 4 minutes. A query that lost its time limit would hang for hours
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -29,6 +31,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev,mcp]"
+      - run: ruff check .
 
       - name: Build the benchmark databases
         run: |

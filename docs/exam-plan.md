@@ -1,6 +1,6 @@
 # Is version 2 better than version 1? The plan, written before any run
 
-Written on Dec 25, 2026, 13:29 UTC, by a separate Claude session that reviewed both sides, and committed before the first run. No model had been run on `fresh` when this was written. What isn't in here before the runs can't be a reason after them.
+Written on Dec 25, 2026, 13:29 UTC, after a separate review of both versions, and committed before the first run. No model had been run on `fresh` when this was written. What isn't in here before the runs can't be a reason after them.
 
 Frozen:
 
@@ -92,13 +92,13 @@ If version 2 costs more than 1.25 times as much per run, "better" is written wit
 
 ## What it can't show, whatever comes out
 
-- One database, made by a Claude session, solved by Claude models. It was made to be hard in the same way as `merged` (numbers that start at 1 everywhere), and that is what version 2 was made for. A win says nothing about databases where few keys overlap.
+- One database, made with Claude's help, solved by Claude models. It was made to be hard in the same way as `merged` (numbers that start at 1 everywhere), and that is what version 2 was made for. A win says nothing about databases where few keys overlap.
 - `merged` was used to develop version 2. Its run there is shown as a development run, never as evidence: one run each, Haiku F1 0.86 with 2 false claims, Sonnet F1 0.97 with 1. Of the six claims it took back four were wrong and two were right. The tools were changed after it.
 - Haiku and Sonnet only.
 
 # The result of the first test: not better
 
-Written on Dec 25, 2026, 13:57 UTC, by the session that wrote the plan. Neither main test is real.
+Written on Dec 25, 2026, 13:57 UTC, after the last run. Neither main test is real.
 
 1. **Sonnet, false claims per run: no measurable difference.** 0, 0, 0 for version 1 and 0, 0, 0 for version 2. This is the case from the plan where version 1 has nothing left to improve.
 2. **Haiku, F1: no measurable difference.** 0.717 and 0.782, p = 0.087 over all 252 splits, and 0.05 was needed. Two of the five version 2 runs are inside version 1's range.

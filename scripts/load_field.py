@@ -23,7 +23,6 @@ to show what `schema-archaeology check` says when real data has moved on.
 """
 
 import csv
-import hashlib
 import io
 import re
 import sqlite3
@@ -32,7 +31,7 @@ import tarfile
 import zipfile
 from pathlib import Path
 
-from load_samples import fetch
+from load_samples import download
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -63,17 +62,6 @@ FLIGHTS_URL = ("https://files.pythonhosted.org/packages/a1/6a/"
 FLIGHTS_HASH = "d9ef2f5cf1bebca7e30b4daf69dcd7a8fd71f25b7196f5dc489879ad7e3e8a37"
 FLIGHTS_KEYS = {"airports": "faa", "planes": "tailnum", "airlines": "carrier",
                 "weather": None, "flights": None}
-
-
-def download(url, sha256, dest):
-    if not dest.exists():
-        print(f"downloading {dest.name}")
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        fetch(url, dest)
-    data = dest.read_bytes()
-    if hashlib.sha256(data).hexdigest() != sha256:
-        raise SystemExit(f"{dest} isn't the file this was written for, delete it and try again")
-    return data
 
 
 def column_type(values):

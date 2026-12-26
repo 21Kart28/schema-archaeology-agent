@@ -68,6 +68,12 @@ def postgres_url():
     server.close()
 
 
+@pytest.fixture(scope="session")
+def postgres_admin(postgres_url):
+    """The same test database as its owner, for tests that make their own tables or roles."""
+    return postgres_url.replace("reader:reader", f"postgres:{PG_PASSWORD}")
+
+
 @pytest.fixture(params=["sqlite_path", "postgres_url"])
 def db(request):
     db = connect(request.getfixturevalue(request.param))

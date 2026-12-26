@@ -13,7 +13,7 @@ import json
 from datetime import date, datetime, time
 from decimal import Decimal
 
-from .db import QueryError
+from .db import Database, QueryError
 from .verify import check_issue, check_relationship, resolve
 
 MODEL_ROWS = 20  # rows shown to the model unless it asks for more
@@ -167,10 +167,10 @@ class Toolbox:
 
     tools = TOOLS  # what the model may call. tools_v2.py has a longer list
 
-    def __init__(self, db, verify=True):
+    def __init__(self, db: Database, verify: bool = True):
         self.db = db
         self.verify = verify
-        self.report = {
+        self.report: dict = {
             "queries": [],
             "relationships": [],
             "issues": [],
@@ -179,7 +179,11 @@ class Toolbox:
         }
         self.finished = False
 
-    def call(self, name, args):
+    def restore(self, report):
+        """Put back the notebook of a run that goes on from a saved state."""
+        self.report = report
+
+    def call(self, name: str, args: dict) -> tuple[str, bool]:
         """Run one tool call. Returns (text for the model, whether it failed).
 
         Nothing in here may raise. A bad query or a made-up tool name is

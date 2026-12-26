@@ -44,4 +44,3 @@ The files are plain SQL that returns bad rows, which is also what a dbt singular
 ## Limits
 
 - A row with no primary key is known by its values, so a second row with the same bad value isn't reported as new.
-- On Python 3.11 a SQLite column that was dropped can go unnoticed in a check the model wrote, because SQLite reads an unknown `"name"` as text. From 3.12 on it is reported.

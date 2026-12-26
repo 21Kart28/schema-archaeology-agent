@@ -17,10 +17,11 @@ The limits were set on Chinook and Sakila. The other databases played no part.
 """
 
 import re
+import sys
 from collections import Counter
 from itertools import combinations
 
-from .db import PostgresDB, QueryError, quote
+from .db import PostgresDB, QueryError, QueryTimeout, quote
 from .verify import ALL_ROWS, sql_name
 
 # A column counts as nearly unique above this share of distinct values.
@@ -62,8 +63,12 @@ def first_row(db, sql, width=1):
     """The one row of a query full of counts, or zeros if it can't run."""
     try:
         return db.run_select(sql)["rows"][0]
-    except QueryError:
+    except QueryTimeout as e:
+        # zeros mean "no such rows", and a check that ran out of time didn't find that
+        print(f"left out: a check that {e}: {' '.join(sql.split())[:120]}", file=sys.stderr)
         return (0,) * width
+    except QueryError:
+        return (0,) * width  # a type the check doesn't apply to, like trim() on an array
 
 
 def count(db, t, where):

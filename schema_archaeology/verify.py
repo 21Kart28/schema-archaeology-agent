@@ -16,7 +16,7 @@ import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from .db import PostgresDB, QueryError, quote
+from .db import Database, PostgresDB, QueryError, quote
 
 ALL_ROWS = 1_000_000
 
@@ -64,6 +64,12 @@ def resolve(db, dotted):
         if clean(column["name"]) == clean(column_part):
             return table, column["name"]
     raise QueryError(f"table {table} has no column {column_part}")
+
+
+def label(claim):
+    """A relationship claim on one line: orders.customer_id -> customer.id when ..."""
+    when = f" when {claim['when']}" if claim.get("when") else ""
+    return f"{claim['from']} -> {claim['to']}{when}"
 
 
 def key(row):
@@ -134,7 +140,7 @@ def uses(when, column):
     return clean(column) in quoted or re.search(rf"\b{re.escape(clean(column))}\b", bare)
 
 
-def check_relationship(db, from_, to, when=""):
+def check_relationship(db: Database, from_: str, to: str, when: str = "") -> Verdict:
     """Does every value in the child column exist in the parent column?
 
     from_ is the child ('album.artist_id'), to is the parent it points at
@@ -221,7 +227,7 @@ def check_relationship(db, from_, to, when=""):
     return Verdict(True, "", sql, stats)
 
 
-def check_issue(db, table, evidence_query):
+def check_issue(db: Database, table: str, evidence_query: str) -> Verdict:
     """Run the model's query again and make sure it points at real rows.
 
     The query has to return the primary key of the bad rows in its first
@@ -241,8 +247,8 @@ def check_issue(db, table, evidence_query):
     pk = db.describe_table(real_table)["primary_key"]
     if not pk:
         # nothing to check the rows against
-        keys = sorted({key(row) for row in result["rows"]}, key=repr)
-        return Verdict(True, "", evidence_query, {"rows": len(keys)}, keys)
+        rows = sorted({key(row) for row in result["rows"]}, key=repr)
+        return Verdict(True, "", evidence_query, {"rows": len(rows)}, rows)
     if len(result["columns"]) < len(pk):
         return Verdict(
             False,

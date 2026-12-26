@@ -48,8 +48,8 @@ import json
 import tomllib
 from pathlib import Path
 
-from .db import PostgresDB, QueryError, connect, quote
-from .verify import check_condition, key, resolve, sql_name
+from .db import Database, PostgresDB, QueryError, connect, quote
+from .verify import check_condition, key, label, resolve, sql_name
 
 GROUND_TRUTH = Path(__file__).resolve().parent.parent / "ground_truth"
 
@@ -104,11 +104,6 @@ def expected_rows(db, item):
     if "keys" in item:
         return {tuple(k) for k in item["keys"]}
     return {key(row) for row in all_rows(db, item["query"])}
-
-
-def label(claim):
-    when = f" when {claim['when']}" if claim.get("when") else ""
-    return f"{claim['from']} -> {claim['to']}{when}"
 
 
 def same_condition(db, claim, item):
@@ -275,7 +270,7 @@ def all_rows(db, query):
     return db.run_select(query, limit=ALL_ROWS, cap=ALL_ROWS)["rows"]
 
 
-def score(report, truth, db):
+def score(report: dict, truth: dict, db: Database) -> dict:
     relationships, trapped = score_relationships(report, truth, db)
     issues, more = score_issues(report, truth, db)
     confirmed = len(relationships["found"]) + len(issues["found"])

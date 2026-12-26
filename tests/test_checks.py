@@ -3,7 +3,6 @@
 import json
 import os
 import sqlite3
-import sys
 
 import psycopg
 import pytest
@@ -132,8 +131,6 @@ def test_a_fixed_row_doesnt_fail(data, checks, capsys):
 
 def test_a_dropped_column_cant_run_and_outranks_new_rows(data, checks, capsys):
     # the evidence query names it as "length", which SQLite could read as text
-    if data.target.endswith(".sqlite") and sys.version_info < (3, 12):
-        pytest.skip("Python can't switch that off before 3.12")
     data.execute("ALTER TABLE runway DROP COLUMN length")
     data.execute("INSERT INTO visit VALUES ('BER')")
     code, lines = data.check(checks, capsys)

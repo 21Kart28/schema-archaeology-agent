@@ -77,7 +77,7 @@ def from_report(db, report):
 
 def bad_rows(db, sql, key_columns):
     """The keys of the rows a check returns, as they look after a trip through JSON."""
-    if isinstance(db, SQLiteDB) and hasattr(db.conn, "setconfig"):  # new in Python 3.12
+    if isinstance(db, SQLiteDB):
         # the model's own queries can hold a bare "name" too, see missing_parents
         db.conn.setconfig(sqlite3.SQLITE_DBCONFIG_DQS_DML, False)
     rows = db.run_select(sql, limit=ALL_ROWS, cap=ALL_ROWS)["rows"]

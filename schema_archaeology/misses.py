@@ -17,7 +17,7 @@ import re
 from collections import Counter, defaultdict
 
 from .db import SQLiteDB, connect
-from .evaluate import DATASETS, LLM, RESULTS
+from .evaluate import DATASETS, LLM, RESULTS, nice
 from .fieldtest import FIELD
 from .report import cell, flat
 from .score import (MIN_OVERLAP, all_rows, expected_rows, label, load_truth, norm, overlap,
@@ -118,42 +118,59 @@ def last_look(events, system, table):
     return None
 
 
-def why_missed(item, claims, look, stopped, truth, db):
-    """(cause, detail, where in the trace) for one item of the answer key."""
+def taken_back(item, claims, truth, db):
+    """The claim that found this item and was then taken back, if there is one."""
     for c in claims:
         if "taken_back" in c:
             verdict = alone(c, truth, db)["relationships" if "from" in c else "issues"]
             if (item["id"] if "id" in item else label(item)) in verdict["found"]:
                 return "took it back", c["taken_back"], c
-    claims = [c for c in claims if "taken_back" not in c]
-    if "from" in item:
-        mine = [c for c in claims if "from" in c and norm(c["from"]) == norm(item["from"])]
-        same = [c for c in mine if norm(c["to"]) == norm(item["to"])]
-        for c in same:
-            if c["refused"]:
-                return "turned down", c["refused"], c
-        for c in same:
-            if c.get("when"):  # or it would have been found
-                return "wrong rows", f"claimed only when {c['when']}", c
-        for c in mine:
-            if not c["refused"]:
-                return "wrong parent", f"recorded as {c['to']}", c
-    else:
-        mine = [c for c in claims if "table" in c and norm(c["table"]) == norm(item["table"])]
-        for i, c in enumerate(mine):
-            # the same kind of problem on the same table, and never put right
-            fixed = any(d["kind"] == c["kind"] and not d["refused"] for d in mine[i + 1:])
-            if c["refused"] and c["kind"] == item["kind"] and not fixed:
-                return "turned down", c["refused"], c
-        for c in mine:
-            # a claim that found another problem isn't a failed try at this one
-            verdict = alone(c, truth, db)["issues"]
-            if c["refused"] or verdict["found"] or verdict["failed"]:
-                continue
-            rows = {key(row) for row in all_rows(db, c["evidence_query"])}
-            if 0 < overlap(rows, expected_rows(db, item)) < MIN_OVERLAP:
-                return "wrong rows", (f"it reported {len(rows)} rows, the problem has "
-                                      f"{len(item['keys'])}: {c['description']}"), c
+    return None
+
+
+def tried_relationship(item, claims):
+    """A claim about this column that didn't count, and why not."""
+    mine = [c for c in claims if "from" in c and norm(c["from"]) == norm(item["from"])]
+    same = [c for c in mine if norm(c["to"]) == norm(item["to"])]
+    for c in same:
+        if c["refused"]:
+            return "turned down", c["refused"], c
+    for c in same:
+        if c.get("when"):  # or it would have been found
+            return "wrong rows", f"claimed only when {c['when']}", c
+    for c in mine:
+        if not c["refused"]:
+            return "wrong parent", f"recorded as {c['to']}", c
+    return None
+
+
+def tried_issue(item, claims, truth, db):
+    """A claim on this table that was after this problem and didn't count, and why not."""
+    mine = [c for c in claims if "table" in c and norm(c["table"]) == norm(item["table"])]
+    for i, c in enumerate(mine):
+        # the same kind of problem on the same table, and never put right
+        fixed = any(d["kind"] == c["kind"] and not d["refused"] for d in mine[i + 1:])
+        if c["refused"] and c["kind"] == item["kind"] and not fixed:
+            return "turned down", c["refused"], c
+    for c in mine:
+        # a claim that found another problem isn't a failed try at this one
+        verdict = alone(c, truth, db)["issues"]
+        if c["refused"] or verdict["found"] or verdict["failed"]:
+            continue
+        rows = {key(row) for row in all_rows(db, c["evidence_query"])}
+        if 0 < overlap(rows, expected_rows(db, item)) < MIN_OVERLAP:
+            return "wrong rows", (f"it reported {len(rows)} rows, the problem has "
+                                  f"{len(item['keys'])}: {c['description']}"), c
+    return None
+
+
+def why_missed(item, claims, look, stopped, truth, db):
+    """(cause, detail, where in the trace) for one item of the answer key."""
+    kept = [c for c in claims if "taken_back" not in c]
+    tried = taken_back(item, claims, truth, db) or (
+        tried_relationship(item, kept) if "from" in item else tried_issue(item, kept, truth, db))
+    if tried:
+        return tried
     if look is None:
         return "never looked", "", {}
     if stopped in LIMITS:
@@ -239,9 +256,9 @@ def read_run(folder, truth, db):
         why = why_missed(item, claims, look, report["run"]["stopped"], truth, db)
         missed.append(row(what, *why) | {"kind": "relationship" if "from" in item else "problem"})
     wrong = []
-    for label in false:
-        cause, at = why_false(label, claims, truth, db)
-        wrong.append(row(label, cause, "", at))
+    for claimed in false:
+        cause, at = why_false(claimed, claims, truth, db)
+        wrong.append(row(claimed, cause, "", at))
     refused = [row("", judge_rejection(c, truth, db), c["refused"], c)
                for c in claims if c["refused"]]
     return missed, wrong, refused
@@ -284,12 +301,6 @@ def by_item(missed, systems):
         if r["system"] in systems:
             groups[original(r["dataset"]), r["what"]].append(r)
     return groups
-
-
-def nice(model):
-    """claude-haiku-5-5 is Haiku 5.5"""
-    family, *version = model.removeprefix("claude-").split("-")
-    return f"{family.capitalize()} {'.'.join(version)}".strip()
 
 
 def share(rows, tried, dataset):

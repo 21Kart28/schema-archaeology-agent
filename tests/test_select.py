@@ -4,7 +4,7 @@ import psycopg
 import pytest
 
 from schema_archaeology import db as db_module
-from schema_archaeology.db import MAX_ROWS, QueryError
+from schema_archaeology.db import MAX_ROWS, QueryError, QueryTimeout
 
 COUNT_TO = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {}) "
 
@@ -16,6 +16,12 @@ def test_select(db):
         "rows": [(1, "Nina Simone"), (2, "Can")],
         "truncated": False,
     }
+
+
+def test_a_result_that_fits_exactly_is_not_called_cut(db):
+    whole = db.run_select("SELECT id FROM artist ORDER BY id", limit=3)
+    assert len(whole["rows"]) == 3 and not whole["truncated"]
+    assert db.run_select("SELECT id FROM artist ORDER BY id", limit=2)["truncated"]
 
 
 @pytest.mark.parametrize(
@@ -70,9 +76,33 @@ def test_row_limit(db):
 
 def test_timeout(db):
     db.timeout = 1
-    with pytest.raises(QueryError, match="longer than"):
+    with pytest.raises(QueryTimeout, match="longer than"):
         db.run_select(COUNT_TO.format(10**12) + "SELECT count(*) FROM n")
     assert db.run_select("SELECT 1")["rows"] == [(1,)]
+    # a query that is wrong is not one that ran out of time. The profiler tells them apart
+    with pytest.raises(QueryError) as wrong:
+        db.run_select("SELECT nope FROM artist")
+    assert not isinstance(wrong.value, QueryTimeout)
+
+
+def test_ctrl_c_during_a_sqlite_query_is_not_just_a_failed_query(sqlite_path, monkeypatch):
+    from types import SimpleNamespace
+
+    asked = []
+
+    def clock():
+        asked.append(1)
+        if len(asked) == 2:
+            # the first time is for the deadline. The second comes from inside SQLite, which
+            # asks every few thousand steps if the time is up, and that is where Ctrl-C lands
+            raise KeyboardInterrupt
+        return 0.0
+
+    db = db_module.connect(sqlite_path)
+    monkeypatch.setattr(db_module, "time", SimpleNamespace(monotonic=clock))
+    with pytest.raises(KeyboardInterrupt):
+        db.run_select(COUNT_TO.format(10**6) + "SELECT count(*) FROM n")
+    db.close()
 
 
 def test_sample_rows(db):
